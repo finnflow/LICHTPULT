@@ -94,7 +94,7 @@ Der Start enthält nach Befehl, Prüfsumme und Programmlänge den nullbasierten 
 
 In Chrome am Mac bestätigte ein 64 × 16-Panel die 72-sekündige Premiere mit 668.512 Byte vor Transportkompression. Ein Durchlauf mit neun neuen Teilen dauerte 39,20 Sekunden ab Verbindungsbereitschaft. Das Panel bestätigte 686 Blöcke nach 3.409 Schreibvorgängen für Bilddaten. Ein anderer, kürzerer Schnitt von 66 Sekunden brauchte beim Laden von acht Teilen 28,31 Sekunden. Mit neun Treffern blieben bei derselben Folge 2,28 Sekunden für Startpakete, Antworten und Abstände. Diese ältere Messung verwendete 250 ms Abstand zwischen Treffern. Der aktuelle Wert dafür ist 50 ms.
 
-Eine frühere Fassung mit 1.360 Bildern auf neun Plätzen lief nach dem Aus- und Einschalten vollständig durch. Die Zeiten aus den GIFs beschreiben das gewünschte Tempo. Sie sind keine Messung der sichtbaren Bildrate und keine Kapazitätsgarantie für andere Controller.
+Nach dem Trennen der Bluetooth-Verbindung und einem Stromneustart spielte das getestete Panel die komplette Premiere bis zum neuen Finale mit Fanfare und Platin ab. Auch der Vorgängerschnitt mit 1.360 Bildern lief nach dem Neustart vollständig durch. Die Zeiten aus den GIFs beschreiben das gewünschte Tempo. Sie sind keine Messung der sichtbaren Bildrate und keine Kapazitätsgarantie für andere Controller.
 
 ### Geschwindigkeit richtig messen
 
