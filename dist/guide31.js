@@ -131,6 +131,7 @@ function setup31(){
  else if(['#ki','#gemini'].includes(location.hash))ideas31()
  else if(location.hash==='#werkstatt')workshop31()
  else if(location.hash==='#premiere')prepare31()
+ else if(location.hash==='#panorama')openDirect38('picture')
  else if(location.hash==='#start'||(instance26.post==='receiver'&&!pref('welcome31',false)))tour31(0)
 }
 function template31(){

@@ -105,6 +105,7 @@ const editing=()=>tab==='Plan'||tab==='Custom'
 const selectedShow=()=>tab==='Plan'?plan:mode
 let plan,editingShow=null,editingArt=null,inspect,draft=[],invalidRecipe=false
 function status(msg,bad=false){
+ $('back39').hidden=true
  say('status',msg);$('status').classList.toggle('error',bad)
 }
 function defaultHint(){
@@ -154,6 +155,7 @@ function display(c){
 }
 function controls(){
  const on=!!activeShow,locked=panel.busy||connecting||transfer||loading
+ $('back39').disabled=on||locked
  $('choose').inert=locked
  $('choose').hidden=on;$('running').hidden=!on
  $('tools').hidden=on;$('primaryRow').hidden=on;$('liveRow').hidden=!on
@@ -514,7 +516,23 @@ $('copy').onclick=async()=>{
  try{await navigator.clipboard.writeText(brandURL);say('copy','Kopiert ✓')}
  catch{const selection=window.getSelection(),range=document.createRange();range.selectNodeContents(document.querySelector('.copyLine span'));selection.removeAllRanges();selection.addRange(range);say('copy','Markiert')}
 }
+function versionView39(){
+ const result=panel.version
+ $('model39').hidden=!panel.canReadVersion&&!panel.busy&&!result
+ $('read39').disabled=!panel.canReadVersion||transfer||loading||connecting||!!activeShow
+ say('tag39',result?result.tag+'\nCode '+result.code+' · Die genaue Firmwareversion ist offen.':'')
+}
+$('read39').onclick=async()=>{
+ if(!$('sheet').open||$('bluetooth').hidden||!$('model39').open||!panel.canReadVersion||
+    transfer||activeShow||show.active||connecting||loading)return
+ try{await panel.readVersion();versionView39()}
+ catch(err){
+  if(panel.connected)say('tag39',err.message)
+  else say('device',err.message)
+ }
+}
 function deviceInfo36(){
+ versionView39()
  dimmerControls37()
  $('reconnect36').hidden=panel.connected||!panel.selected
  $('reconnect36').disabled=panel.busy||connecting||transfer||loading||!!activeShow
@@ -530,6 +548,7 @@ $('link').onclick=async()=>{
  if(panel.busy||activeShow||transfer||connecting||loading)return
  if(panel.selected){
   $('stats').open=false
+  $('model39').open=false
   $('dimmer37').open=false; say('dimmerNote37','')
   probeReady36=false;compactControls36(false)
   $('compactLink36').open=false
@@ -725,44 +744,87 @@ function paintDirect38(now,force=false){
  const frame=v.time?clockPreview38(new Date()):v.art?.preview(Math.max(0,now-v.start))
  draw($('preview38'),frame||new Uint8ClampedArray(3072))
 }
+const sceneKeys39=['band','film','serie',...gallery39.map((_,i)=>String(i))]
+gallery39.forEach(({name},i)=>$('scene39').add(new Option(name,String(i))))
 function configure38(){
  const v=direct38
  if(!v)return
  v.art=null
- const time=v.time,mono=$('theme38').value==='mono',sync=time&&$('sync38').checked
- $('letters38').hidden=time
+ const time=v.time,picture=v.picture,theme=$('theme38').value,pace=Number($('pace38').value)
+ const mono=theme==='mono',sync=time&&$('sync38').checked,scene=$('scene39').value
+ const film=picture&&scene==='film'
+ $('letters38').hidden=time||picture
+ $('pictures39').hidden=!picture
+ $('lighting39').hidden=time
  $('time38').hidden=!time
- $('word38').setAttribute('aria-pressed',String(!time))
+ $('word38').setAttribute('aria-pressed',String(!time&&!picture))
+ $('picture39').setAttribute('aria-pressed',String(picture))
  $('clock38').setAttribute('aria-pressed',String(time))
  v.start=performance.now()
  v.held=0
  let error=''
  try{
-  if(!time)v.art=type38($('text38').value,$('theme38').value,Number($('pace38').value))
+  if(picture)v.art=graphic39(film?'band':scene,theme,pace)
+  else if(!time)v.art=type38($('text38').value,theme,pace)
  }catch(err){error=err.message}
  const fixed=!time&&mono&&!v.art?.moving
- $('pace38').disabled=fixed
+ $('pace38').disabled=fixed||mono&&!!v.art?.clips
  $('pause38').hidden=fixed||!!error
  say('pause38',v.still?'Abspielen':'Pause')
- say('format38',time?'Vorschau · Ortszeit':error?'Vorschau':(v.art.moving?'Laufschrift':'Schriftzug')+' · '+v.art.text.length+' / 180')
- $('text38').setAttribute('aria-invalid',String(!!error))
+ let format='Vorschau',hint='',action='Text aufs Schild'
+ if(time){
+  format='Vorschau · Ortszeit'
+  hint=sync?'Die Uhr übernimmt beim Senden die Ortszeit dieses Geräts.':'Die Uhr läuft mit der Zeit im Schild. Sie kann von der Vorschau abweichen.'
+  action=sync?'Uhr stellen und senden':'Uhr aufs Schild'
+ }else if(!error&&picture){
+  format=film?'9 Motive · 3 Plätze':scene==='band'?'9 Motive · 1 Platz':scene==='serie'?'9 Motive · 9 Plätze':'Einzelbild · 1 Platz'
+  action=film?'Film aufs Schild':scene==='band'?'Panorama aufs Schild':scene==='serie'?'Folge aufs Schild':'Bild aufs Schild'
+  hint=film?'Das Bildband läuft als Film mit festem Tempo. Das Laden dauert länger.':
+   scene==='band'?'Alle neun Motive wandern nach links. Das Tempo am Schild kann abweichen.':
+   scene==='serie'?'Die Bilder wechseln einzeln. Falls beim Wechsel Bildfehler auftreten, wähle „Panorama als Film“.':
+   mono?'Das Bild bleibt weiß und steht still.':'Die Konturen stehen still. Das Licht wandert über das Motiv.'
+ }else if(!error){
+  format=(v.art.moving?'Laufschrift':'Schriftzug')+' · '+v.art.text.length+' / 180'
+  hint='Lange Texte laufen nach links. Das Tempo am Schild kann abweichen.'
+ }
+ say('format38',format)
+ $('text38').setAttribute('aria-invalid',String(!!error&&!picture))
  $('hint38').classList.toggle('error',!!error)
- say('hint38',error||(time?sync?'Die Uhr übernimmt beim Senden die Ortszeit dieses Geräts.':'Die Uhr läuft mit der Zeit im Schild. Sie kann von der Vorschau abweichen.':
-  'Lange Texte laufen nach links. Das Tempo am Schild kann abweichen.'))
- say('send38',iOS&&needsGuide()?guideLabel():sync?'Uhr stellen und senden':time?'Uhr aufs Schild':'Text aufs Schild')
+ say('hint38',error||hint)
+ say('send38',iOS&&needsGuide()?guideLabel():action)
  $('send38').disabled=!!error
  paintDirect38(v.start,true)
 }
-$('open38').onclick=()=>{
+function openDirect38(kind='word'){
  if(blocked31()||show.active)return
- direct38={time:false,still:paused}
+ direct38={time:false,picture:kind==='picture',still:paused}
+ if(direct38.picture){
+  $('scene39').value='band'
+  $('theme38').value='rose'
+  $('pace38').value='215'
+ }
  $('sync38').checked=false
- openSheet('direct38','Text & Uhr')
+ openSheet('direct38','Text · Bild · Uhr')
  $('sheet').scrollTop=0
  configure38()
 }
-$('word38').onclick=()=>{direct38.time=false;$('sync38').checked=false;configure38()}
-$('clock38').onclick=()=>{direct38.time=true;configure38()}
+$('open38').onclick=()=>openDirect38()
+for(const [id,kind] of [['word38','word'],['picture39','picture'],['clock38','clock']]){
+ $(id).onclick=()=>{
+  direct38.time=kind==='clock'
+  direct38.picture=kind==='picture'
+  if(!direct38.time)$('sync38').checked=false
+  configure38()
+ }
+}
+for(const [id,step] of [['prev39',-1],['next39',1]]){
+ $(id).onclick=()=>{
+  const scenes=sceneKeys39,at=scenes.indexOf($('scene39').value)
+  $('scene39').value=scenes[(at+step+scenes.length)%scenes.length]
+  configure38()
+ }
+}
+$('scene39').onchange=configure38
 $('text38').oninput=configure38
 $('theme38').onchange=$('pace38').onchange=$('sync38').onchange=configure38
 $('pause38').onclick=()=>{
@@ -778,18 +840,34 @@ $('send38').onclick=async()=>{
  if(!direct38||!$('sheet').open||$('direct38').hidden||blocked31()||show.active)return
  if(needsGuide())return help()
  configure38()
- const {time,art}=direct38
+ const {time,art,picture}=direct38
  if(!time&&!art)return
  const sync=time&&$('sync38').checked,clickStart=performance.now()
  transfer=true
  $('sheet').close()
  controls()
  try{
-  const result=await(time?panel.sendClock(sync):panel.sendText(art.text,$('theme38').value,Number($('pace38').value)))
-  const name=time?(sync?'Uhr mit Zeitabgleich':'Uhr'):art.shot.name
-  status(name+' · '+confirmation36(result,clickStart)+(result.cached?'':' · Anzeige prüfen'))
+  const theme=$('theme38').value,pace=Number($('pace38').value),scene=$('scene39').value
+  const result=await(time?panel.sendClock(sync):!picture?panel.sendText(art.text,theme,pace):
+   scene==='film'?panel.sendSequence(galleryFilm39(theme,pace)):panel.sendGraphic(scene,theme,pace))
+  if(result.items)sequenceDone30(result,clickStart)
+  else{
+   const name=time?(sync?'Uhr mit Zeitabgleich':'Uhr'):art.shot.name
+   status(name+' · '+confirmation36(result,clickStart)+(result.cached?'':' · Anzeige prüfen'))
+  }
+  $('back39').dataset.same=String(inPremiere36()&&!changed36())
+  $('back39').hidden=false
+  preload34(master30(32,.85,120))
  }catch(err){status(err.message,true)}
  finally{transfer=false;controls()}
+}
+
+// Only the explicit return button may send the original. As with the
+// normal send path the sign decides which programmes are already stored.
+$('back39').onclick=async()=>{
+ if($('back39').hidden||blocked31()||show.active||$('sheet').open)return
+ prepare31()
+ if(inPremiere36()&&!changed36()&&clip?.master?.pick===32)await $('send').onclick()
 }
 
 // Device-level light is independent of the frame colours and the cache key.

@@ -223,14 +223,16 @@ function createPanel26(onChange=()=>{},testWindow=1){
      // Brightness commands can be silent or echoed. Only a separate
      // device status read can establish the level actually applied.
      if(cmd===4)return
-     const reply=await deadline(response,cmd===31?750:cmd===9?1800:cmd===3?4500:8000).catch(e=>{
+     const reply=await deadline(response,cmd===31?750:cmd===253?1900:cmd===9?1800:cmd===3?4500:8000).catch(e=>{
+      // Silence after a completed optional query can mean unsupported firmware.
+      if(cmd===253&&!closed&&device?.gatt.connected)throw fault('Gerätekennung fehlt.')
       if(!closed&&pending?.stale)throw fault('Das Schild hat die Übertragung nicht bestätigt. Bitte Motiv erneut senden.')
       throw e
      })
      if(request.error)throw request.error
      if(!reply||closed||!device?.gatt.connected)throw dropped()
      this.lastSeen=performance.now()
-     if(cmd===31||cmd===13)return reply
+     if(cmd===31||cmd===13||cmd===253)return reply
      if(cmd===9&&reply.length===2&&reply[1]===0)return reply
      if(cmd===2&&reply.length===2&&[0,1,3].includes(reply[1]))return reply[1]
      if(cmd===3&&reply.length===5&&(reply[1]===0||reply[1]===slot)&&reply[2]===echo[8]&&reply[3]===echo[9]&&reply[4]===0)return 0
@@ -263,6 +265,34 @@ function createPanel26(onChange=()=>{},testWindow=1){
   rx.direct38=profile37(info)
   rx.large=(initial||rx.large)&&rx.direct38&&rx.width===244&&limit36===1
   rx.brightness=level37(info)
+ }
+ // Only query the current link on request. The two bytes preceding the
+ // tag length are opaque and must not select features or transport limits.
+ async function readVersion(){
+  if(active)throw fault('Bitte warte, bis die Übertragung abgeschlossen ist.')
+  if(!connected()||!link.direct38)throw fault('Bitte ein kompatibles Schild verbinden.')
+  const op=active={},rx=link
+  let message='Gerätekennung nicht bestätigt. Bitte erneut versuchen.'
+  rx.version=null
+  try{
+   emit('Gerätekennung wird gelesen …')
+   const reply=await rx.exchange(envelope([253]),253)
+   check(op)
+   if(!connected()||link!==rx)throw dropped()
+   const [cmd,marker,hi,lo,length]=reply
+   if(cmd!==253||marker!==1||reply.length!==5+length||length<1||length>64)throw fault(message)
+   const tag=String.fromCharCode(...reply.slice(5))
+   if(!/^[A-Za-z0-9._-]+$/.test(tag))throw fault(message)
+   rx.version=Object.freeze({tag,code:hi*256+lo})
+   message='Gerätekennung gelesen.'
+   return rx.version
+  }catch(e){
+   if(active===op&&link===rx&&e.retryable!==false)resetChannel()
+   if(!connected())message='Gerätekennung nicht bestätigt. Bitte neu verbinden.'
+   throw fault(message)
+  }finally{
+   if(active===op){active=null;emit(message)}
+  }
  }
  async function setBrightness(level){
   if(active)throw fault('Bitte warte, bis die Übertragung abgeschlossen ist.')
@@ -531,7 +561,7 @@ function createPanel26(onChange=()=>{},testWindow=1){
      const rx=await establish(op)
      check(op)
      if(!clip)return device.name||'CoolLEDUX'
-     if(direct&&!rx.direct38)throw fault('Für Text und Uhr muss das Schild neun Plätze und 4.096 Byte pro Block melden. Nichts gesendet.')
+     if(direct&&!rx.direct38)throw fault('Für die Direktanzeige muss das Schild neun Plätze und 4.096 Byte pro Block melden. Nichts gesendet.')
      result=list?await sequence(op,rx,clip):await transmit(op,rx,clip)
      check(op)
      result.totalMs=performance.now()-started
@@ -579,7 +609,13 @@ function createPanel26(onChange=()=>{},testWindow=1){
   }
  }
  return {
-  connect:()=>run(null),disconnect,setBrightness,
+  connect:()=>run(null),disconnect,setBrightness,readVersion,
+  get canReadVersion(){return !active&&connected()&&link.direct38},
+  get version(){return connected()?link.version??null:null},
+  sendGraphic:async(choice,theme,pace)=>{
+   const art=graphic39(choice,theme,pace)
+   return run(art.clips||art,true)
+  },
   sendText:async(text,theme,pace)=>run(type38(text,theme,pace),true),
   sendClock:(sync=false)=>run({shot:{name:'Uhr'},data:{bytes:nativeClock38()}},true,sync===true),
   get brightness(){return connected()?link.brightness:null},

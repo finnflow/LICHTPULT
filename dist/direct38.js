@@ -7,17 +7,6 @@ function type38(input,theme='gold',pace=215){
  const text=clean(input.replace(/[❤♡]/g,'♥')).replace(/\s+/gu,' ')
  if(!text||text.length>180)throw Error('Bitte 1 bis 180 Zeichen eingeben.')
  if([...text].some(c=>!glyphs.includes(c)))throw Error('Erlaubt sind Buchstaben, Zahlen, Leerzeichen und & . - + ! ? / ♥ :')
- const stops={
-  gold:['#c67b24','#ffc567','#fff4cc','#ffffff','#fff0bc','#e99b38','#c67b24'],
-  ice:['#4378cb','#64d8eb','#d8ffff','#ffffff','#73e4ef','#4978c2','#4378cb'],
-  rose:['#ab3a4c','#ef7874','#ffe1b9','#fff8ef','#f5a594','#d84e6b','#ab3a4c'],
-  mono:['#ffffff','#ffffff']
- }
- // The SDK uses a full byte for each of the two rates. Value 5 produced
- // barely two glyphs in the first test. These are presets, not measured FPS.
- const speed=[175,215,235].indexOf(pace)
- const colorPace=[172,209,230][speed]
- if(!Object.hasOwn(stops,theme)||speed<0)throw Error('Unbekannter Schriftstil.')
  let letters
  if(text==='MALODIC'){
   // Average several exposures so that the specular edge cannot shift a stroke.
@@ -51,8 +40,25 @@ function type38(input,theme='gold',pace=215){
   if(used<=64)letters[0]=[...Array(Math.floor((64-used)/2)).fill(0),...letters[0]]
   else letters[letters.length-1].push(...Array(12).fill(0))
  }
+ return {...nativeColumns38(letters,theme,pace),text}
+}
+
+// Bitmap and type share the same mask layout. For the colour sweep the
+// sign owns both the palette and movement clocks.
+function nativeColumns38(letters,theme,pace,hold=0){
+ const stops={
+  gold:['#c67b24','#ffc567','#fff4cc','#ffffff','#fff0bc','#e99b38','#c67b24'],
+  ice:['#4378cb','#64d8eb','#d8ffff','#ffffff','#73e4ef','#4978c2','#4378cb'],
+  rose:['#ab3a4c','#ef7874','#ffe1b9','#fff8ef','#f5a594','#d84e6b','#ab3a4c'],
+  mono:['#ffffff','#ffffff']
+ }
+ // The SDK uses a full byte for each of the two rates. Value 5 produced
+ // barely two glyphs in the first test. These are presets, not measured FPS.
+ const speed=[175,215,235].indexOf(pace)
+ const colorPace=[172,209,230][speed]
+ if(!Object.hasOwn(stops,theme)||speed<0)throw Error('Unbekannter Schriftstil.')
  const cols=letters.flat(),moving=cols.length>64
- const body=[1,0,0,0,0,0,64,0,16,moving?2:1,pace,0,0,0,...ux16(letters.length),...ux32(cols.length)]
+ const body=[1,0,0,0,0,0,64,0,16,moving?2:1,pace,hold,0,0,...ux16(letters.length),...ux32(cols.length)]
  for(const letter of letters)body.push(letter.length,0,...letter.flatMap(ux16))
  const mask=nativeBytes(1,body)
  const colors=stops[theme].map(rgb)
@@ -80,7 +86,7 @@ function type38(input,theme='gold',pace=215){
   }
   return rgb
  }
- return {shot:{name:moving?'Laufschrift':'Schriftzug'},data:{bytes},moving,text,preview}
+ return {shot:{name:moving?'Laufschrift':'Schriftzug'},data:{bytes},moving,preview}
 }
 
 'use strict'

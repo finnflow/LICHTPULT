@@ -96,13 +96,13 @@ Der 21 Byte lange Gerätestatus enthält bei diesem Profil in Byte 8 (ab null) d
 
 ### Schrift und Uhr direkt im Schild
 
-Unter **Motive → Text & Uhr** erzeugt [direct38.js](dist/direct38.js) ein eigenständiges Programm für das getestete 64 × 16-Panel. Die Firmware bewegt die Schrift und führt die Uhr. Der normale Film, der GIF-Editor und die automatische Show behalten ihre eigenen Zeitachsen. Die Direktanzeige ersetzt die laufende Anzeige. Beim Wechsel zurück kann das Schild einzelne Programme oder die ganze Premiere neu anfordern.
+Unter **Motive → Text · Bild · Uhr** erzeugt [direct38.js](dist/direct38.js) ein eigenständiges Programm für das getestete 64 × 16-Panel. Die Firmware bewegt die Schrift und führt die Uhr. Der normale Film, der GIF-Editor und die automatische Show behalten ihre eigenen Zeitachsen. Die Direktanzeige ersetzt die laufende Anzeige. Beim Wechsel zurück kann das Schild einzelne Programme oder die ganze Premiere neu anfordern.
 
 - **Schrift** überträgt für jede Spalte eine 16-Bit-Maske mit dem obersten Pixel im höchstwertigen Bit. Eine kompakte Buchstabenbreite und das Datenformat `01` erlauben bis zu 180 Zeichen nach der Umwandlung von Umlauten. Bis zu 64 Spalten stehen still. Breitere Texte laufen nach links. Das MALODIC-Logo nutzt eine eigene Maske aus acht Abtastungen des Goldmotivs.
 - **Licht** ergänzt vor der Maske ein [Farbsegment vom Typ 05](https://github.com/liskl/coolledux-controller/blob/main/docs/specs/protocol-ble.md#text-auto-color-content-type-0x05) mit 40 RGB444-Farben. Bei Weiß entfällt dieses Segment. Für das getestete Logo passen auch die maskierten Farbdaten in einen einzigen 244-Byte-Schreibvorgang. Der Programmstart kommt jeweils hinzu.
 - **Tempo** verwendet die drei Textwerte 175, 215 und 235 sowie die zugehörigen Farbwerte 172, 209 und 230. Bei einer ersten Sichtprüfung mit Wert 5 waren die Bewegung der goldenen Farbe und die Laufrichtung erkennbar, aber der Text war zu langsam. Alle neuen Stufen wurden vom Gerät bestätigt. Wie viele Pixel pro Sekunde das Schild tatsächlich darstellt, ist offen. Die Vorschau schätzt das Tempo. Die feinen Helligkeitsverläufe der Premiere bleiben im GIF.
 - **Uhr** sendet einmal das [Format 07 mit Ziffern und Doppelpunkt](https://github.com/zackmcmurrin-dev/coolledux-linux-uploader#native-live-clock). Eine einzelne Uhr benötigte am Testgerät 68 ms und 211 Byte im Datenblock. Sichtbar waren die Ziffern und der blinkende Doppelpunkt. Die Gerätezeit kann falsch sein. Die Option **Schild auf meine Ortszeit stellen** erlaubt ausdrücklich einen separaten Zeitabgleich per `09`. Erst die Antwort `09 00` erlaubt den Programmstart, auch bei gespeicherter Uhr. Die Zeit wird nach einer eventuellen Schreibpause ermittelt. Dieser Abgleich wurde im Simulator geprüft. Eine visuelle Bestätigung der korrekten Ortszeit oder eine Gangprüfung nach Stromverlust steht aus.
-- **Geräteprüfung** verlangt für diese beiden Funktionen eine 21-Byte-Antwort auf `1F` mit neun Programmplätzen und 4.096 Byte pro Block. Auch nach einer längeren Pause wird der aktuelle Status vor einem weiteren Upload berücksichtigt. Die Bluetooth-Geräteinformationen lieferten an diesem Exemplar keine Modell- oder Firmwareversion. Die Profilprüfung allein identifiziert keine Platinenrevision.
+- **Geräteprüfung** verlangt für diese beiden Funktionen eine 21-Byte-Antwort auf `1F` mit neun Programmplätzen und 4.096 Byte pro Block. Auch nach einer längeren Pause wird der aktuelle Status vor einem weiteren Upload berücksichtigt. Der Standarddienst für Bluetooth-Geräteinformationen lieferte an diesem Exemplar keine Modell- oder Firmwareversion. Die separate [Geräteabfrage](#gerätekennung-auslesen) lieferte eine Projektkennung. Die Profilprüfung allein identifiziert keine Platinenrevision.
 
 #### Messreihe am Mac mit Chrome
 
@@ -119,7 +119,33 @@ Auf dem bereits verbundenen Schild wurden abwechselnd drei neue GIF-Schriftzüge
 
 Die Mediane ergeben den Faktor 11,4 für die Übertragungszeit und 106 für die Größe der Datenblöcke einschließlich Rahmen. Die Blockzählung schließt die Startnachricht und Antworten aus. Zwei weitere Laufschriften wurden in 78 und 64 ms bestätigt. Die Variante mit 180 Zeichen wurde lokal kodiert und geprüft, ihre vollständige Wiedergabe am Schild ist offen.
 
-Beim Zurückspielen des vollständigen Originals wurden zuletzt 719.611 Byte in 175 Blöcken und 3.069 Schreibvorgängen bestätigt. Das dauerte 22,045 s. Der erneute Aufruf aller neun Programme dauerte 0,629 s mit neun Antworten `02 01` und ohne neue Bilddaten. Eine weitere Vollübertragung dauerte 21,691 s. Das ergibt rund 33 kB/s. Bei diesem Durchsatz wären für fünf Sekunden nur etwa 165 kB verfügbar. Der Faktor für die Schrift lässt sich auf einen frei gezeichneten Film mit 1.440 Einzelbildern nicht übertragen.
+Beim damaligen Zurückspielen des vollständigen Originals wurden 719.611 Byte in 175 Blöcken und 3.069 Schreibvorgängen bestätigt. Das dauerte 22,045 s. Der erneute Aufruf aller neun Programme dauerte 0,629 s mit neun Antworten `02 01` und ohne neue Bilddaten. Eine weitere Vollübertragung dauerte 21,691 s. Das ergibt rund 33 kB/s. Bei diesem Durchsatz wären für fünf Sekunden nur etwa 165 kB verfügbar. Der Faktor für die Schrift lässt sich auf einen frei gezeichneten Film mit 1.440 Einzelbildern nicht übertragen.
+
+### Panorama mit neun Motiven auf einem Platz
+
+[Panorama öffnen](https://malodic.finnjona.chatgpt.site/#panorama) startet eine lokale Vorschau in Rosé mit mittlerem Tempo. [art39.js](dist/art39.js) setzt neun 64 × 16 große Zeichnungen zu 576 Spalten zusammen. Jede Spalte enthält 16 Bits. Acht Spalten bilden jeweils eine Glyphe ohne Abstand. Das Schild verschiebt die Bildmaske mit dem Textmodus 2 und animiert die Farben separat. Ein Programm reicht für das gesamte Band.
+
+**Messung am verbundenen CoolLEDUX in Chrome am Mac.** Für jeden Farbverlauf wurde zuerst die GIF-Fassung gesendet, danach das direkte Panorama. Alle zwölf Programmstarts der sechs Übertragungen ergaben `02 00`. Keine gespeicherten Treffer und keine Wiederholungen. Die Zeiten umfassen den Transportauftrag bis zur letzten Bestätigung inklusive der kurzen Pausen zwischen den drei GIF-Programmen. Geräteauswahl, Bilderzeugung, Verbindungsaufbau und Beginn der sichtbaren Wiedergabe liegen außerhalb dieses Vergleichs.
+
+| Farbe | GIF, drei Plätze | Panorama, ein Platz | Datenbytes GIF | Datenbytes Panorama | Datenschreibvorgänge |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Gold | 5.538 ms | 84 ms | 160.593 | 1.387 | 689 → 6 |
+| Eisblau | 5.260 ms | 80 ms | 157.148 | 1.380 | 675 → 6 |
+| Rosé | 5.461 ms | 95 ms | 160.601 | 1.386 | 689 → 6 |
+
+Die Mediane liegen bei 5.461 und 84 ms, also bei einem Faktor von rund 65. In Summe gingen 478.342 und 4.153 Byte in den Datenpaketen über die Verbindung. Das entspricht einem Faktor von rund 115. Die Zählung enthält die Paketrahmen und die Maskierung von Steuerzeichen. Programmstarts, Antworten und Bluetooth-Protokollaufwand sind getrennt zu betrachten. Mit den zusätzlich geplanten Startpaketen bleiben rund 114 als Faktor. Bei unmittelbar folgenden Sendevorgängen kann das Schild noch bis zu zwei Sekunden zum Speichern brauchen.
+
+**Vergleichsgrundlage.** Die Filmfassung nimmt bei mittlerem Tempo jede Spaltenposition der Vorschau einmal auf. Die 576 Bilder sind in drei GIFs zu je 192 Bildern aufgeteilt. Die Zeiten wechseln zwischen 50 und 40 ms, zusammen 25,92 s. Der [Vergleichstest](tests/test-art39.cjs) liest alle Bilder zurück, vergleicht jeden Farbkanal mit der Vorlage und prüft die Maske unabhängig vom Encoder. Die Vorschau schätzt die beiden internen Geschwindigkeiten für Bewegung und Farbe. Die Sichtprüfung am Gerät bestätigte die Bewegung der Konturen nach links in Rosé ohne sichtbare Pixelfehler. Bildrate und zeitliche Übereinstimmung beider Darstellungen wurden am Gerät nicht gemessen. Dieser Vorteil gilt für verschiebbare Grafiken. Bei einem Film mit frei wechselnden Einzelbildern wie der Premiere braucht das Schild weiterhin die Einzelbilder.
+
+**Einzelbild und Neunerfolge.** Vinyl in Eisblau wurde mit 271 Datenbytes nach 73 ms bestätigt. Die goldene Folge aus neun getrennten Programmen brauchte 2.552 Datenbytes und 2,635 s. Rund zwei Sekunden entfielen auf die Schutzpausen. Beim Wiederaufruf wurden alle neun Programme nach 0,646 s erkannt. Die Bilder bleiben einzeln stehen, das Licht wandert. Die Vorschau wechselt alle vier Sekunden. Vereinzelt wurde ein kurzer Hänger oder Bildfehler beobachtet. Wer durchgehende Bewegung möchte, wählt Panorama.
+
+**Rückweg zum Film.** Direkt nach der Neunerfolge musste die Premiere vollständig neu geladen werden. Die Übertragung brauchte 26,757 s. Nach dem Wechsel zur einzelnen Panoramafassung erkannte dasselbe Gerät alle neun zuvor geladenen Filmteile in 0,676 s wieder. Beim Test über die fertige Taste wurden neun Treffer und 0,6 s ab Klick angezeigt. Andere Speicherzustände können einen kompletten Upload auslösen. Der Browser fragt jeden Teil beim Schild ab. Er nimmt keine gespeicherten Treffer vorweg.
+
+### Gerätekennung auslesen
+
+Unter **Verbunden → Gerätekennung → Kennung auslesen** sendet [panel.js](dist/panel.js) auf ausdrückliche Anforderung die im [SDK als Versionsabfrage bezeichnete Nachricht](https://github.com/NunoMiguelVeloso/coolledux-controller/blob/main/references/sdktools/SendDataUtils.java#L4221-L4225) mit dem einzelnen Nutzbyte `FD`. Voraussetzung ist dasselbe vollständige `1F`-Profil wie bei der Direktanzeige. Ein Firmware-Update findet nicht statt.
+
+Die beobachtete Antwort begann mit `FD 01 00 1E 1D`, gefolgt von 29 ASCII-Zeichen. Die App prüft die Länge, beschränkt die erlaubten Zeichen und zeigt den Text nur für die bestehende Verbindung. Die zwei Bytes `00 1E` ergeben dezimal 30. Das Protokoll dokumentiert ihre Bedeutung nicht hinreichend. Auch eine Interpretation als Längenfeld ist möglich. Der Wert beeinflusst keine Übertragungseinstellung. Die App schreibt die Kennung weder in den Übertragungsbericht noch in den lokalen Speicher. [Tests für die Geräteabfrage](tests/test-dimmer37.cjs)
 
 ### Messung am CoolLEDUX mit neun Programmplätzen
 

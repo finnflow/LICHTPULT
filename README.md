@@ -16,9 +16,24 @@ Ein kleines DJ-Lichtpult für ein 64 × 16 Pixel großes CoolLEDUX-Panel. Es ber
 2. **Verbunden → Anzeige leeren → Schwarzes Bild senden** schaltet die Anzeige auf Schwarz. Das löscht weder die Bibliothek noch den gesamten Speicher des Schilds.
 3. Über **Premiere vorbereiten** in der Hilfe kommst du zurück zum Originaltempo und zur Helligkeit des Geschenkfilms. Die Einstellungen der anderen Motive bleiben erhalten. Zum Übertragen tippe auf **Film aufs Schild**.
 
+### Ein laufendes Panorama
+
+[Panorama in Rosé ansehen](https://malodic.finnjona.chatgpt.site/#panorama) oder **Motive → Text · Bild · Uhr → Bild** öffnen. Erst der Knopf unter der Vorschau sendet die Auswahl. Mit den Pfeilen kannst du auch einzelne Motive wie Vinyl, Alpenglühen oder Saturn auswählen.
+
+| Auswahl | Was auf dem Schild passiert | Plätze |
+| --- | --- | ---: |
+| Panorama | Neun Bilder wandern als ein Band nach links. Das Schild regelt das Tempo. | 1 |
+| Panorama als Film | Dieselbe Bildfolge mit vorgegebener Zeit pro Bild. Der Upload dauert länger. | 3 |
+| Neun Programme | Die Motive wechseln einzeln. Bei farbigem Licht wandert der Glanz. | 9 |
+| Einzelbild | Die Konturen bleiben stehen. In Weiß ist das ganze Bild unbewegt. | 1 |
+
+Das Panorama war im [Vergleich mit der Filmfassung](TECHNIK.md#panorama-mit-neun-motiven-auf-einem-platz) am verbundenen Testgerät nach 80 bis 95 ms bestätigt. Für den Rückweg tippe nach dem Senden auf **Premiere aufs Schild**. Die App lädt das Original bei 85 % und 120 BPM. Das Schild entscheidet, welche Teile es noch gespeichert hat.
+
+Unter **Verbunden → Gerätekennung → Kennung auslesen** zeigt ein kompatibles Panel seine Projektkennung. Die Anzeige läuft dabei weiter. Die Zahl daneben ist ein Rohwert, die genaue Firmwareversion bleibt offen.
+
 ### Schrift und Uhr in wenigen Schritten
 
-Wähle **Motive → Text & Uhr**. Mit **Schrift** kannst du bis zu 180 Zeichen einschließlich ausgeschriebener Umlaute eingeben. Probiere Gold, Eisblau, Rosé oder Weiß. Längere Texte laufen automatisch nach links. Wähle das Tempo und tippe auf **Text aufs Schild**. Die Vorschau ist eine Annäherung. Das normale Gold der Premiere behält seine weicheren Lichtverläufe.
+Wähle **Motive → Text · Bild · Uhr**. Mit **Schrift** kannst du bis zu 180 Zeichen einschließlich ausgeschriebener Umlaute eingeben. Probiere Gold, Eisblau, Rosé oder Weiß. Längere Texte laufen automatisch nach links. Wähle das Tempo und tippe auf **Text aufs Schild**. Die Vorschau ist eine Annäherung. Das normale Gold der Premiere behält seine weicheren Lichtverläufe.
 
 Mit **Uhr** übernimmt das Schild die Anzeige selbst. Stimmt die Zeit nicht, aktiviere **Schild auf meine Ortszeit stellen** und tippe auf **Uhr stellen und senden**. Das ändert die Uhr des Panels und kann Zeitpläne verschieben. Ohne Häkchen bleibt die Gerätezeit unverändert. Nach dem Ausstecken die Uhrzeit prüfen.
 

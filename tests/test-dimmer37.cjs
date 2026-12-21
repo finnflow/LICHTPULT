@@ -7,6 +7,8 @@ const init=Function('navigator','window','performance','setTimeout','clearTimeou
  source+';return createPanel26()')
 const profile=level=>[31,1,level,0,1,0,4,0,9,1,...Array(9).fill(0),16,0]
 const clip={shot:{name:'Gold'},data:{bytes:[0,1,2,3,7,9,12]}}
+const project='TESTPANEL_01_16x00064_SAMPLE1'
+const identity=(tag=project,code=30)=>[253,1,code>>8,code&255,tag.length,...Buffer.from(tag)]
 // A stalled virtual clock or broken fixture must not satisfy a failure test.
 const rejects=promise=>assert.rejects(promise,error=>error instanceof Error&&!(error instanceof assert.AssertionError))
 
@@ -17,7 +19,7 @@ function frame(bytes){
 
 // Virtual clock. A completed write, a 04 notification and a subsequent
 // 1F status are independent events. None requires a real Bluetooth adapter.
-function rig({initial=profile(255),ack=null,readback=profile,fail='',clockAck=[9,0],cached=false}={}){
+function rig({initial=profile(255),ack=null,readback=profile,fail='',clockAck=[9,0],cached=false,versionAck=null}={}){
  let now=0,chosen=0,setting=null,writing=false
  const queue=[],listeners=new Set(),watchers=new Set(),writes=[]
  function schedule(fn,ms){
@@ -58,6 +60,11 @@ function rig({initial=profile(255),ack=null,readback=profile,fail='',clockAck=[9
   writes.push({p,at:now})
   const reply=payload=>schedule(()=>notify(payload),4)
   if(p[0]===13)return reply([13,0])
+  if(p[0]===253){
+   assert.deepEqual(p,[253])
+   if(fail==='versionDisconnect')return gatt.disconnect()
+   return reply(versionAck==='echo'?p:versionAck)
+  }
   if(p[0]===9)return reply(clockAck==='echo'?p:clockAck)
   if(p[0]===2)return reply([2,fail==='start'?4:cached?1:0])
   if(p[0]===3)return reply([3,0,p[6],p[7],0])
@@ -84,6 +91,7 @@ function rig({initial=profile(255),ack=null,readback=profile,fail='',clockAck=[9
     writing=false
     receive(Buffer.from(chunk))
     if(fail==='write'&&writes.at(-1).p[0]===4)return reject(Error('GATT write failed'))
+    if(fail==='versionWrite'&&writes.at(-1).p[0]===253)return reject(Error('GATT write failed'))
     if(gatt.connected)resolve()
    },3))
   }
@@ -102,8 +110,116 @@ function rig({initial=profile(255),ack=null,readback=profile,fail='',clockAck=[9
   constructor(...args){super(...(args.length?args:[WallClock.now()]))}
  }
  const panel=init(nav,{isSecureContext:true,addEventListener(){}},{now:()=>now},schedule,cancel,WallClock)
- return {panel,run,writes,get chosen(){return chosen},commands:()=>writes.map(w=>w.p)}
+ return {panel,run,writes,schedule,drop:()=>gatt.disconnect(),get chosen(){return chosen},commands:()=>writes.map(w=>w.p)}
 }
+
+test('Read the project tag only on request, store it on the current link and leave the programme alone',async()=>{
+ const t=rig({versionAck:identity()}),p=t.panel
+ assert.equal(project.length,29)
+ assert.equal(p.version,null)
+ assert.equal(p.canReadVersion,false)
+ await rejects(t.run(p.readVersion()))
+ assert.equal(t.chosen,0)
+ await t.run(p.send(clip))
+ const report=p.report
+ assert.equal(p.version,null)
+ assert.equal(p.canReadVersion,true)
+ const value=await t.run(p.readVersion())
+ assert.deepEqual(value,{tag:project,code:30})
+ assert.strictEqual(p.version,value)
+ assert.ok(Object.isFrozen(value))
+ assert.equal(p.report,report)
+ assert.equal(p.confirmed,'Gold')
+ assert.equal(p.brightness,255)
+ assert.equal(p.canReadVersion,true)
+ assert.deepEqual(t.commands().map(p=>p[0]),[13,31,2,3,253])
+ t.drop()
+ assert.equal(p.version,null)
+ assert.equal(p.canReadVersion,false)
+ await rejects(t.run(p.readVersion()))
+ await t.run(p.connect())
+ assert.equal(p.version,null)
+ assert.deepEqual(t.commands().map(p=>p[0]),[13,31,2,3,253,13,31])
+ await t.run(p.readVersion())
+ p.disconnect()
+ assert.equal(p.version,null)
+ assert.equal(p.canReadVersion,false)
+ assert.equal(t.chosen,1)
+})
+
+test('Version reads require the exact direct profile and never choose a sign',async()=>{
+ const valid=profile(255)
+ for(const initial of [null,valid.slice(0,-1),[...valid,0],valid.with(8,8),valid.with(8,10),
+   valid.with(19,8),valid.with(20,1)]){
+  const t=rig({initial,versionAck:identity()}),p=t.panel
+  await t.run(p.connect())
+  assert.equal(p.canReadVersion,false)
+  await rejects(t.run(p.readVersion()))
+  assert.equal(p.version,null)
+  assert.deepEqual(t.commands().map(p=>p[0]),[13,31])
+  assert.equal(t.chosen,1)
+  assert.equal(p.busy,false)
+ }
+})
+
+test('Version and other BLE operations cannot overlap in either direction',async()=>{
+ const t=rig({versionAck:identity('LAB-A.1',513)}),p=t.panel
+ await t.run(p.connect())
+ const upload=p.send(clip)
+ await rejects(p.readVersion())
+ await t.run(upload)
+ const read=p.readVersion()
+ assert.equal(p.busy,true)
+ assert.equal(p.canReadVersion,false)
+ await rejects(p.readVersion())
+ await rejects(p.setBrightness(100))
+ await rejects(p.send(clip))
+ await rejects(p.sendClock(true))
+ await rejects(p.connect())
+ assert.deepEqual(await t.run(read),{tag:'LAB-A.1',code:513})
+ assert.equal(p.busy,false)
+ assert.deepEqual(t.commands().map(p=>p[0]),[13,31,2,3,253])
+})
+
+test('Reject incomplete, oversized, unsafe or unrelated version replies without retry or raw diagnostics',async()=>{
+ const ok=identity()
+ for(const versionAck of [null,'echo',[31,1],[253,1],ok.with(1,0),ok.with(4,28),ok.slice(0,-1),
+   [...ok,0],identity(''),identity('A'.repeat(65)),identity('<img>'),ok.with(6,0),
+   ok.with(6,10),ok.with(6,127),ok.with(6,255)]){
+  const t=rig({versionAck}),p=t.panel
+  await t.run(p.connect())
+  await assert.rejects(t.run(p.readVersion()),/^Error: Gerätekennung nicht bestätigt\./)
+  assert.equal(p.version,null)
+  assert.equal(p.connected,true,'an unsupported optional query should leave the link usable')
+  assert.equal(p.busy,false)
+  assert.equal(p.report,'')
+  assert.deepEqual(t.commands().map(p=>p[0]),[13,31,253])
+ }
+})
+
+test('Disconnect while waiting for the tag discards any delayed reply',async()=>{
+ const t=rig({versionAck:identity()}),p=t.panel
+ await t.run(p.connect())
+ const read=p.readVersion()
+ t.schedule(()=>p.disconnect(),4)
+ await rejects(t.run(read))
+ assert.equal(p.version,null)
+ assert.equal(p.busy,false)
+ assert.equal(p.canReadVersion,false)
+ await t.run(p.connect())
+ assert.equal(p.version,null)
+ assert.deepEqual(t.commands().map(p=>p[0]),[13,31,253,13,31])
+})
+
+for(const fail of ['versionWrite','versionDisconnect'])test('Reject an interrupted version query — '+fail,async()=>{
+ const t=rig({fail,versionAck:identity()}),p=t.panel
+ await t.run(p.connect())
+ await assert.rejects(t.run(p.readVersion()),/Gerätekennung nicht bestätigt/)
+ assert.equal(p.version,null)
+ assert.equal(p.busy,false)
+ assert.equal(t.chosen,1)
+ assert.deepEqual(t.commands().map(p=>p[0]),[13,31,253])
+})
 
 test('A disconnected dimmer never opens the chooser, even after a previous connection',async()=>{
  const t=rig(),p=t.panel
