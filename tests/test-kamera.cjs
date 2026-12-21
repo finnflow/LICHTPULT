@@ -140,6 +140,7 @@ test('Kamera meldet dem lokalen Mac die tatsächliche Auflösung erst nach Freig
   c.video.videoWidth=w;c.video.videoHeight=h
   await c.preview()
   assert.equal(c.constraints.width.ideal,hd?1920:1280)
+  assert.match(c.controls.label.textContent,/Mac · 128 × 32 Pixel .*64 × 16 LEDs/)
   assert.equal(c.constraints.height.ideal,hd?1080:720)
   assert.equal((await c.mac.status()).format,null)
   assert.ok(c.controls.msg.textContent.includes(w+' × '+h))
@@ -165,6 +166,9 @@ test('Bereitschaft zeigt Tempo der letzten Messung und warnt bei langsamer Kamer
  for(const [delta,rate] of [[80,'12,5'],[40,'25,0']]){
   assert.equal(c.mac.control('/control/start/10'),200)
   await nextStudio(c)
+  assert.equal(c.controls.sample.hidden,false)
+  assert.match(c.controls.sample.textContent,/Full HD · 1920 × 1080/)
+  assert.match(c.controls.label.textContent,/Mac · 128 × 32 Pixel/)
   for(let n=0;n*delta<=2400;n++)c.tick(n*delta)
   await settle()
   assert.equal(c.mac.control('/control/pause'),200)

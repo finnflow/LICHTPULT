@@ -21,7 +21,7 @@ video{display:block;width:100%;height:auto}
 label{display:flex;align-items:center;gap:12px}input{flex:1;min-width:0;height:40px}
 #quality{min-height:44px;margin:0 0 10px;cursor:pointer}
 #quality input{flex:0 0 20px;height:20px;margin:0}
-#sample{color:var(--gold);margin:3px 0 10px;font-variant-numeric:tabular-nums}
+#sample,#label{color:var(--gold);margin:3px 0 10px;font-variant-numeric:tabular-nums}
 canvas{display:block;width:100%;background:#09080d;image-rendering:pixelated;border-radius:6px;margin:9px auto 16px}
 small{display:block;color:var(--muted);font-size:.87rem}
 #msg{font-weight:550;color:var(--gold);overflow-wrap:anywhere}
@@ -48,7 +48,7 @@ small{display:block;color:var(--muted);font-size:.87rem}
 <button class="alt" id="choose">Video vom Handy wählen</button><input id="file" type="file" accept="video/*" hidden>
 </div>
 <small id="label">Im goldenen Rahmen liegt das LED-Feld mit 64 × 16 Punkten.</small>
-<canvas id="crop" width="128" height="32"></canvas>
+<canvas id="crop" width="128" height="32" aria-labelledby="label"></canvas>
 <progress id="progress" value="0" max="90" hidden></progress>
 <small id="notice" hidden style="margin-bottom:14px">Der Mac darf bis zu 2 Stunden lang Messungen von je höchstens 90 Sekunden starten oder pausieren, auch als Reihe mit drei kurzen Aufnahmen. In Pausen bleibt die Kamera bereit. Beim Tabwechsel endet die Freigabe. Bereits erfasste Bilder werden noch kurz übertragen.</small>
 <button id="arm" hidden>Mac-Steuerung 2 Stunden erlauben</button>
@@ -183,7 +183,7 @@ async function openSource(file){
   el('cancel').textContent=file?'Video schließen':'Kamera schließen'
   el('help').textContent='Zieh den goldenen Rahmen genau über die leuchtende Fläche. Passe die Breite und Höhe an. Lass das Handy danach ruhig stehen.'
   show('notice',studioPage)
-  el('label').textContent='Dieser Ausschnitt geht bei der Messung an den Mac.'
+  el('label').textContent='Messbild für den Mac · 128 × 32 Pixel · vergrößerte Vorschau für 64 × 16 LEDs'
   x=y=.5
   if(stream)try{
    const z=JSON.parse(localStorage.getItem('lichtpult-ausschnitt')||'null')
@@ -467,7 +467,7 @@ async function startCapture(s){
   seq=count=frames=sent=0;first=null;last=-1;failure=false
   mode='record';document.body.classList.add('on');show('stop');show('progress');el('progress').value=0;el('progress').max=limitMs/1000;el('stop').textContent=s?'Messung pausieren':'Aufnahme beenden'
   el('title').textContent='Messung läuft';el('help').textContent='Lass diesen Tab offen. Die Aufnahme endet nach '+limitMs/1000+' Sekunden automatisch.'
-  if(s)seriesStatus(s)
+  if(s){qualityInfo(s);seriesStatus(s)}
   say('Erwarte erstes Bild …')
   timer=setTimeout(()=>finish('Zeitlimit.'),limitMs+7000)
   if(stream&&!s)stream.getVideoTracks()[0].onended=()=>finish('Kamera getrennt.')
