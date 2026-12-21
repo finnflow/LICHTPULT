@@ -370,3 +370,22 @@ body:has(.wizard34) header :is(#post,#link){display:none}
  #wizardNav.advance34{position:sticky;bottom:0;background:var(--bg);z-index:1;padding:10px 0 calc(10px + env(safe-area-inset-bottom));box-shadow:0 -12px 15px var(--bg)}
  #step2 :is(input,button,select,summary){scroll-margin-bottom:100px}
 }
+
+#insertOpen37{padding-inline:0;gap:6px;min-height:44px;font-size:.93rem}
+#insertOpen37::after{content:"›";font-size:1.2em}
+#splice37 h3{overflow-wrap:anywhere}
+#insertPreview37{display:block;width:100%;height:auto;background:#08080b;border-radius:12px;border:1px solid var(--line);margin-top:12px}
+#splice37 label{display:block;margin:20px 0 6px;font-weight:600}
+#slot37{display:block;width:100%;min-height:48px;font:inherit;color:var(--ink);background:var(--bg);border:1px solid #625963;border-radius:12px;padding:8px}
+#dimmerSteps37{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+#dimmerSteps37 button{font-variant-numeric:tabular-nums;padding-inline:0;border:1px solid #56505f}
+#dimmerSteps37 button[aria-pressed=true]{color:var(--gold);background:var(--active);border-color:var(--gold)}
+#dimmerNote37:empty{display:none}
+#splice37 .line{gap:4px}
+#splice37 #insertPause37{flex:none}
+#sheet:has(#splice37:not([hidden])) #sheetTitle{font-size:1.04rem}
+@media(max-height:700px){
+ #sheet #splice37 p{margin-block:8px;font-size:.89rem}
+ #splice37 label{margin-top:12px}
+ #insertPreview37{margin-top:4px}
+}

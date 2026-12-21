@@ -20,6 +20,12 @@ Der Prompt liefert dem gewählten Chat die Vorgaben zusammen mit der aktuellen F
 
 Gib genau ein gültiges JSON-Objekt in einem kopierbaren JSON-Codeblock aus. Nutze das gewählte Format, nur die angegebenen Felder und Zahlen ohne Anführungszeichen. Prüfe Motiv-IDs, Dauer und erlaubte Werte. Vermeide schnelles Blitzen. Liefere keine Kommentare, Erklärungen, Bilder, Skripte oder Bluetooth-Befehle.
 
+## Einzelne Titel schnell austauschen
+
+[Beispiel mit neun gleich langen Szenen](examples/titelwechsel37.json). Für eine neue Variante nur den Text in Szene fünf ändern. Mit neun gleich langen Szenen à acht oder 16 Schlägen beginnt jede Szene auf ihrem eigenen Programmplatz. Verwende am Ausgang der vorherigen Szene `"transition": "cut"`, damit die Änderung nicht in deren Überblendung auftaucht. Lass Tempo, Dauer und Helligkeit unverändert. Eine echte Überblendung kann auch das vorherige Programm verändern. Beim ersten Laden nach einer Änderung der Abschnittsgrenzen können mehr als die bearbeiteten Teile fällig werden.
+
+Ein möglicher Auftrag für Gemini oder ChatGPT lautet „Verwende das beigefügte JSON. Ändere nur das Feld text in Szene fünf zu LENA & LUCA. Gib das vollständige JSON zurück.“ Die App prüft beim Senden, welche Programme das Panel noch kennt.
+
 ## Film für neun Programmplätze
 
 **„Lichtreise“** beginnt mit goldenen Buchstaben. Ein eisblauer Ring zieht über das Display und öffnet den Blick auf das schimmernde Band. Am Ende erscheint der Name des DJs. Die Schleife dauert bei 120 BPM genau 48 Sekunden.

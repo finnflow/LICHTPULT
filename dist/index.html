@@ -39,6 +39,7 @@
    <span id="cutLength"></span>
    <button id="resetPremiere" hidden aria-label="Zurück zum Original mit 85 % Helligkeit und 120 BPM">Zurück zum Original</button>
   </div>
+  <button id="insertOpen37" class="subtle" hidden>In Premiere einsetzen</button>
   <div id="actions">
    <div id="progressWrap" hidden><progress id="progress" max="1" value="0" aria-label="Übertragung"></progress></div>
    <div id="primaryRow" class="line">
@@ -258,9 +259,25 @@
   <p id="tip" role="status"></p>
   <button class="primary wide" id="done">Fertig</button>
  </div>
+ <div id="splice37" hidden>
+  <div class="line"><h3 id="insertName37"></h3><button class="subtle" id="insertPause37">Pause</button></div>
+  <canvas id="insertPreview37" width="640" height="160" aria-label="Vorschau des geänderten Abschnitts"></canvas>
+  <p id="insertNote37" class="hint" role="status"></p>
+  <label for="slot37">Welchen Abschnitt ersetzen?</label>
+  <select id="slot37"></select>
+  <p>Die übrigen acht Teile bleiben im Original. Frühere Einfügungen entfallen.</p>
+  <p class="hint">Nur fehlende Teile werden geladen, beim ersten Mal eventuell der ganze Film.</p>
+  <button id="sendInsert37" class="primary wide" disabled>Film aufs Schild</button>
+ </div>
  <div id="bluetooth" hidden>
   <p id="device"></p>
   <button class="quiet wide" id="reconnect36" hidden>Erneut verbinden</button>
+  <details id="dimmer37" hidden>
+   <summary>Schild direkt dimmen · <span id="dimmerValue37"></span></summary>
+   <p>Wirkt sofort auf alle Motive am Schild. Die Helligkeit im Film bleibt unverändert. Mit 100 % hebst du die Dimmung auf.</p>
+   <div id="dimmerSteps37" role="group" aria-label="Gerätehelligkeit"></div>
+   <p id="dimmerNote37" class="hint" role="status"></p>
+  </details>
   <details id="stats" hidden>
    <summary>Letzte Übertragung</summary>
    <p class="hint" id="transferText" style="white-space:pre-line;user-select:text"></p>
@@ -336,6 +353,10 @@
   <p id="helpLocked" class="hint" hidden>Beende zuerst die Bearbeitung, Show oder Übertragung, um eine andere Vorschau zu wählen.</p>
   <details><summary>Eigene Motive und KI</summary><p>Unter „Motive“ → „Motiv hinzufügen“ kannst du Namen eingeben, Bilder laden oder mit KI gestalten. Beschreibe die Idee, wähle den Stil und kopiere den fertigen Prompt in einen KI-Chat. Füge die Antwort in Schritt 3 ein. Unter „Format ändern“ in Schritt 2 findest du auch Filme für neun Plätze und Live-Abendshows. Speichern legt das Motiv in diesem Browser ab. Zum Mitnehmen kannst du eigene Text- und Formelmotive über „Kopieren“ sichern.</p></details>
   <details id="inboxGuide"><summary>Post von Finn</summary><p>Tippe auf den Briefumschlag und gib den Einmalcode von Finn ein. Nimm nur die Motive an, die du behalten möchtest. Mit „Mit KI ändern“ kannst du aus einem Text- oder Formelmotiv eine Variante machen.</p></details>
+  <details><summary>Nur eine Szene wechseln</summary>
+   <p>Wähle ein Einzelmotiv oder deinen eigenen Schriftzug und tippe auf „In Premiere einsetzen“. Wähle die acht Sekunden, die du ändern möchtest. Die Vorschau zeigt beide Übergänge. „Film aufs Schild“ überträgt die Premiere mit diesem einen Austausch.</p>
+   <p>Die App prüft alle neun Abschnitte. Erkennt das Schild die übrigen acht wieder, geht der Wechsel besonders schnell. Wenn du nur die Helligkeit ändern willst, nutze bei unterstützten Schildern „Verbunden“ → „Schild direkt dimmen“.</p>
+  </details>
   <details><summary>Die Premiere durch ein Motiv ersetzen</summary>
    <p>Öffne „Motive“ → „Einzelmotive“, wähle z. B. „Aurum“ und tippe auf „Aufs Schild“. Das neue Motiv übernimmt die Anzeige, auch wenn der Film alle neun Plätze nutzt. Vorheriges Leeren ist unnötig.</p>
    <p>Für eine dunkle Anzeige öffne „Verbunden“ → „Anzeige leeren“ und sende das schwarze Bild. Damit bleibt die Bibliothek erhalten. Für die Premiere wählst du anschließend wieder „Film aufs Schild“.</p>
@@ -357,5 +378,5 @@
 <script src="gif.js"></script><script src="ux.js"></script><script src="native.js"></script><script src="codec21.js"></script>
 <script src="art.js"></script><script src="club24.js"></script><script src="kinetic24.js"></script><script src="time25.js"></script>
 <script src="event23.js"></script><script src="cathedral23.js"></script><script src="mercury23.js"></script>
-<script src="gemini.js"></script><script src="gemini-effects.js"></script><script src="toast.js"></script><script src="wedding.js"></script><script src="beats.js"></script><script src="voyage27.js"></script><script src="party27.js"></script><script src="winter27.js"></script><script src="hearth27.js"></script><script src="dinner29.js"></script><script src="wedding29.js"></script><script src="premiere29.js"></script><script src="cinema30.js"></script><script src="finale30.js"></script><script src="opus30.js"></script><script src="foil30.js"></script><script src="silk30.js"></script><script src="set.js"></script><script src="cuts30.js"></script><script src="custom.js"></script><script src="pixel.js"></script><script src="score32.js"></script><script src="studio32.js"></script><script src="library.js"></script><script src="instance.js"></script><script src="panel.js"></script><script src="show26.js"></script><script src="guide31.js"></script><script src="compact34.js"></script><script src="preload34.js"></script><script src="wizard34.js"></script><script src="transparent36.js"></script><script src="app.js"></script><script src="post.js"></script>
+<script src="gemini.js"></script><script src="gemini-effects.js"></script><script src="toast.js"></script><script src="wedding.js"></script><script src="beats.js"></script><script src="voyage27.js"></script><script src="party27.js"></script><script src="winter27.js"></script><script src="hearth27.js"></script><script src="dinner29.js"></script><script src="wedding29.js"></script><script src="premiere29.js"></script><script src="cinema30.js"></script><script src="finale30.js"></script><script src="opus30.js"></script><script src="foil30.js"></script><script src="silk30.js"></script><script src="set.js"></script><script src="cuts30.js"></script><script src="custom.js"></script><script src="pixel.js"></script><script src="score32.js"></script><script src="studio32.js"></script><script src="library.js"></script><script src="instance.js"></script><script src="panel.js"></script><script src="show26.js"></script><script src="guide31.js"></script><script src="compact34.js"></script><script src="preload34.js"></script><script src="wizard34.js"></script><script src="transparent36.js"></script><script src="insert37.js"></script><script src="app.js"></script><script src="post.js"></script>
 </body></html>

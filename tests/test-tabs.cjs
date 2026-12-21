@@ -467,7 +467,58 @@ async function compactLinkTest(){
  assert.equal($('compactOn36').hidden,true)
  console.log('Compact GIFs require an explicit successful test, preserve the master and reset on disconnect')
 }
+async function fastChanges37(){
+ const a=tab(new Map(),'','#premiere'),{$,panel}=a
+ a.simulate(9)
+ let level=255
+ Object.defineProperty(panel,'brightness',{configurable:true,get:()=>level})
+ panel.setBrightness=async v=>{level=v;return v}
+ assert.equal($('insertOpen37').hidden,true)
+ await $('link').click()
+ assert.equal($('dimmer37').hidden,false)
+ $('dimmer37').open=true
+ await $('dimmerSteps37').children[2].click()
+ assert.equal(level,204)
+ assert.equal($('level').textContent,'85 %')
+ assert.equal(a.sent.length,0)
+ $('close').click()
+ await $('send').click()
+ const original=a.sent[0]
+ assert.equal(original.length,9)
+ a.tiles.get(0).click()
+ assert.equal($('insertOpen37').hidden,false)
+ await $('insertOpen37').click()
+ assert.equal($('splice37').hidden,false)
+ assert.equal($('insertPause37').textContent,'Pause')
+ $('insertPause37').click()
+ assert.equal($('insertPause37').textContent,'Abspielen')
+ assert.equal(a.sent.length,1)
+ await $('sendInsert37').click()
+ assert.equal(a.sent.length,2)
+ const revised=a.sent[1]
+ assert.equal(revised.length,9)
+ assert.deepEqual(revised.map((c,i)=>c!==original[i]),[false,false,false,false,false,true,false,false,false])
+ assert.equal(revised[5].data.duration,8000)
+ assert.equal(revised[5].d.reduce((a,b)=>a+b),8000)
+ assert.ok(revised[5].data.bytes.length<=80000)
+ $('pause').click()
+ await $('insertOpen37').click()
+ assert.equal($('insertPause37').textContent,'Abspielen')
+ $('slot37').value='2';$('slot37').onchange()
+ await $('sendInsert37').click()
+ assert.deepEqual(a.sent[2].map((c,i)=>c!==original[i]),[false,false,true,false,false,false,false,false,false])
+ a.tiles.get(32).click()
+ await $('send').click()
+ assert.deepEqual(a.sent[3],original)
+ a.tiles.get(0).click()
+ a.simulate(1)
+ await $('insertOpen37').click()
+ await $('sendInsert37').click()
+ assert.equal(a.sent.length,4)
+ console.log('Panel dimming, single insert, slot selection, unchanged original and slot count guard OK')
+}
 async function main(){
+ await fastChanges37()
  await compactLinkTest()
  premiereSettingsTest()
  await displayTest()

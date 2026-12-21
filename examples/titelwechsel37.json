@@ -1,0 +1,51 @@
+{
+  "format": "lichtpult-show-1",
+  "name": "Lichtwechsel mit Titel",
+  "bpm": 120,
+  "transition": "fade",
+  "scenes": [
+    {
+      "motif": 0,
+      "beats": 8
+    },
+    {
+      "motif": 1,
+      "beats": 8
+    },
+    {
+      "motif": 2,
+      "beats": 8
+    },
+    {
+      "motif": 36,
+      "beats": 8,
+      "transition": "cut"
+    },
+    {
+      "text": "MALODIC",
+      "colors": [
+        "#FFEEC3",
+        "#8CDDDD"
+      ],
+      "effect": "stars",
+      "beats": 8,
+      "transition": "cut"
+    },
+    {
+      "motif": 22,
+      "beats": 8
+    },
+    {
+      "motif": 24,
+      "beats": 8
+    },
+    {
+      "motif": 29,
+      "beats": 8
+    },
+    {
+      "motif": 37,
+      "beats": 8
+    }
+  ]
+}

@@ -3,7 +3,7 @@
 // Slot boundaries are transport details. Round absolute GIF ticks once so
 // even a fractional number of beats per slot never shifts a later downbeat.
 // Yield between programs to let the UI repaint. Validate all before sending.
-function* cinemaParts30({draw,beats,bpm=120,power=.85,slots=9,fps=20,name='Film',pick}={}){
+function* cinemaParts30({draw,beats,bpm=120,power=.85,slots=9,fps=20,name='Film',pick,score,chapters}={}){
  if(typeof draw!=='function'||!Number.isInteger(slots)||slots<1||slots>9)
   throw Error('Ein Film braucht eine Zeichenfunktion und einen bis neun Plätze.')
  if(![beats,bpm,power,fps].every(Number.isFinite)||beats<=0||bpm<=0||fps<=0||fps>100||power<0||power>1)
@@ -12,9 +12,13 @@ function* cinemaParts30({draw,beats,bpm=120,power=.85,slots=9,fps=20,name='Film'
  if(!Number.isSafeInteger(ticks)||ticks<slots||ticks>slots*240*65535)
   throw Error('Die Filmlänge passt nicht zu den gewählten Programmplätzen.')
  const frames=Math.max(slots,Math.min(slots*240,ticks,Math.round(ticks*fps/100)))
- // Split at frame boundaries. For example, 800 images at 25 fps are
- // eight parts of 89 and one of 88, each image exactly four GIF ticks.
- const boundary=i=>Math.round(i*frames/slots)
+ // In a nine-scene score of equal lengths, start each programme on the
+ // first sample of its chapter, just like jump32. Rounding down would
+ // leak the previous scene into the next programme even at a hard cut.
+ // Keep the original sampling clock, blends and all other film splits.
+ const aligned=score===true&&slots===9&&chapters?.length===slots&&
+  chapters.every((c,i)=>c.beats===beats/slots&&c.start===i*c.beats)
+ const boundary=i=>aligned?Math.ceil(i*frames/slots):Math.round(i*frames/slots)
  const at=i=>Math.round(i*ticks/frames)
  function same(a,b){
   if(!a)return false

@@ -70,7 +70,7 @@ function prepare31(){
  if($('sheet').open)$('sheet').close()
  // Selecting the film restores its own defaults and leaves other motifs alone.
  selectArt(32);choose('List')
- status(needsGuide()&&iOS?'Öffne Lichtpult in Bluefy und wähle dort „Premiere vorbereiten“.':'Premiere bereit. Vollständiger Upload im Test 35–51 s. Er ersetzt die Anzeige.')
+ status(needsGuide()&&iOS?'Öffne Lichtpult in Bluefy und wähle dort „Premiere vorbereiten“.':'Premiere bereit. Voller Upload am Test-Mac ca. 21 s. Er ersetzt die Anzeige.')
 }
 function ideas31(){
  if(blocked31())return

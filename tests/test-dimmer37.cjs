@@ -1,0 +1,208 @@
+'use strict'
+const test=require('node:test'),assert=require('node:assert/strict')
+const fs=require('node:fs'),path=require('node:path')
+const dist=path.resolve(process.env.LICHTPULT_DIST||path.join(__dirname,'../dist'))
+const source=['ux.js','panel.js'].map(name=>fs.readFileSync(path.join(dist,name),'utf8')).join('\n;')
+const init=Function('navigator','window','performance','setTimeout','clearTimeout','module',
+ source+';return createPanel26()')
+const profile=level=>[31,1,level,0,1,0,4,0,9,1,...Array(9).fill(0),16,0]
+const clip={shot:{name:'Gold'},data:{bytes:[0,1,2,3,7,9,12]}}
+// A stalled virtual clock or broken fixture must not satisfy a failure test.
+const rejects=promise=>assert.rejects(promise,error=>error instanceof Error&&!(error instanceof assert.AssertionError))
+
+function frame(bytes){
+ const payload=[bytes.length>>8,bytes.length&255,...bytes]
+ return Buffer.from([1,...payload.flatMap(v=>v>=1&&v<=3?[2,v^4]:[v]),3])
+}
+
+// Virtual clock. A completed write, a 04 notification and a subsequent
+// 1F status are independent events. None requires a real Bluetooth adapter.
+function rig({initial=profile(255),ack=null,readback=profile,fail=''}={}){
+ let now=0,chosen=0,setting=null,writing=false
+ const queue=[],listeners=new Set(),watchers=new Set(),writes=[]
+ function schedule(fn,ms){
+  const task={fn,at:now+ms}
+  queue.push(task)
+  queue.sort((a,b)=>a.at-b.at)
+  return task
+ }
+ function cancel(task){
+  const i=queue.indexOf(task)
+  if(i>=0)queue.splice(i,1)
+ }
+ async function run(promise){
+  let done=false
+  const finish=()=>{done=true}
+  promise.then(finish,finish)
+  for(let turn=0;!done;turn++){
+   await new Promise(setImmediate)
+   if(done)break
+   assert.ok(turn<100&&queue.length,'BLE operation stalled')
+   const task=queue.shift()
+   now=task.at
+   task.fn()
+  }
+  return promise
+ }
+ function notify(payload){
+  if(!payload)return
+  const bytes=frame(payload),cut=bytes.indexOf(2)+1||1
+  for(const part of [bytes.subarray(0,cut),bytes.subarray(cut)])
+   for(const f of listeners)f({target:{value:new DataView(part.buffer,part.byteOffset,part.length)}})
+ }
+ function receive(bytes){
+  const raw=[]
+  for(let i=1;i<bytes.length-1;i++)raw.push(bytes[i]===2?bytes[++i]^4:bytes[i])
+  const p=raw.slice(2)
+  assert.deepEqual(bytes,frame(p))
+  writes.push({p,at:now})
+  const reply=payload=>schedule(()=>notify(payload),4)
+  if(p[0]===13)return reply([13,0])
+  if(p[0]===2)return reply([2,0])
+  if(p[0]===3)return reply([3,0,p[6],p[7],0])
+  if(p[0]===31){
+   if(setting===null)return reply(initial)
+   return reply(readback(setting))
+  }
+  assert.equal(p[0],4)
+  setting=p[1]
+  if(fail==='disconnect')return gatt.disconnect()
+  if(fail==='early')notify(profile(setting))
+  if(ack==='echo')return reply(p)
+  if(ack)return reply(ack)
+ }
+ const characteristic={
+  properties:{writeWithoutResponse:true,notify:true},
+  addEventListener(k,f){listeners.add(f)},removeEventListener(k,f){listeners.delete(f)},
+  async startNotifications(){return this},
+  writeValueWithoutResponse(chunk){
+   const overlap=writing
+   writing=true
+   return new Promise((resolve,reject)=>schedule(()=>{
+    assert.ok(!overlap&&gatt.connected,'GATT writes must be serialized on an active connection')
+    writing=false
+    receive(Buffer.from(chunk))
+    if(fail==='write'&&writes.at(-1).p[0]===4)return reject(Error('GATT write failed'))
+    if(gatt.connected)resolve()
+   },3))
+  }
+ }
+ const gatt={connected:false,
+  async connect(){this.connected=true;return this},
+  async getPrimaryService(){return {getCharacteristic:async()=>characteristic}},
+  disconnect(){this.connected=false;for(const f of watchers)f()}
+ }
+ const device={name:'CoolLEDUX',gatt,
+  addEventListener(k,f){watchers.add(f)},removeEventListener(k,f){watchers.delete(f)}}
+ const nav={userAgent:'Macintosh',bluetooth:{requestDevice:async()=>{chosen++;return device}}}
+ const panel=init(nav,{isSecureContext:true,addEventListener(){}},{now:()=>now},schedule,cancel)
+ return {panel,run,writes,get chosen(){return chosen},commands:()=>writes.map(w=>w.p)}
+}
+
+test('A disconnected dimmer never opens the chooser, even after a previous connection',async()=>{
+ const t=rig(),p=t.panel
+ assert.equal(p.brightness,null)
+ await rejects(t.run(p.setBrightness(100)))
+ assert.equal(t.chosen,0)
+ await t.run(p.connect())
+ assert.equal(p.brightness,255)
+ p.disconnect()
+ assert.equal(p.brightness,null)
+ await rejects(t.run(p.setBrightness(100)))
+ assert.equal(t.chosen,1)
+ assert.deepEqual(t.commands().map(p=>p[0]),[13,31])
+})
+
+test('Only the complete nine-programme 1F profile enables native brightness',async()=>{
+ for(const initial of [null,profile(4),profile(0),profile(255).slice(0,-1),[...profile(255),0],
+   profile(255).with(8,8),profile(255).with(8,10),profile(255).with(19,8),profile(255).with(20,1)]){
+  const t=rig({initial}),p=t.panel
+  await t.run(p.connect())
+  assert.equal(p.brightness,null)
+  await rejects(t.run(p.setBrightness(100)))
+  assert.deepEqual(t.commands().map(p=>p[0]),[13,31])
+  assert.equal(p.busy,false)
+  p.disconnect()
+ }
+})
+
+test('Invalid raw levels cannot be truncated, wrapped or coerced into a GATT write',async()=>{
+ const t=rig({initial:profile(5)}),p=t.panel
+ await t.run(p.connect())
+ for(const v of [-1,0,4,5.1,256,NaN,Infinity,'80',null,undefined]){
+  await rejects(t.run(p.setBrightness(v)))
+  assert.equal(p.brightness,5)
+ }
+ assert.deepEqual(t.commands().map(p=>p[0]),[13,31])
+ assert.equal(p.busy,false)
+})
+
+for(const ack of [null,'echo',[4,0]])test('Read back both raw limits without resending the image, 04 reply '+ack,async()=>{
+ const t=rig({ack}),p=t.panel,original=structuredClone(clip)
+ await t.run(p.send(clip))
+ const report=p.report
+ assert.ok(report)
+ assert.equal(p.confirmed,'Gold')
+ for(const level of [5,204,255]){
+  const n=t.writes.length
+  assert.equal(await t.run(p.setBrightness(level)),level)
+  assert.deepEqual(t.commands().slice(n),[[4,level],[31]])
+  assert.ok(t.writes[n+1].at-t.writes[n].at>3,'let the panel apply the change before the query')
+  assert.equal(p.brightness,level)
+  assert.equal(p.report,report)
+  assert.equal(p.confirmed,'Gold')
+  assert.equal(p.busy,false)
+  assert.deepEqual(clip,original)
+ }
+ assert.equal(t.chosen,1)
+})
+
+for(const [name,readback] of [
+ ['missing',()=>null],['different level',()=>profile(255)],['short',v=>profile(v).slice(0,10)],
+ ['other firmware',v=>profile(v).with(19,8)],['other capacity',v=>profile(v).with(8,8)]
+])test('A 04 reply cannot replace a valid 1F readback — '+name,async()=>{
+ const t=rig({ack:[4,0],readback}),p=t.panel
+ await t.run(p.send(clip))
+ const report=p.report
+ await rejects(t.run(p.setBrightness(204)))
+ assert.deepEqual(t.commands().slice(-2),[[4,204],[31]])
+ assert.notEqual(p.brightness,204)
+ if(name!=='different level')assert.equal(p.connected,false)
+ assert.equal(p.busy,false)
+ assert.equal(p.report,report)
+})
+
+test('A matching 1F notification before the status request cannot replace its response',async()=>{
+ const t=rig({ack:[4,0],fail:'early',readback:()=>null}),p=t.panel
+ await t.run(p.connect())
+ await rejects(t.run(p.setBrightness(204)))
+ assert.deepEqual(t.commands().slice(-2),[[4,204],[31]])
+ assert.notEqual(p.brightness,204)
+ assert.equal(p.busy,false)
+})
+
+for(const fail of ['write','disconnect'])test('Reject a failed brightness command — '+fail,async()=>{
+ const t=rig({fail}),p=t.panel
+ await t.run(p.connect())
+ await rejects(t.run(p.setBrightness(204)))
+ assert.notEqual(p.brightness,204)
+ if(fail==='disconnect')assert.equal(p.brightness,null)
+ assert.equal(t.chosen,1)
+ assert.equal(p.busy,false)
+})
+
+test('Native brightness and programme uploads share the operation lock',async()=>{
+ const t=rig(),p=t.panel
+ await t.run(p.connect())
+ const upload=p.send(clip)
+ await rejects(p.setBrightness(204))
+ await t.run(upload)
+ assert.equal(p.brightness,255)
+ const change=p.setBrightness(204)
+ assert.equal(p.busy,true)
+ await rejects(p.setBrightness(128))
+ await rejects(p.send(clip))
+ assert.equal(await t.run(change),204)
+ assert.deepEqual(t.commands().map(p=>p[0]),[13,31,2,3,4,31])
+ assert.equal(p.busy,false)
+})

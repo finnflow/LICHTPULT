@@ -16,7 +16,13 @@ Ein kleines DJ-Lichtpult für ein 64 × 16 Pixel großes CoolLEDUX-Panel. Es ber
 2. **Verbunden → Anzeige leeren → Schwarzes Bild senden** schaltet die Anzeige auf Schwarz. Das löscht weder die Bibliothek noch den gesamten Speicher des Schilds.
 3. Über **Premiere vorbereiten** in der Hilfe kommst du zurück zum Originaltempo und zur Helligkeit des Geschenkfilms. Die Einstellungen der anderen Motive bleiben erhalten. Zum Übertragen tippe auf **Film aufs Schild**.
 
-Der letzte vollständige Upload der Premiere am Testgerät dauerte 35,10 Sekunden. Direkt danach erkannte das Schild alle neun Teile in 0,63 Sekunden wieder. Bei einem Stromneustart kann die gespeicherte Folge weiterlaufen, obwohl beim nächsten Senden sämtliche Bilddaten erneut angefordert werden.
+### Nur eine Szene ändern
+
+Wähle ein Einzelmotiv oder deinen eigenen Schriftzug. Über **In Premiere einsetzen** ersetzt du einen frei wählbaren Acht-Sekunden-Abschnitt. Prüfe die Übergänge in der Vorschau und tippe auf **Film aufs Schild**. Jede Variante geht vom Original bei 120 BPM und 85 % aus. Die acht anderen Teile bleiben original. Frühere Einfügungen entfallen. Für einen eigenen Film mit wechselnden Titeln gibt es eine [Vorlage](examples/titelwechsel37.json).
+
+Der Austausch von Abschnitt sechs gegen Aurum dauerte im Test 2,20 Sekunden. Das Panel hatte die anderen acht Teile erkannt. Es kann jederzeit mehr Daten anfordern, etwa nach einem Stromneustart. Die komplette Premiere dauerte auf dem getesteten Mac mit neuer Blockgröße 21,27 Sekunden. Direkt danach erkannte das Schild alle neun Teile in 0,63 Sekunden wieder.
+
+**Verbunden → Schild direkt dimmen** ändert bei passendem Geräteprofil sofort die Helligkeit des gesamten Panels. Der Film und seine Farben bleiben gespeichert. 100 % hebt diese zusätzliche Dimmung auf. Mit dem Regler unter der Vorschau legst du weiterhin die Helligkeit der Bilddaten fest. Das kann beim nächsten Senden eine vollständige Übertragung auslösen.
 
 **Optionaler Bildtest** unter **Verbunden → Kompaktere Bilddaten testen**. Das Testbild ersetzt die aktuelle Anzeige. Aktiviere die Komprimierung nur, wenn beide goldenen Klammern sichtbar bleiben und das türkise Quadrat keine Spur hinterlässt. Die Einstellung gilt für diese Verbindung. Über **Originaldaten verwenden** kannst du sie abschalten. Sende dein Motiv anschließend erneut. [Messwerte und Grenzen](TECHNIK.md#messung-am-coolledux-mit-neun-programmplätzen)
 

@@ -112,7 +112,7 @@ function defaultHint(){
  if(!clip)return
  if(tab==='Custom')return status('Das Motiv wird nur in diesem Browser gespeichert.')
  if(clip.master?.score)return status('Der Film nutzt alle neun Plätze und läuft nach dem Speichern ohne Handy.')
- if(clip.master&&inPremiere36())return status(changed36()?'Bei geändertem Tempo oder Licht muss das Schild den Film eventuell neu laden.':'Läuft ohne Handy. Vollständiger Upload im Test 35–51 s.')
+ if(clip.master&&inPremiere36())return status(changed36()?'Bei geändertem Tempo oder Licht muss das Schild den Film eventuell neu laden.':'Läuft ohne Handy. Voller Upload am Test-Mac ca. 21 s.')
  if(clip.master)return status(clip.master.feature?'Der Film läuft nach dem Speichern ohne Handy.':'Das Schild wiederholt die Animation selbstständig.')
  if(tab==='List'&&clip.data.bytes)status((film26(pick)?'Film':'Einzelmotiv')+' · '+Math.ceil(clip.data.bytes.length/1000)+' kB · '+(clip.data.duration/1000).toLocaleString('de-DE',{maximumFractionDigits:1})+' s pro Runde')
  else if(tab==='Shows')status('Lichtpult während der Show geöffnet lassen.')
@@ -129,7 +129,8 @@ function paint(now){
  if(last!==i){draw($('screen'),visualFrame(i));last=i}
 }
 function playback(now){
- if($('sheet').open&&!$('tour').hidden)paintTour31(now)
+ if($('sheet').open&&!$('splice37').hidden)animateInsert37(now)
+ else if($('sheet').open&&!$('tour').hidden)paintTour31(now)
  else if(adjusting)drawSample(now)
  else if(!paused)paint(now)
  requestAnimationFrame(playback)
@@ -163,6 +164,9 @@ function controls(){
  $('shareArt').hidden=instance26.post!=='sender'||location.protocol==='file:'||tab!=='List'
  $('shareArt').disabled=locked||!clip
  const master=!on&&tab==='List'&&clip?.master
+ $('insertOpen37').hidden=on||!eligible37()
+ $('insertOpen37').disabled=locked
+ dimmerControls37()
  $('cutRow').hidden=!master
  $('resetPremiere').hidden=!master||!changed36()
  $('resetPremiere').disabled=locked
@@ -491,7 +495,7 @@ function connection(s){
  }
 }
 function openSheet(id,title){
- for(const key of ['instructions','tour','workshop','adjust','bluetooth','picker','removeItem'])$(key).hidden=key!==id
+ for(const key of ['instructions','tour','workshop','adjust','bluetooth','picker','removeItem','splice37'])$(key).hidden=key!==id
  say('sheetTitle',title)
  if(!$('sheet').open)$('sheet').showModal()
 }
@@ -510,6 +514,7 @@ $('copy').onclick=async()=>{
  catch{const selection=window.getSelection(),range=document.createRange();range.selectNodeContents(document.querySelector('.copyLine span'));selection.removeAllRanges();selection.addRange(range);say('copy','Markiert')}
 }
 function deviceInfo36(){
+ dimmerControls37()
  $('reconnect36').hidden=panel.connected||!panel.selected
  $('reconnect36').disabled=panel.busy||connecting||transfer||loading||!!activeShow
  say('device',panel.connected?'Dein CoolLEDUX ist verbunden.':'Verbindung getrennt. Beim Senden wird die Verbindung erneuert.')
@@ -524,6 +529,7 @@ $('link').onclick=async()=>{
  if(panel.busy||activeShow||transfer||connecting||loading)return
  if(panel.selected){
   $('stats').open=false
+  $('dimmer37').open=false; say('dimmerNote37','')
   probeReady36=false;compactControls36(false)
   $('compactLink36').open=false
   $('clearDisplay').open=false
@@ -708,6 +714,128 @@ $('send').onclick=async()=>{
  }catch(err){status(err.message,true)}
  finally{transfer=false;controls()}
 }
+// Device-level light is independent of the frame colours and the cache key.
+function dimmerControls37(){
+ const value=panel.brightness
+ $('dimmer37').hidden=!panel.connected||value==null
+ if(value==null)return
+ say('dimmerValue37',Math.round(value/2.55)+' %')
+ for(const button of $('dimmerSteps37').children){
+  button.disabled=panel.busy||connecting||transfer||loading||!!activeShow
+  button.setAttribute('aria-pressed',String(Number(button.dataset.raw)===value))
+ }
+}
+for(const percent of [25,50,80,100]){
+ const button=document.createElement('button')
+ const raw=Math.round(percent*255/100)
+ button.textContent=percent+' %'
+ button.dataset.raw=String(raw)
+ button.onclick=async()=>{
+  if(!$('sheet').open||$('bluetooth').hidden||!$('dimmer37').open||
+     !panel.connected||panel.brightness==null||panel.busy||connecting||transfer||loading||activeShow||show.active)return
+  const start=performance.now()
+  transfer=true;controls()
+  say('clearStatus','')
+  say('dimmerNote37','Helligkeit wird geprüft …')
+  try{
+   await panel.setBrightness(raw)
+   say('dimmerNote37','Am Schild bestätigt · '+elapsed36(start))
+  }catch(err){
+   say('dimmerNote37','')
+   $('clearStatus').classList.add('error');say('clearStatus',err.message)
+  }
+  finally{transfer=false;controls();deviceInfo36()}
+ }
+ $('dimmerSteps37').append(button)
+}
+
+// Change a single eight-second interval of the original 72-second timeline.
+// Never mutate the shared idle-render cache. BLE still checks every header.
+const slots37=['Gold und Start','Sternenflug','Beat-Drop','Lichtflügel','Laser','Vinyl','Fanfare','Monogramm','Platin']
+let splice37=null
+for(const [i,name] of slots37.entries()){
+ $('slot37').add(new Option((i+1)+' · '+name+' · '+(i*8)+'–'+(i*8+8)+' s',i))
+}
+function eligible37(){
+ return tab==='List'&&!!clip&&!clip.master&&!film26(pick)&&!!clip.data?.gif&&clip.f.length<=224
+}
+function animateInsert37(now){
+ const draft=splice37
+ if(!draft?.frames)return
+ let ms=Math.max(0,(draft.frozen??now)-draft.start)%8000,i=0
+ while(i<draft.frames.length-1&&ms>=draft.part.d[i])ms-=draft.part.d[i++]
+ if(i!==draft.last){draw($('insertPreview37'),draft.frames[i]);draft.last=i}
+}
+function selectSlot37(){
+ const draft=splice37
+ if(!draft?.base||!$('sheet').open||$('splice37').hidden||transfer)return
+ $('insertPause37').disabled=$('sendInsert37').disabled=true
+ draft.frames=draft.part=null
+ try{
+  draft.index=Number($('slot37').value)
+  if(!Number.isInteger(draft.index)||!draft.base[draft.index])throw Error('Bitte einen Abschnitt auswählen.')
+  draft.part=insert37(draft.base[draft.index],draft.source)
+  draft.frames=previewFrames(draft.part)
+  const now=performance.now()
+  draft.last=-1;draft.start=now
+  if(draft.frozen!=null){draft.frozen=now;draft.start-=2400}
+  $('insertPause37').disabled=false
+  animateInsert37(now)
+  say('insertNote37','8 s mit Übergängen · 120 BPM')
+  $('sendInsert37').disabled=false
+ }catch(err){
+  draw($('insertPreview37'),new Uint8ClampedArray(3072))
+  say('insertNote37',err.message)
+ }
+}
+$('insertPause37').onclick=()=>{
+ const draft=splice37
+ if(!draft?.frames)return
+ const now=performance.now()
+ if(draft.frozen==null)draft.frozen=now
+ else{draft.start+=now-draft.frozen;draft.frozen=null}
+ say('insertPause37',draft.frozen==null?'Pause':'Abspielen')
+}
+$('slot37').onchange=selectSlot37
+$('insertOpen37').onclick=async()=>{
+ if(!eligible37()||blocked31()||show.active)return
+ const draft=splice37={source:clip,frozen:paused?performance.now():null}
+ say('insertPause37',paused?'Abspielen':'Pause')
+ $('insertPause37').disabled=true
+ $('slot37').value='5'
+ $('slot37').disabled=$('sendInsert37').disabled=true
+ say('insertName37',clip.shot.name)
+ say('insertNote37','Vorschau wird vorbereitet …')
+ draw($('insertPreview37'),new Uint8ClampedArray(3072))
+ openSheet('splice37','In Premiere einsetzen')
+ $('sheet').scrollTop=0
+ try{
+  const original=await prepare34(master30(32,.85,120))
+  if(draft!==splice37||!$('sheet').open||$('splice37').hidden)return
+  draft.base=original
+  $('slot37').disabled=false
+  selectSlot37()
+ }catch(err){if(draft===splice37)say('insertNote37',err.message)}
+}
+$('sendInsert37').onclick=async()=>{
+ const draft=splice37
+ if(!draft?.part||draft.source!==clip||!$('sheet').open||$('splice37').hidden||
+    blocked31()||show.active||!eligible37()||Number($('slot37').value)!==draft.index)return
+ if(needsGuide())return help()
+ const clickStart=performance.now()
+ transfer=true;controls()
+ const parts=draft.base.slice()
+ parts[draft.index]=draft.part
+ $('sheet').close()
+ try{
+  if(!panel.connected)await panel.connect()
+  if(panel.capacity<9)throw Error('Für die Premiere müssen neun Programmplätze bestätigt sein. Nichts gesendet.')
+  const result=await panel.sendSequence(parts.map(encode36))
+  sequenceDone30(result,clickStart)
+ }catch(err){status(err.message,true)}
+ finally{transfer=false;controls()}
+}
+
 const marks=[]
 for(let i=0;i<=54;i++){
  const mark=document.createElementNS('http://www.w3.org/2000/svg','path')
@@ -837,7 +965,7 @@ $('done').onclick=()=>{
  if(adjusting==='film')long=!!dialValue
  adjusting='';$('sheet').close();render()
 }
-$('sheet').onclose=()=>{adjusting='';dragId=null}
+$('sheet').onclose=()=>{adjusting='';dragId=null;if(!$('sheet').open)splice37=null}
 $('light').onclick=()=>adjust('light')
 $('tempo').onclick=()=>adjust(tab==='List'&&film26(pick)?'film':'tempo')
 function useText(){

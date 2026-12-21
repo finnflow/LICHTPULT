@@ -18,7 +18,7 @@ function createPanel26(onChange=()=>{},testWindow=1){
  const dropped=()=>fault('Signal verloren. Bitte in der Nähe des Schilds erneut versuchen.',true)
  const cancelled=()=>fault('Verbindung beendet.')
  let device=null,link=null,active=null,watch=null,readyAfter=0
- let narrow=false,simple=0,reserve=false,slowdowns=0,lastReport='',confirmed=''
+ let smallBlocks=false,narrow=false,simple=0,reserve=false,slowdowns=0,lastReport='',confirmed=''
  function connected(){return !!(link?.ready&&device?.gatt.connected)}
  function emit(message,progress=null){
   onChange({connected:connected(),selected:!!device,busy:!!active,progress,message,name:device?.name||''})
@@ -76,6 +76,7 @@ function createPanel26(onChange=()=>{},testWindow=1){
   check(op)
   if(!next?.gatt||next.name&&!/^coolledux/i.test(next.name))throw fault('Bitte wähle dein CoolLEDUX aus.')
   device=next
+  smallBlocks=false
   narrow=narrowProfile()
   // A past failed attempt is not a permanent capability measurement.
   // Never reuse the old pult-small marker after choosing a device.
@@ -219,6 +220,9 @@ function createPanel26(onChange=()=>{},testWindow=1){
       }catch(e){throw request.error||e}finally{cancelWrite=null}
       if(request.error)throw request.error
      }
+     // Brightness commands can be silent or echoed. Only a separate
+     // device status read can establish the level actually applied.
+     if(cmd===4)return
      const reply=await deadline(response,cmd===31?750:cmd===3?4500:8000).catch(e=>{
       if(!closed&&pending?.stale)throw fault('Das Schild hat die Übertragung nicht bestätigt. Bitte Motiv erneut senden.')
       throw e
@@ -235,6 +239,42 @@ function createPanel26(onChange=()=>{},testWindow=1){
   }
  }
 
+ // The final uint16 in this exact 21-byte 1F profile advertises the
+ // programme block limit. This is independent of the GATT write width.
+ function profile37(info){
+  return info?.length===21&&info[0]===31&&info[8]===9&&info[19]===16&&info[20]===0
+ }
+ function level37(info){
+  return profile37(info)&&info[2]>=5?info[2]:null
+ }
+ async function setBrightness(level){
+  if(active)throw fault('Bitte warte, bis die Übertragung abgeschlossen ist.')
+  if(!connected()||link.brightness==null)throw fault('Schild neu verbinden und die Gerätehelligkeit prüfen.')
+  if(!Number.isInteger(level)||level<5||level>255)throw fault('Helligkeit außerhalb des gültigen Bereichs.')
+  const op=active={},rx=link
+  let message='Helligkeit nicht bestätigt. Bitte neu verbinden.'
+  try{
+   emit('Helligkeit wird eingestellt …')
+   await rx.exchange(envelope([4,level]),4)
+   check(op)
+   await sleep(100)
+   check(op)
+   const status=await rx.exchange(envelope([31]),31)
+   check(op)
+   if(!connected()||link!==rx)throw dropped()
+   rx.large=rx.large&&profile37(status)
+   rx.brightness=level37(status)
+   if(rx.brightness===null)throw dropped()
+   if(rx.brightness!==level)throw fault(message)
+   message='Schildhelligkeit bestätigt · '+Math.round(level*100/255)+' %'
+   return level
+  }catch(e){
+   if(active===op&&link===rx&&e.retryable!==false)resetChannel()
+   throw fault(message)
+  }finally{
+   if(active===op){active=null;emit(message)}
+  }
+ }
  async function establish(op){
   check(op)
   if(connected()){
@@ -243,7 +283,9 @@ function createPanel26(onChange=()=>{},testWindow=1){
    if(current.info&&performance.now()-current.lastSeen>=45000){
     op.phase='Verbindungsprüfung'
     emit('Verbindung wird geprüft …')
-    await current.exchange(envelope([31]),31)
+    const updated=await current.exchange(envelope([31]),31)
+    current.brightness=level37(updated)
+    current.large=current.large&&profile37(updated)
     check(op)
     if(current!==link||!connected())throw dropped()
    }
@@ -297,6 +339,8 @@ function createPanel26(onChange=()=>{},testWindow=1){
   // The Mac's 244-byte profile belongs to the reported firmware, not the
   // Bluetooth suffix. Keep the 180-byte bundled default on iOS and Android.
   rx.width=mac&&rx.bundle&&rx.info&&info.length===21&&info[8]===9?244:180
+  rx.large=profile37(info)&&rx.width===244&&limit36===1
+  rx.brightness=level37(info)
   rx.ready=true
   return rx
  }
@@ -304,7 +348,8 @@ function createPanel26(onChange=()=>{},testWindow=1){
  function settings(rx,op){
   const bundle=rx.bundle&&!simple&&!reserve
   const width=bundle?(op.smaller?128:narrow?180:rx.width):(reserve||narrow||simple||!android?180:244)
-  return {bundle,width,size:bundle?1024:reserve?128:width-16}
+  const size=rx.large&&!smallBlocks&&bundle&&width===244?4096:1024
+  return {bundle,width,size:bundle?size:reserve?128:width-16}
  }
  function downgrade(op,{bundle,width}){
   // A retry is only extended after two consecutive data-path failures.
@@ -338,7 +383,7 @@ function createPanel26(onChange=()=>{},testWindow=1){
   const signature=hex36(packetBody(prepared.start).slice(3,7)).replaceAll(' ','')
   const state=await rx.exchange(prepared.start,2)
   const depth=mac&&bundle&&rx.width===244&&width===244&&!op.sequential?limit36:1
-  const details={bundle,width,info:rx.info,withoutResponse:rx.withoutResponse,signature,state,depth}
+  const details={bundle,width,size,info:rx.info,withoutResponse:rx.withoutResponse,signature,state,depth}
   if(state===1)return {...details,cached:true,blocks:0,writes:0,bytes:0,dataMs:0,durationMs:performance.now()-start}
   // States 0 and 3 both start with block zero. Keep a single unacknowledged
   // block in flight, and give firmware two seconds after a completed program.
@@ -372,7 +417,12 @@ function createPanel26(onChange=()=>{},testWindow=1){
    op.phase='Block '+j+' von '+total+' · '+width+' B'
    try{await rx.exchange(packets[j],3,bundle?width:packets[j].length,slot)}
    catch(e){
-    if(op===active&&e.retryable!==false&&!permission(e)&&connected())downgrade(op,{bundle,width})
+    // A definite NACK still aborts. Limit subsequent sends for this
+    // selection even when the sign dropped GATT before write completion.
+    if(op===active&&size===4096){
+     smallBlocks=true
+     if(e.retryable!==false&&!permission(e))op.reductions=(op.reductions||0)+1
+    }else if(op===active&&e.retryable!==false&&!permission(e)&&connected())downgrade(op,{bundle,width})
     throw e
    }
    bytes+=packets[j].length
@@ -434,14 +484,14 @@ function createPanel26(onChange=()=>{},testWindow=1){
    'Letzter Versuch · '+r.items.filter(item=>item.cached).length+' von '+r.items.length+' bereits gespeichert',
    'Datenphase '+seconds(r.dataMs)+' · '+r.bytes+' B · '+r.blocks+' Blöcke · '+r.writes+' Schreibvorgänge für Bilddaten',
    ...r.interruptions,
-   ...r.items.map((item,i)=>'Platz '+(i+1)+' · '+(item.cached?'bereits gespeichert':item.blocks+' Blöcke · '+seconds(item.dataMs))+' · '+item.signature+' · 02 0'+item.state+' · Fenster '+item.depth)].join('\n')
+   ...r.items.map((item,i)=>'Platz '+(i+1)+' · '+(item.cached?'bereits gespeichert':item.blocks+' Blöcke · '+seconds(item.dataMs))+' · '+item.signature+' · 02 0'+item.state+' · bis '+item.size+' B pro Block · Fenster '+item.depth)].join('\n')
   return ['Lichtpult · BLE 28 · '+(mac?'Mac':android?'Android':'Mobil / PC'),
    (clip.d?.length?clip.d.length+' Bilder · ':'')+clip.data.bytes.length+' B Programm',
    'Übertragung '+seconds(r.totalMs)+' · davon Wartezeit '+seconds(r.waitMs)+' · Versuche '+r.attempts,
    r.cached?'Bereits gespeichert · keine neuen Bilddaten':
     'Datenphase '+seconds(r.dataMs)+' · '+r.bytes+' B · '+r.blocks+' Blöcke · '+r.writes+' Schreibvorgänge für Bilddaten',
    ...r.interruptions,
-   'Programm '+r.signature+' · 02 0'+r.state+' · Fenster '+r.depth,
+   'Programm '+r.signature+' · 02 0'+r.state+' · bis '+r.size+' B pro Block · Fenster '+r.depth,
    (r.bundle?'Gebündelt':'Einzelpakete')+' · bis '+r.width+' B · '+(r.withoutResponse?'direkt':'mit Schreibantwort')+' · Geräteinfo '+(r.info?'erhalten':'fehlt')
   ].join('\n')
  }
@@ -513,7 +563,8 @@ function createPanel26(onChange=()=>{},testWindow=1){
   }
  }
  return {
-  connect:()=>run(null),disconnect,
+  connect:()=>run(null),disconnect,setBrightness,
+  get brightness(){return connected()?link.brightness:null},
   clearDisplay:async()=>{
    if(!connected())throw fault('Bitte zuerst das Schild verbinden.')
    return run(blank36())
