@@ -6,9 +6,10 @@ function createShow26(panel,onUpdate){
  function report(r,message,error=false){
   if(message!==undefined)r.message=message
   const active=run===r
-  onUpdate({active,demo:r.demo,writing:active&&r.writing,stopping:active&&r.stopping,
-   clip:r.clip,modeId:r.mode.id,remaining:active?Math.max(0,r.due-Date.now()):0,
-   hold:r.hold,count:r.count,message:r.message,wake:!!r.lock,error})
+  const retrying=active&&!r.stopping&&r.failures>0
+  onUpdate({active,retrying,demo:r.demo,writing:active&&r.writing,stopping:active&&r.stopping,
+   clip:r.clip,modeId:r.mode.id,remaining:active?Math.max(0,(retrying?r.retryAt:r.due)-Date.now()):0,
+   hold:retrying?waits[r.failures-1]:r.hold,count:r.count,message:r.message,wake:!!r.lock,error})
  }
  async function release(lock){try{await lock?.release()}catch{}}
  async function awake(r){
@@ -38,12 +39,14 @@ function createShow26(panel,onUpdate){
  function schedule(r){
   clearTimeout(r.timer)
   if(run!==r||r.stopping)return
-  r.timer=setTimeout(()=>step(r),Math.min(1000,Math.max(120,r.due-Date.now())))
+  const deadline=r.failures?r.retryAt:r.due
+  r.timer=setTimeout(()=>step(r),Math.min(1000,Math.max(120,deadline-Date.now())))
   report(r)
  }
  function retry(r,err){
   if(!panel.selected||r.failures>=waits.length)return fail(r,err)
-  r.hold=waits[r.failures++];r.due=Date.now()+r.hold
+  // Keep the current clip's deadline independent of the reconnect timer.
+  r.retryAt=Date.now()+waits[r.failures++]
   r.message='Verbindung verloren · Neuer Versuch '+r.failures+' von '+waits.length
  }
  function fresh(shot,minute){
@@ -90,22 +93,38 @@ function createShow26(panel,onUpdate){
   if(run!==r||r.stopping||r.writing)return
   clearTimeout(r.timer)
   const now=Date.now(),first=action==='start'
+  if(action==='next')r.due=now
   if(!r.demo&&!first){
    // A timer may reconnect the previously selected device, never open a picker.
    if(!panel.selected)return fail(r,Error('Schild getrennt. Bitte erneut verbinden.'))
    if(!panel.connected&&!r.failures){
     retry(r,Error('Schild nicht erreichbar.'));schedule(r);return
    }
+   if(r.failures&&now<r.retryAt){schedule(r);return}
   }
   if(r.due-now>r.hold+2000)r.due=now
   const clockAllowed=r.clock&&!r.failures&&action==='timer'&&
    (r.demo?now>=r.due:!document.hidden&&!(r.transfer>22000))
   const special=clockAllowed?occasion25(r,now):null
-  const expired=!r.demo&&r.current?.clock&&!r.failures&&
+  const expired=!r.demo&&r.current?.clock&&
    (document.hidden||Math.floor(now/60000)!==r.lastClock)
-  if(action==='timer'&&!expired&&!special&&now<r.due){schedule(r);return}
+  const holding=action==='timer'&&!expired&&!special&&now<r.due
+  if(holding&&!r.failures){schedule(r);return}
   r.writing=true
   try{
+   if(holding){
+    // The sign keeps looping. Reconnect without advancing the score or sending.
+    if(!panel.connected){
+     report(r,'Schild wird erneut verbunden …')
+     if(run!==r||r.stopping)return
+     if(!panel.selected)return fail(r,Error('Schild getrennt. Bitte erneut verbinden.'))
+     await panel.connect()
+     if(run!==r||r.stopping)return
+    }
+    r.failures=0
+    r.message='Wieder verbunden · Motiv läuft weiter.'
+    return
+   }
    if(first&&!r.demo&&!panel.selected){
     // Within the user's start gesture, before any asynchronous work.
     const request=panel.connect()
@@ -133,7 +152,7 @@ function createShow26(panel,onUpdate){
    show(r,clip,Date.now())
    if(!r.demo&&!fresh(shot,minute))r.due=Date.now()
   }catch(err){
-   if(run!==r)return
+   if(run!==r||(holding&&r.stopping))return
    if(err.skipped)r.due=Date.now()
    else if(!r.demo&&!r.stopping&&err.retryable)retry(r,err)
    else fail(r,err)
@@ -149,7 +168,7 @@ function createShow26(panel,onUpdate){
   if(run||panel.busy)return
   const mode=modeId==='playlist'?playlist26(opts.playlist):shows25.find(s=>s.id===modeId)
   if(!mode)return
-  const start=Date.now(),r=run={mode,start,due:start,hold:0,index:0,count:0,failures:0,
+  const start=Date.now(),r=run={mode,start,due:start,hold:0,index:0,count:0,failures:0,retryAt:0,
    lastClock:null,recent:[],seed:Math.random(),clip:null,writing:false,stopping:false,
    power:Math.max(0,Math.min(1,opts.power ?? .85)),bpm:Math.max(96,Math.min(150,opts.bpm||120)),
    demo:!!opts.demo,clock:opts.clock!==false}

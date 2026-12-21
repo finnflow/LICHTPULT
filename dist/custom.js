@@ -9,12 +9,13 @@ function label26(input){
  if([...text].some(c=>!glyphs.includes(c)))throw Error('Nutze Buchstaben, Zahlen oder & . - + ! ? / ♥ :')
  return text
 }
-function text26(input,colors,power,speed=100,effect='shine'){
+function textScene26(input,colors,speed=100,effect='shine'){
  const text=label26(input)
  const a=rgb(colors[0]),b=rgb(colors[1])
  const w=text.length*6-1,s=w<=31?2:1,scroll=w>64
  const cycle=Math.max(3200,Math.round((scroll?(w+14)*5:480)*100/speed)*10)
- return sample26({name:text,cycle},80,t=>{
+ const count=80
+ function draw(t,power){
   const f=new Uint8ClampedArray(3072)
   const start=scroll?-Math.floor(t*(w+14)):Math.floor((64-w*s)/2)
   for(let j=0;j<text.length;j++){
@@ -31,7 +32,12 @@ function text26(input,colors,power,speed=100,effect='shine'){
    }
   }
   return decorate26(f,effect,t,a,b,power)
- })
+ }
+ return {name:text,cycle,poster:()=>draw(Math.floor(count*.28)/count,1),
+  build:power=>sample26({name:text,cycle},count,t=>draw(t,power))}
+}
+function text26(input,colors,power,speed,effect){
+ return textScene26(input,colors,speed,effect).build(power)
 }
 async function load26(file){
  if(file.size>8000000)throw Error('Wähle eine Datei unter 8 MB.')

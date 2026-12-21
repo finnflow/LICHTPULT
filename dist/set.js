@@ -105,7 +105,7 @@ function occasion25(run,now){
  const clock=time25(now)
  return {clock,name:clock,cycle:2400,hold:9600,phase:'Ortszeit'}
 }
-function film26(pick){return pick>=11&&pick<=13}
+function film26(pick){return (pick>=11&&pick<=13)||userArt26.get(pick)?.film===true}
 function beatsOf26(pick){return motifs[pick]?.beats||(pick<5||pick===14||pick===15?16:8)}
 function cycle26(pick,bpm){return Math.round(beatsOf26(pick)*6000/bpm)*10}
 function motifCycle26(pick,bpm){

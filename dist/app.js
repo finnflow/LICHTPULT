@@ -1,11 +1,33 @@
 'use strict'
 const $=id=>document.getElementById(id)
 const say=(id,v)=>{if($(id).textContent!==v)$(id).textContent=v}
+const librarySnapshot=new Map()
 const pref=(key,defaultValue)=>{
- try{return JSON.parse(localStorage.getItem('malodic-'+key))??defaultValue}catch{return defaultValue}
+ try{
+  const raw=localStorage.getItem('malodic-'+key)
+  if(key==='art'||key==='shows')librarySnapshot.set(key,raw)
+  return JSON.parse(raw)??defaultValue
+ }catch{return defaultValue}
 }
 function save(key,value){
  try{localStorage.setItem('malodic-'+key,JSON.stringify(value));return true}catch{return false}
+}
+// A show references local motifs. Check both lists before replacing either one.
+function currentLibrary(report){
+ try{
+  if(librarySnapshot.size===2&&[...librarySnapshot].every(([key,raw])=>localStorage.getItem('malodic-'+key)===raw))return true
+ }catch{}
+ report('Motive oder Shows haben sich geändert. Nichts überschrieben. Bitte Lichtpult neu laden.',true)
+ return false
+}
+function saveList(key,value,report=status){
+ if(!currentLibrary(report))return false
+ try{
+  const raw=JSON.stringify(value)
+  localStorage.setItem('malodic-'+key,raw)
+  librarySnapshot.set(key,raw)
+  return true
+ }catch{report('Speichern fehlgeschlagen. Prüfe den freien Speicher in diesem Browser.',true);return false}
 }
 const iOS=/iPhone|iPad|iPod/.test(navigator.userAgent)||(/Macintosh/.test(navigator.userAgent)&&navigator.maxTouchPoints>1)
 const needsGuide=()=>!navigator.bluetooth?.requestDevice||!window.isSecureContext
@@ -26,7 +48,8 @@ let savedShows=pref('shows',previous?[playlist26(previous)]:[])
 savedShows=(Array.isArray(savedShows)?savedShows:[]).filter(s=>Array.isArray(s?.picks)&&s.picks.filter(motif26).length>=2).map(playlist26)
 let startPick=pref('start',0)
 if(!motif26(startPick))startPick=0
-let pick=startPick,tab='List',mode=shows25[0],long=false,paused=matchMedia('(prefers-reduced-motion: reduce)').matches
+let pick=startPick,tab='List',mode=shows25[0],long=!!motif26(startPick).long,paused=matchMedia('(prefers-reduced-motion: reduce)').matches
+function selectArt(id){pick=id;long=!!motif26(id)?.long}
 let power=Math.max(.2,Math.min(1,Number(pref('power',.85))||.85))
 let bpm=Math.max(96,Math.min(150,Math.round(Number(pref('tempo',120))||120)))
 let colors=tones[0].slice(1),speed=100,effect='shine',attachment=null,loading=false
@@ -55,6 +78,7 @@ function defaultHint(){
  else if(tab==='Shows')status('Lichtpult während der Show geöffnet lassen.')
  else if(iOS&&needsGuide())status('Zum Senden brauchst du Bluefy auf deinem iPhone.')
  else if(film26(pick)&&long)status('Langfassung · Bei Problemen die Kurzfassung wählen.')
+ else if(panel.connected&&panel.confirmed)status('Zuletzt vom Schild bestätigt · '+panel.confirmed)
  else if(panel.connected)status('Das neue Motiv ersetzt die Anzeige auf dem Schild.')
  else if(panel.selected)status('Beim Senden wird dein Schild neu verbunden.')
  else status('Beim ersten Senden dein CoolLEDUX auswählen.')
@@ -108,8 +132,8 @@ function controls(){
  say('level',Math.round(power*100)+' %')
  const film=tab==='List'&&film26(pick)
  say('rate',film?(long?'60 s':'15 s'):bpm+' BPM')
- $('tempo').setAttribute('aria-label',film?'Filmlänge wählen':'Tempo einstellen')
- $('light').setAttribute('aria-label','Helligkeit einstellen')
+ $('tempo').setAttribute('aria-label',film?'Filmlänge wählen, '+(long?60:15)+' Sekunden':'Tempo einstellen, '+bpm+' BPM')
+ $('light').setAttribute('aria-label','Helligkeit einstellen, '+Math.round(power*100)+' Prozent')
  say('sendLabel',iOS&&needsGuide()?guideLabel():hasShow()?'Show starten':'Aufs Schild')
  for(const [i,tile] of tiles)tile.setAttribute('aria-pressed',String(i===pick))
  for(const [m,el] of modeButtons)el.setAttribute('aria-pressed',String(m===mode))
@@ -141,7 +165,7 @@ function render(){
   }
   if(tab==='Custom'){
    $('textControls').hidden=!!attachment;$('attached').hidden=!attachment
-   if(attachment?.builtin!=null)display(manual26(attachment.builtin,power,bpm))
+   if(attachment?.builtin!=null)display(manual26(attachment.builtin,power,bpm,attachment.long===true))
    else if(attachment?.format==='lichtpult-1'){
     const model=compilePixel26(attachment),cycle=Math.round(model.beats*6000/bpm)*10
     display(sample26({name:model.name,cycle},80,t=>model.draw(t).map(c=>Math.round(c*power))))
@@ -183,7 +207,7 @@ function catalog(){
    const m=motif26(id),button=item(m.name,m.draw(m.poster),'tile')
    button.onclick=()=>{
     if(panel.busy||activeShow||loading)return
-    pick=id;long=false;render()
+    selectArt(id);render()
    }
    grid.append(button);tiles.set(id,button)
   }
@@ -241,7 +265,7 @@ function savePlan(){
  }
  const show=playlist26({...plan,name})
  const next=editingShow?savedShows.map(s=>s===editingShow?show:s):[show,...savedShows]
- if(!save('shows',next))return status('Kein Speicherplatz für die Show. Prüfe deinen Browser.',true)
+ if(!saveList('shows',next))return
  savedShows=next;mode=show;showCatalog();choose('Shows')
  status('„'+name+'“ ist in diesem Browser gespeichert.')
 }
@@ -253,7 +277,7 @@ function removeLocal(name,callback){
 }
 $('deleteShow').onclick=()=>removeLocal(editingShow.name,()=>{
  const next=savedShows.filter(s=>s!==editingShow)
- if(!save('shows',next))return status('Änderung konnte nicht gespeichert werden.',true)
+ if(!saveList('shows',next))return
  savedShows=next;mode=savedShows[0]||shows25[0]
  $('clock').checked=pref('clock-'+mode.id,false)
  showCatalog();choose('Shows')
@@ -376,6 +400,7 @@ $('link').onclick=async()=>{
  if(panel.busy||activeShow)return
  if(panel.selected){
   say('device',panel.connected?'Dein CoolLEDUX ist verbunden.':'Dein Schild ist außer Reichweite. Beim Senden wird die Verbindung erneuert.')
+  if(panel.confirmed)say('device',$('device').textContent+' Zuletzt bestätigt · '+panel.confirmed)
   $('stats').hidden=!panel.report
   $('stats').open=false
   say('transferText',panel.report)
@@ -409,16 +434,18 @@ function showUpdate(s){
  activeShow=s.active?s:null
  if(!s.active){
   if(tab==='Plan'){inspect=plan.picks[0];drawPlan()}
-  render();status(s.message,s.error);return
+  render()
+  status(!s.demo&&!s.error&&panel.confirmed?'Show beendet · Zuletzt bestätigt wurde „'+panel.confirmed+'“':s.message,s.error)
+  return
  }
  if(s.clip&&s.clip!==clip)display(s.clip)
  controls()
- $('stop').disabled=s.stopping;$('next').disabled=s.writing||s.stopping
+ $('stop').disabled=s.stopping;$('next').disabled=s.writing||s.stopping||s.retrying
  say('stop',s.demo?'Vorschau beenden':'Show stoppen')
  say('showTitle',(selectedShow().name||'Meine Show')+(s.demo?' · Vorschau':' · Abendshow'))
  say('phase',s.clip?.shot.phase||'Vorbereitung')
  const left=Math.ceil(s.remaining/1000)
- say('timer',s.writing?'Wechsel läuft …':'Wechsel in '+Math.floor(left/60)+':'+String(left%60).padStart(2,'0'))
+ say('timer',s.retrying?(s.writing?'Verbinde erneut …':'Neuer Versuch in '+left+' s'):s.writing?'Wechsel läuft …':'Wechsel in '+Math.floor(left/60)+':'+String(left%60).padStart(2,'0'))
  $('elapsed').value=1-Math.min(1,s.remaining/Math.max(1,s.hold))
  say('wake',s.demo?'Zeitraffer im Browser. Dein Schild bleibt unverändert.':s.wake?'Lichtpult geöffnet lassen. Der Bildschirm bleibt an.':'Lichtpult im Vordergrund lassen und den Bildschirm wach halten.')
  if(!panel.busy)status(s.message,s.error)
@@ -433,7 +460,7 @@ $('send').onclick=async()=>{
  transfer=true;controls()
  try{
   const result=await panel.send(clip)
-  status(result.cached?'Schon gespeichert. Bitte schau kurz aufs Schild.':'Bestätigt in '+(result.totalMs/1000).toFixed(1).replace('.',',')+' s · '+result.blocks+' Blöcke'+(result.attempts>1?' · 2 Versuche':''))
+  status(result.cached?'Schon gespeichert. Bitte schau kurz aufs Schild.':'Bestätigt in '+(result.totalMs/1000).toFixed(1).replace('.',',')+' s · '+result.blocks+' Blöcke'+(result.attempts>1?' · '+result.attempts+' Versuche':''))
  }catch(err){status(err.message,true)}
  finally{transfer=false;controls()}
 }
@@ -592,9 +619,9 @@ function saveArt(){
  const id=replace?editingArt.id:localId26(),entry={id,data}
  const next=replace?savedArt.map(r=>r===editingArt?entry:r):[entry,...savedArt]
  const art=artwork26(data)
- if(!save('art',next))return status('Speichern fehlgeschlagen. Prüfe den freien Speicher in diesem Browser.',true)
+ if(!saveList('art',next))return
  savedArt.splice(0,savedArt.length,...next);userArt26.set(id,art)
- pick=id;long=false;catalog();choose('List')
+ selectArt(id);catalog();choose('List')
  status('Motiv gespeichert. Du kannst es auch in eine Show aufnehmen.')
 }
 $('newArt').onclick=()=>startArt(null)
@@ -617,10 +644,10 @@ $('deleteArt').onclick=()=>{
  if(used)return status('Entferne das Motiv zuerst aus „'+used.name+'“.',true)
  removeLocal(motif26(id).name,()=>{
   const next=savedArt.filter(r=>r.id!==id)
-  if(!save('art',next))return status('Änderung konnte nicht gespeichert werden.',true)
+  if(!saveList('art',next))return
   savedArt.splice(0,savedArt.length,...next);userArt26.delete(id)
   if(startPick===id){startPick=0;save('start',0)}
-  pick=startPick;catalog();choose('List')
+  selectArt(startPick);catalog();choose('List')
  })
 }
 $('saveItem').onclick=()=>{

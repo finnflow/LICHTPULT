@@ -21,53 +21,91 @@ function uxProgram(frames, delays, compact=false){
  }
  return program
 }
+const uxCRC=Uint32Array.from({length:256},(_,i)=>{
+ let crc=i<<24
+ for(let b=0;b<8;b++)crc=(crc<<1)^(crc<0?0x04c11db7:0)
+ return crc
+})
 function uxWrap(program,size,fast=true,cap=0,slice=180,slot=0,count=1){
+ return uxPrepare(program,fast,slot,count).plan(size,cap,slice)
+}
+// Make the cache probe cheap. One preparation belongs to a single upload,
+// including any retries. A cache hit needs neither LZSS nor block planning.
+function uxPrepare(program,fast=true,slot=0,count=1){
  if(!Number.isInteger(slot)||!Number.isInteger(count)||slot<0||slot>=count||count>9)throw Error('Ungültige Programmfolge')
  const u16=ux16,u32=ux32
  function wrap(p){
-  let a=[1];for(const v of [...u16(p.length),...p])if(v>0&&v<4)a.push(2,v^4);else a.push(v)
-  return Uint8Array.from([...a,3])
+  const out=new Uint8Array(2*p.length+6)
+  let i=0
+  out[i++]=1
+  for(let j=-2;j<p.length;j++){
+   const v=j===-2?p.length>>8:j===-1?p.length&255:p[j]
+   if(v>0&&v<4){out[i++]=2;out[i++]=v^4}
+   else out[i++]=v
+  }
+  out[i++]=3
+  return out.subarray(0,i)
  }
  let crc=-1
- for(const v of program){crc^=v<<24;for(let i=0;i<8;i++)crc=(crc<<1)^(crc<0?0x04c11db7:0)}
- const packets=[wrap([2,...u32(crc),...u32(program.length),slot,count,1])],data=fast?packUX(program):[]
- if(!fast)for(let i=0;i<program.length;i+=8){let a=program.slice(i,i+8);data.push((1<<a.length)-1,...a)}
- // The panel confirms a whole block. Keep the same number of confirmations
- // and minimise partially filled BLE writes, including escape bytes and XOR.
- if(size===1024&&!cap&&data.length>1024){
-  const blocks=Math.ceil(data.length/1024),low=Math.ceil(data.length/blocks)
-  const esc=n=>+(n>0&&n<4)
-  const extra=new Uint32Array(data.length+1),xor=new Uint8Array(data.length+1)
-  for(let i=0;i<data.length;i++){extra[i+1]=extra[i]+esc(data[i]);xor[i+1]=xor[i]^data[i]}
-  const lengths=u32(data.length),fixed=15+1+lengths.reduce((s,n)=>s+esc(n),0)
-  const lx=lengths.reduce((s,n)=>s^n,0)
-  let min=Infinity
-  for(let step=1024;step>=low;step--){
-   let writes=0
-   for(let j=0,off=0;off<data.length;j++,off+=step){
-    const len=Math.min(data.length-off,step),n=len+11
-    const sum=lx^(j>>8)^(j&255)^(len>>8)^(len&255)^xor[off]^xor[off+len]
-    const bytes=fixed+len+extra[off+len]-extra[off]+esc(n>>8)+esc(n&255)+esc(j>>8)+esc(j&255)+esc(len>>8)+esc(len&255)+esc(sum)
-    writes+=Math.ceil(bytes/slice)
+ for(const v of program)crc=(crc<<8)^uxCRC[(crc>>>24)^v]
+ const start=wrap([2,...u32(crc),...u32(program.length),slot,count,1])
+ let data
+ function plan(size,cap=0,slice=180,ratio=Infinity){
+  const packets=[start]
+  if(!data){
+   data=fast?packUX(program):[]
+   if(!fast)for(let i=0;i<program.length;i+=8){const a=program.slice(i,i+8);data.push((1<<a.length)-1,...a)}
+  }
+  // With no timing sample, minimise writes at the minimum ACK count.
+  // Allow extra ACKs only for a measured link with a projected gain >= 2%.
+  if(cap||size===1024&&data.length>1024){
+   const blocks=Math.ceil(data.length/1024),low=Math.ceil(data.length/blocks)
+   const measured=Number.isFinite(ratio)&&ratio>=0
+   // Single-packet firmware needs a fixed step fitting even the most
+   // escaped block. Check lengths, not whole candidate packet arrays.
+   const floor=cap?32:measured?Math.ceil(data.length/Math.floor(blocks*1.14)):low
+   const esc=n=>+(n>0&&n<4)
+   const extra=new Uint32Array(data.length+1),xor=new Uint8Array(data.length+1)
+   for(let i=0;i<data.length;i++){extra[i+1]=extra[i]+esc(data[i]);xor[i+1]=xor[i]^data[i]}
+   const lengths=u32(data.length),fixed=16+lengths.reduce((s,n)=>s+esc(n),0)
+   const lx=lengths.reduce((s,n)=>s^n,0)
+   let min=Infinity,best=Infinity
+   candidates:for(let step=cap?Math.min(size,cap-16):1024;step>=floor;step--){
+    let writes=0
+    for(let j=0,off=0;off<data.length;j++,off+=step){
+     const len=Math.min(data.length-off,step),n=len+11
+     const sum=lx^(j>>8)^(j&255)^(len>>8)^(len&255)^xor[off]^xor[off+len]
+     const bytes=fixed+len+extra[off+len]-extra[off]+esc(n>>8)+esc(n&255)+esc(j>>8)+esc(j&255)+esc(len>>8)+esc(len&255)+esc(sum)
+     if(cap&&bytes>cap)continue candidates
+     writes+=Math.ceil(bytes/slice)
+    }
+    if(cap){size=step;break}
+    if(step>=low){
+     if(writes<min){min=writes;size=step}
+     if(step===low&&measured)best=.98*(min+ratio*blocks)
+    }else{
+     const cost=writes+ratio*Math.ceil(data.length/step)
+     if(cost<best){best=cost;size=step}
+    }
    }
-   if(writes<min){min=writes;size=step}
   }
- }
- // Rechunk the same compressed bytes without re-running CRC or LZSS.
- for(;;){
-  packets.length=1
-  let excess=0
-  for(let i=0;i<data.length;i+=size){
-   const c=data.slice(i,i+size),a=[0,...u32(data.length),...u16(i/size),...u16(c.length),...c]
-   const packet=wrap([3,...a,a.reduce((x,y)=>x^y,0)])
-   packets.push(packet)
-   if(cap)excess=Math.max(excess,packet.length-cap)
+  // Rechunk the same compressed bytes without re-running CRC or LZSS.
+  for(;;){
+   packets.length=1
+   let excess=0
+   for(let i=0;i<data.length;i+=size){
+    const c=data.slice(i,i+size),a=[0,...u32(data.length),...u16(i/size),...u16(c.length),...c]
+    const packet=wrap([3,...a,a.reduce((x,y)=>x^y,0)])
+    packets.push(packet)
+    if(cap)excess=Math.max(excess,packet.length-cap)
+   }
+   if(!excess)break
+   size-=Math.max(1,Math.ceil(excess*.8))
+   if(size<32)throw Error('Bluetooth-Paket zu groß')
   }
-  if(!excess)break
-  size-=Math.max(1,Math.ceil(excess*.8))
-  if(size<32)throw Error('Bluetooth-Paket zu groß')
+  return packets
  }
- return packets
+ return {start,plan}
 }
 if(typeof module!=='undefined')module.exports=uxPackets
 // Okumura 512-byte ring. Only reference bytes already emitted by this program.

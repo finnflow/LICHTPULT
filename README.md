@@ -32,9 +32,9 @@ python3 -m http.server 8837 --bind 127.0.0.1 --directory dist
 
 Öffne anschließend [localhost](http://127.0.0.1:8837/). Für die Nutzung auf anderen Geräten veröffentliche den Inhalt von `dist/` auf einem eigenen HTTPS-Host. `dist/instance.js` kann eine eigene Bezeichnung und zusätzliche Motive mit stabilen IDs enthalten. Diese Datei ist für jeden mit Zugriff auf diese Installation lesbar. Die [Entwicklungsanleitung](CONTRIBUTING.md) beschreibt den Ablauf.
 
-Eigene Motive und Shows liegen im lokalen Speicher des jeweiligen Browserprofils und Ursprungs. Es gibt keine automatische Synchronisierung. Wer denselben Browser am selben Ort öffnet, kann auch die dort gespeicherten Motive sehen. Das Löschen von Websitedaten kann die Sammlung entfernen. Für Text und Formeln gibt es „Kopieren“, um einen Entwurf bewusst zu übertragen. Sichere eigene Bilddateien zusätzlich.
+Eigene Motive und Shows liegen im lokalen Speicher des jeweiligen Browserprofils und Ursprungs. Es gibt keine automatische Synchronisierung. Wer denselben Browser am selben Ort öffnet, kann auch die dort gespeicherten Motive sehen. Das Löschen von Websitedaten kann die Sammlung entfernen. Für Text und Formeln gibt es „Kopieren“, um einen Entwurf bewusst zu übertragen. Sichere eigene Bilddateien zusätzlich. Vor dem Speichern gleicht Lichtpult die geöffneten Listen mit dem Speicher ab. Wenn ein zweiter Tab inzwischen etwas geändert hat, sichere deinen Entwurf und lade den alten Tab neu. Der Abgleich ist keine Sperre für exakt gleichzeitige Schreibzugriffe.
 
-Für den Austausch einzelner Motive zwischen zwei eigenen Installationen kannst du ein [optionales Postfach einrichten](server/README.md). Es ist in der statischen Version deaktiviert. Empfänger sehen eine Vorschau und können das Motiv annehmen oder ablehnen. Übernommene Motive lassen sich wieder aus der eigenen Sammlung löschen.
+Für den Austausch einzelner Motive zwischen zwei eigenen Installationen kannst du ein [optionales Postfach einrichten](server/README.md). Es ist in der statischen Version deaktiviert. Empfänger sehen eine Vorschau und können das Motiv annehmen oder ablehnen. Übernommene Motive lassen sich wieder aus der eigenen Sammlung löschen. Bei den drei Filmen kommt die gewählte Fassung mit 15 oder 60 Sekunden mit. Beim einzelnen Abspielen kannst du die Länge erneut wählen. Shows nutzen weiter den kurzen Schnitt.
 
 Bei einem empfangenen Text oder Formelmuster enthält „Mit KI ändern“ die ursprüngliche Vorlage. Beschreibe die Änderung, wähle „Prompt kopieren“ und füge ihn in einen Chat deiner Wahl ein. Kopiere die Antwort zurück und wähle „Als Variante speichern“. So bleibt das Original erhalten. Für integrierte Motive bekommt die KI einen Link auf den betreffenden Quellcode. In importierten GIFs steckt kein bearbeitbarer Programmcode.
 
@@ -43,12 +43,7 @@ Bei einem empfangenen Text oder Formelmuster enthält „Mit KI ändern“ die u
 Mit Node.js 22 im Projektordner, ohne zusätzliche Pakete und ohne BLE-Zugriff.
 
 ```sh
-node tests/test-pixel.cjs
-node tests/test-myshow.cjs
-node tests/test-library.cjs
-node tests/test-upload.cjs
-node tests/test-catalog.cjs
-node --test tests/test-mail.mjs
+node --test tests/test-*.cjs tests/test-mail.mjs
 ```
 
 ## Mitarbeit und Lizenz

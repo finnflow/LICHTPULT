@@ -12,7 +12,7 @@ function createPanel26(onChange=()=>{}){
  const dropped=()=>fault('Signal verloren. Bitte in der Nähe des Schilds erneut versuchen.',true)
  const cancelled=()=>fault('Verbindung beendet.')
  let device=null,link=null,active=null,watch=null,readyAfter=0
- let narrow=false,simple=0,reserve=false,slowdowns=0,lastReport=''
+ let narrow=false,simple=0,reserve=false,slowdowns=0,lastReport='',confirmed=''
  function connected(){return !!(link?.ready&&device?.gatt.connected)}
  function emit(message,progress=null){
   onChange({connected:connected(),selected:!!device,busy:!!active,progress,message,name:device?.name||''})
@@ -38,18 +38,21 @@ function createPanel26(onChange=()=>{}){
   active=null
   resetChannel()
   device=null
+  confirmed=''
   emit('Verbindung getrennt.')
  }
  window.addEventListener('pagehide',disconnect)
 
  // A width downgrade applies to this device only. Never reuse its permission
  // or select a different sign from a timer.
- function preference(key,value){
+ function narrowProfile(remember=false){
   try{
    if(!device?.id)return false
-   const path='pult-'+key+'-'+device.id
-   if(value!==undefined)localStorage.setItem(path,value?'1':'0')
-   return localStorage.getItem(path)==='1'
+   const path='pult-narrow-'+device.id
+   // A previous connection may have had a transient write error. Do not
+   // renew the expiry on ordinary sends, or the narrower profile sticks.
+   if(remember)localStorage.setItem(path,String(Date.now()+86400000))
+   return Number(localStorage.getItem(path))>Date.now()
   }catch{return false}
  }
  async function choose(op){
@@ -67,12 +70,12 @@ function createPanel26(onChange=()=>{}){
   check(op)
   if(!next?.gatt||next.name&&!/^coolledux/i.test(next.name))throw fault('Bitte wähle dein CoolLEDUX aus.')
   device=next
-  narrow=preference('narrow')
+  narrow=narrowProfile()
   // A past failed attempt is not a permanent capability measurement.
   // Never reuse the old pult-small marker after choosing a device.
   simple=0;slowdowns=0
   reserve=false
-  lastReport=''
+  lastReport='';confirmed=''
  }
 
  function envelope(bytes){
@@ -86,7 +89,7 @@ function createPanel26(onChange=()=>{}){
   return out
  }
  function receiver(c){
-  let buf=null,escaped=false,pending=null,closed=false
+  let buf=null,escaped=false,pending=null,closed=false,cancelWrite=null
   const write=c.properties.writeWithoutResponse&&c.writeValueWithoutResponse||
    c.properties.write&&c.writeValueWithResponse||c.writeValue
   if(!write||!c.addEventListener||!c.startNotifications)
@@ -103,6 +106,13 @@ function createPanel26(onChange=()=>{}){
      if(!pending||escaped||body.length<3||body.length!==2+body[0]*256+body[1]||body[2]!==pending.cmd)continue
      if(body.length===pending.echo.length&&body.every((x,i)=>x===pending.echo[i]))continue
      if(body.length===3&&pending.cmd!==13)continue
+     // A repeated ACK for an earlier block must not consume this reply.
+     // Accept only the expected ACK below, even if stale traffic continues.
+     if(pending.cmd===3&&body.length===7&&body[3]===0&&body[6]===0&&
+        256*body[4]+body[5]<256*pending.echo[8]+pending.echo[9]){
+      pending.stale=true
+      continue
+     }
      const p=pending;pending=null;p.done(body.slice(2))
     }else if(b===2)escaped=true
     else{buf.push(escaped?b^4:b);escaped=false;if(buf.length>4096)buf=null}
@@ -110,9 +120,10 @@ function createPanel26(onChange=()=>{}){
   }
   c.addEventListener('characteristicvaluechanged',onData)
   return {
+   cost:Infinity,prefixTime:0,prefixWrites:0,
    ready:false,bundle:false,width:180,info:false,withoutResponse:write===c.writeValueWithoutResponse,
    close(){
-    closed=true;pending?.done(null);pending=null
+    closed=true;cancelWrite?.(dropped());pending?.done(null);pending=null
     c.removeEventListener('characteristicvaluechanged',onData)
    },
    async exchange(packet,cmd,width=packet.length){
@@ -120,12 +131,29 @@ function createPanel26(onChange=()=>{}){
     const echo=packetBody(packet)
     const response=new Promise(done=>{pending={cmd,done,echo}})
     try{
+     const started=performance.now()
      for(let off=0;off<packet.length;off+=width){
+      // Only non-final fragments measure the write cost without a block ACK.
+      if(cmd===3&&off&&off+width>=packet.length){
+       this.prefixTime+=performance.now()-started
+       this.prefixWrites+=off/width
+      }
       if(closed||!pending||!device?.gatt.connected)throw dropped()
-      await deadline(write.call(c,packet.subarray(off,off+width)),6000)
+      // Some platforms leave a write unresolved when a disconnect fires.
+      // Keep at most one cancellation callback, and consume late errors.
+      try{
+       await deadline(new Promise((resolve,reject)=>{
+        cancelWrite=reject
+        Promise.resolve(write.call(c,packet.subarray(off,off+width))).then(resolve,reject)
+       }),cmd===31?750:6000)
+      }finally{cancelWrite=null}
      }
-     const reply=await deadline(response,cmd===31?750:cmd===3?4500:8000)
+     const reply=await deadline(response,cmd===31?750:cmd===3?4500:8000).catch(e=>{
+      if(!closed&&pending?.stale)throw fault('Das Schild hat die Übertragung nicht bestätigt. Bitte Motiv erneut senden.')
+      throw e
+     })
      if(!reply||closed||!device?.gatt.connected)throw dropped()
+     this.lastSeen=performance.now()
      if(cmd===31||cmd===13)return reply
      if(cmd===2&&[0,1,3].includes(reply[1]))return reply[1]
      if(cmd===3&&reply.length===5&&reply[1]===0&&reply[2]===echo[8]&&reply[3]===echo[9]&&reply[4]===0)return 0
@@ -137,7 +165,18 @@ function createPanel26(onChange=()=>{}){
 
  async function establish(op){
   check(op)
-  if(connected())return link
+  if(connected()){
+   const current=link
+   // Only on a link that has previously answered the optional status query.
+   if(current.info&&performance.now()-current.lastSeen>=45000){
+    op.phase='Verbindungsprüfung'
+    emit('Verbindung wird geprüft …')
+    await current.exchange(envelope([31]),31)
+    check(op)
+    if(current!==link||!connected())throw dropped()
+   }
+   return current
+  }
   const target=device
   emit('Verbindung wird aufgebaut …')
   // Some browsers finish connecting even after a tab has closed. Release an
@@ -168,6 +207,7 @@ function createPanel26(onChange=()=>{}){
   await deadline(c.startNotifications(),5000)
   await sleep(220)
   check(op)
+  op.phase='Anmeldung'
   await rx.exchange(envelope([13,85,85,85,85,85,85,85,0]),13)
   let info
   try{info=await rx.exchange(envelope([31]),31)}
@@ -187,13 +227,17 @@ function createPanel26(onChange=()=>{}){
   return rx
  }
 
- function settings(rx){
+ function settings(rx,op){
   const bundle=rx.bundle&&!simple&&!reserve
-  const width=bundle?(narrow?180:rx.width):(reserve||narrow||simple||!android?180:244)
+  const width=bundle?(op.smaller?128:narrow?180:rx.width):(reserve||narrow||simple||!android?180:244)
   return {bundle,width,size:bundle?1024:reserve?128:width-16}
  }
- function downgrade({bundle,width}){
-  if(bundle&&width>180)narrow=true
+ function downgrade(op,{bundle,width}){
+  // A retry is only extended after two consecutive data-path failures.
+  // Never reopen the chooser, retry a permission error or ignore a bad ACK.
+  op.reductions=(op.reductions||0)+1
+  if(bundle&&width>180){narrow=true;op.learnNarrow=true}
+  else if(bundle&&width===180&&op.reductions===1)op.smaller=true
   else if(bundle){
    // Retry bundling on the next motif after a single transient fault.
    // Space retries farther apart if an older device repeatedly rejects it.
@@ -202,9 +246,8 @@ function createPanel26(onChange=()=>{}){
   else reserve=true
  }
  async function transmit(op,rx,clip){
-  const {bundle,width,size}=settings(rx)
-  const packets=uxWrap(clip.data.bytes,size,true,bundle?0:width,width)
-  const total=packets.length-1
+  const {bundle,width,size}=settings(rx,op)
+  const prepared=op.prepared??=uxPrepare(clip.data.bytes)
   const waitStart=performance.now(),rest=readyAfter-waitStart
   if(rest>0){
    emit('Das Schild übernimmt das letzte Motiv …');await sleep(rest)
@@ -216,19 +259,24 @@ function createPanel26(onChange=()=>{}){
    throw Object.assign(fault('Wechsel übersprungen.'),{skipped:true})
   const start=performance.now()
   emit('Motiv wird gesendet …',0)
-  const state=await rx.exchange(packets[0],2)
+  op.phase='Programmstart'
+  const state=await rx.exchange(prepared.start,2)
   const details={bundle,width,info:rx.info,withoutResponse:rx.withoutResponse}
   if(state===1)return {...details,cached:true,blocks:0,writes:0,bytes:0,dataMs:0,durationMs:performance.now()-start}
   // States 0 and 3 both start with block zero. Keep a single unacknowledged
   // block in flight, and give firmware two seconds after a completed program.
   if(reserve)await sleep(80)
+  const packets=prepared.plan(size,bundle?0:width,width,rx.cost)
+  const total=packets.length-1
+  rx.prefixTime=rx.prefixWrites=0
   const dataStart=performance.now()
   let writes=0,bytes=0
   for(let j=1;j<=total;j++){
    check(op)
+   op.phase='Block '+j+' von '+total+' · '+width+' B'
    try{await rx.exchange(packets[j],3,bundle?width:packets[j].length)}
    catch(e){
-    if(op===active&&e.retryable!==false&&!permission(e)&&connected())downgrade({bundle,width})
+    if(op===active&&e.retryable!==false&&!permission(e)&&connected())downgrade(op,{bundle,width})
     throw e
    }
    bytes+=packets[j].length
@@ -240,7 +288,16 @@ function createPanel26(onChange=()=>{}){
   const end=performance.now()
   readyAfter=end+2000
   if(!connected())throw dropped()
-  if(narrow)preference('narrow',true)
+  // Use timings only within this connection. The first upload on a new
+  // link stays conservative. Smooth radio jitter across subsequent clips.
+  if(bundle&&total>=5&&rx.prefixWrites>=15){
+   const perWrite=rx.prefixTime/rx.prefixWrites
+   if(perWrite>=.1){
+    const sample=Math.min(20,Math.max(.5,((end-dataStart)/perWrite-writes)/total))
+    rx.cost=Number.isFinite(rx.cost) ? .6*rx.cost+.4*sample : sample
+   }
+  }
+  if(op.learnNarrow&&bundle&&width===180)narrowProfile(true)
   if(bundle)slowdowns=0
   else if(simple>0)simple--
   // Use last-resort pacing only during recovery, never for the next clip.
@@ -250,18 +307,19 @@ function createPanel26(onChange=()=>{}){
  function seconds(ms){return (ms/1000).toFixed(2).replace('.',',')+' s'}
  function report(result,clip){
   const r=result
-  return ['Lichtpult · BLE 27 · '+(mac?'Mac':android?'Android':'Mobil / PC'),
+  return ['Lichtpult · BLE 28 · '+(mac?'Mac':android?'Android':'Mobil / PC'),
    (clip.d?.length?clip.d.length+' Bilder · ':'')+clip.data.bytes.length+' B Programm',
    'Gesamt '+seconds(r.totalMs)+' · davon Wartezeit '+seconds(r.waitMs)+' · Versuche '+r.attempts,
    r.cached?'Bereits gespeichert · keine neuen Bilddaten':
     'Datenphase '+seconds(r.dataMs)+' · '+r.bytes+' B · '+r.blocks+' Blöcke · '+r.writes+' Schreibvorgänge',
+   ...r.interruptions,
    (r.bundle?'Gebündelt':'Einzelpakete')+' · bis '+r.width+' B · '+(r.withoutResponse?'direkt':'mit Schreibantwort')+' · Geräteinfo '+(r.info?'erhalten':'fehlt')
   ].join('\n')
  }
  async function run(clip){
   if(active)throw fault('Bitte warte, bis die Übertragung abgeschlossen ist.')
   if(clip&&(!clip.data?.bytes?.length||clip.data.bytes.length>80000))throw fault('Dieses Motiv passt nicht auf das Schild.')
-  const op=active={}
+  const op=active={interruptions:[]}
   let message='Verbunden.',result
   try{
    // Keep requestDevice in the initiating click, ahead of any unrelated await.
@@ -271,7 +329,9 @@ function createPanel26(onChange=()=>{}){
    op.waitMs=0
    reserve=false
    if(!connected()){resetChannel();simple=0;slowdowns=0}
-   for(let attempt=0;attempt<2;attempt++){
+   for(let attempt=0;attempt<3;attempt++){
+    const since=performance.now()
+    op.phase='Verbindung'
     try{
      const rx=await establish(op)
      check(op)
@@ -281,14 +341,17 @@ function createPanel26(onChange=()=>{}){
      result.totalMs=performance.now()-started
      result.attempts=attempt+1
      result.waitMs=op.waitMs
+     result.interruptions=op.interruptions
      lastReport=report(result,clip)
+     confirmed=result.cached?'':clip.shot?.name||''
      message=result.cached?'Dieses Motiv ist schon gespeichert.':'Motiv übertragen.'
      return result
     }catch(e){
      check(op)
      if(e.skipped)throw e
+     op.interruptions.push('Versuch '+(attempt+1)+' · '+op.phase+' · unterbrochen nach '+seconds(performance.now()-since))
      resetChannel()
-     if(!attempt&&e.retryable!==false&&!permission(e)){
+     if((!attempt||attempt===1&&op.reductions===2)&&e.retryable!==false&&!permission(e)){
       emit('Verbindung wird erneuert …')
       await sleep(750)
       continue
@@ -301,7 +364,10 @@ function createPanel26(onChange=()=>{}){
    const err=permission(e)?fault('Bitte erlaube dem Browser Bluetooth und versuche es erneut.'):
     e.retryable!==undefined?e:fault('Schließe CoolLED1248 und versuche es nahe am Schild erneut.',true)
    message=err.message
-   if(clip&&!err.skipped)lastReport='Lichtpult · BLE 27 · '+message
+   if(clip&&!err.skipped){
+    lastReport=['Lichtpult · BLE 28 · '+message,...op.interruptions].join('\n')
+    confirmed=''
+   }
    throw err
   }finally{
    if(op===active){
@@ -316,6 +382,7 @@ function createPanel26(onChange=()=>{}){
   get connected(){return connected()},
   get selected(){return !!device},
   get report(){return lastReport},
+  get confirmed(){return confirmed},
   get busy(){return !!active}
  }
 }

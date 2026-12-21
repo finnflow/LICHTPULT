@@ -90,7 +90,8 @@
   note(state.count?'Noch im Postfach · '+state.count:'Papa kann jetzt deine Motive empfangen.')
   if(tab==='List'&&clip){
    const id=pick,record=[...savedArt,...additions].find(r=>r.id===id)
-   const art=record?.data||{builtin:id,name:motif26(id).name}
+   const base=record?.data||{builtin:id,name:motif26(id).name}
+   const art=film26(id)?{...base,long}:base
    element('strong',motif26(id).name)
    preview(art)
    note('Du teilst nur dieses Motiv. Papa entscheidet, ob er es übernimmt.')
@@ -128,7 +129,7 @@
  function preview(data){
   const model=artwork26(data),canvas=element('canvas')
   canvas.width=640;canvas.height=160;canvas.setAttribute('aria-label','Vorschau von '+model.name)
-  const c=model.build?model.build(1):data.builtin!=null?manual26(data.builtin,1,bpm):null
+  const c=model.build?model.build(1):data.builtin!=null?manual26(data.builtin,1,bpm,data.long===true):null
   const frames=c?previewFrames(c):null,epoch=performance.now(),duration=c?.data.duration||model.beats*60000/bpm
   let last=-1
   function paint(now){
@@ -145,11 +146,13 @@
  }
  async function resolve(item,model){
   const id='m-post-'+item.id.toLowerCase(),newEntry=model&&!savedArt.some(r=>r.id===id)
+  const keep=message=>info(message+' Dein Motiv bleibt im Postfach.')
+  if(model&&!newEntry&&!currentLibrary(keep))return
   if(newEntry){
    const record={id,data:item.art,received:true}
-   if(!save('art',[record,...savedArt]))return info('Zu wenig Speicher. Dein Motiv bleibt im Postfach.')
+   if(!saveList('art',[record,...savedArt],keep))return
    savedArt.unshift(record);userArt26.set(id,model);catalog()
-   if(tab==='List'&&!activeShow&&!panel.busy&&!transfer&&!loading){pick=id;long=false;choose('List')}
+   if(tab==='List'&&!activeShow&&!panel.busy&&!transfer&&!loading){selectArt(id);choose('List')}
   }
   try{await api('drop',{token,id:item.id})}
   catch(e){if(model)return info('Schon gespeichert. Tippe erneut auf „Übernehmen“, um die Nachricht zu entfernen.');throw e}
