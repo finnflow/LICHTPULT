@@ -19,7 +19,7 @@ function geminiRules26(){
 }
 function geminiPrompt(idea,base){
  if(base?.builtin!=null){
-  const id=base.builtin,src=id<5?'art':id===6||id===8?'kinetic24':id<10?'club24':id===10?'time25':id===11?'event23':id===12?'cathedral23':id===13?'mercury23':id<16?'wedding':id===16?'toast':'beats'
+  const id=base.builtin,src=motifs[id].source||(id<5?'art':id===6||id===8?'kinetic24':id<10?'club24':id===10?'time25':id===11?'event23':id===12?'cathedral23':id===13?'mercury23':id<16?'wedding':id===16?'toast':'beats')
   return geminiRules26()+'\nReferenz: '+base.name+' ('+(motifs[id].detail||base.note||'64 × 16 LED-Animation')+'). Quellcode: https://github.com/finnflow/LICHTPULT/blob/main/dist/'+src+'.js . Erstelle eine eigene Interpretation als lichtpult-1 mit diesen Änderungen: '+idea.trim()
  }
  return geminiRules26()+(base?'\nBearbeite diese Vorlage und erhalte alle nicht betroffenen Eigenschaften: '+JSON.stringify(base):'')+

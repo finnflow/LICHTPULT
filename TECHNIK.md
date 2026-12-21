@@ -16,6 +16,7 @@ Lichtpult berechnet ein Motiv vollständig im Browser. Das Schild bekommt ein Pr
 | --- | ---: | ---: | ---: |
 | 8 Schläge bei 120 BPM | 80 | 4 s | 50 ms |
 | 8 Schläge bei 150 BPM | 80 | 3,2 s | 40 ms |
+| Warp · NCC-1701 bei 120 BPM | 80 | 6 s | 75 ms, variabel |
 | 16 Schläge bei 120 BPM | 80 | 8 s | 100 ms |
 | Film, kurz | 80 | 15 s | 187,5 ms |
 | Film, lang | 320 | 60 s | 187,5 ms |

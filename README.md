@@ -10,6 +10,12 @@ Ein kleines DJ-Lichtpult für ein 64 × 16 Pixel großes CoolLEDUX-Panel. Es ber
 - Unter **Abendshow** startest du eine fertige Show oder stellst mit „Show hinzufügen“ eine eigene aus mindestens zwei Motiven zusammen. Die Vorschau funktioniert ohne Schild. Die echte Show braucht eine offene App und die Verbindung zum Panel.
 - Zum Senden eignet sich ein Browser mit Web Bluetooth. Als Ausgangspunkt eignen sich Chrome auf dem Computer und Bluefy auf dem iPhone. Wähle dein Panel beim ersten Senden aus. Ein Upload ersetzt das aktuelle Motiv. Prüfe deinen Aufbau vor einem Auftritt am echten Gerät.
 
+## Warp, Party und Weihnachten
+
+„Warp · NCC-1701“ beginnt an einer Triebwerksgondel, zeigt das Schiff bei einer Drehung und endet mit dem Sprung ins Sternenfeld. „Warp“ bleibt die eigenständige Schleife. Unter „Abendshow“ findest du die fertigen Folgen „Party“ und „Weihnachten“. Mit „Konfigurieren“ stellst du deine eigene Variante zusammen.
+
+Der [Flug](dist/voyage27.js) projiziert den Schiffsrumpf mit Tiefenpuffer auf das LED-Raster. Seine 80 Bilder sind zeitlich unterschiedlich verteilt. Die Nahaufnahme hält die Kennung lesbar. Für den Sprung folgen mehr Bilder pro Sekunde. Die [Partymotive](dist/party27.js), [Winterlandschaften](dist/winter27.js) und das [Kaminfeuer](dist/hearth27.js) nutzen kleine Farbpaletten und zum Bild passende Schleifen. Alle Animationen werden lokal berechnet.
+
 ## Gestalten mit einer KI
 
 Gib [diese Anleitung](https://malodic.finnjona.chatgpt.site/ki.html) zusammen mit deiner Idee an Gemini, ChatGPT oder einen anderen Assistenten. Falls er keine Links öffnen kann, kopiere den vollständigen Prompt aus Lichtpult. Er enthält alle Vorgaben. Beispiele zum Einfügen findest du unter [Hochzeit](examples/hochzeit.json), [Nordlicht](examples/pixel-nordlicht.json) und [Orbit](examples/pixel-orbit.json).
@@ -41,6 +47,7 @@ node tests/test-pixel.cjs
 node tests/test-myshow.cjs
 node tests/test-library.cjs
 node tests/test-upload.cjs
+node tests/test-catalog.cjs
 node --test tests/test-mail.mjs
 ```
 

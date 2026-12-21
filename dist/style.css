@@ -177,6 +177,7 @@ nav button[aria-pressed=true] svg{color:var(--gold)}
 #pickTiles h3{margin-top:12px;color:var(--gold)}
 #pickTiles .tile{position:relative;scroll-margin-block:72px}
 #pickTiles .tile span:after{display:none}
+@media(max-width:450px){.tile span{letter-spacing:-.025em;font-size:clamp(.8rem,3.8vw,.94rem)}.heading h1{font-size:clamp(1.48rem,7.3vw,2rem)}}
 #pickTiles .tile span{font-size:.94rem;letter-spacing:-.015em}
 #pickTiles .tile[aria-pressed=true]:after{position:absolute;top:-5px;right:-4px;display:grid;place-items:center;content:attr(data-position);border:2px solid #201d27;border-radius:50%;background:var(--gold);color:#17131e;width:22px;height:22px;font-size:.84rem;font-weight:660}
 .pickFoot{position:sticky;bottom:0;background:#201d27;box-shadow:0 -8px 14px #201d27;padding:10px 0 max(14px,env(safe-area-inset-bottom));margin-top:12px}

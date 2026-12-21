@@ -33,7 +33,7 @@ let colors=tones[0].slice(1),speed=100,effect='shine',attachment=null,loading=fa
 let clip=null,epoch=0,last=-1,view=[],activeShow=null,connecting=false,transfer=false
 let taps=[],adjusting='',pendingPaint=0
 const tiles=new Map(),modeButtons=new Map(),candidates=new Map()
-const baseGroups=[['Empfang & Dinner',[0,2,1,4]],['Hochzeit',[14,15,16]],['Zum Beat',[20,17,18,19,3]],['Tanzfläche',[10,7,8,6,5,9]],['Filme',[11,12,13]]]
+const baseGroups=[['Warp-Antrieb',[21,20]],['Weihnachten',[26,27,28,29,30]],['Party',[22,23,24,25]],['Empfang & Dinner',[0,2,1,4]],['Hochzeit',[14,15,16]],['Zum Beat',[17,18,19,3]],['Tanzfläche',[10,7,8,6,5,9]],['Filme',[11,12,13]]]
 function groups(){
  const own=savedArt.map(item=>item.id)
  const result=baseGroups.slice()
@@ -81,7 +81,9 @@ $('pause').onclick=()=>{
 }
 function display(c){
  clip=c;view=previewFrames(c);last=-1;epoch=performance.now()
- say('title',c.shot.name);paint(epoch)
+ say('title',c.shot.name)
+ if(paused&&motif26(c.shot.pick)?.phase){last=25;draw($('screen'),view[last])}
+ else paint(epoch)
 }
 function controls(){
  const on=!!activeShow,locked=panel.busy||connecting||transfer||loading
@@ -193,7 +195,7 @@ function showCatalog(){
  modeButtons.clear();$('modes').replaceChildren()
  for(const s of [...savedShows,...shows25]){
   const m=motif26(s.picks?.[0]??s.intro),button=item(s.name,m.draw(m.poster),'mode')
-  button.onclick=()=>{mode=s;$('clock').checked=pref('clock-'+s.id,s.id!=='hochzeit');render()}
+  button.onclick=()=>{mode=s;$('clock').checked=pref('clock-'+s.id,!['hochzeit','weihnachten'].includes(s.id));render()}
   modeButtons.set(s,button);$('modes').append(button)
  }
 }
@@ -216,7 +218,7 @@ function startPlan(from){
  editingShow=from?.id==='playlist'?from:null
  const defaults={hochzeit:[14,0,15,16,2,17],lounge:[2,0,4,1],club:[10,7,20,18,19,17]}
  plan=editingShow?{...editingShow,picks:editingShow.picks.slice()}:{
-  id:'playlist',name:from?from.name+' · Mix':'',picks:from?defaults[from.id]:[],seconds:60,clock:from&&$('clock').checked?from.clock:0}
+  id:'playlist',name:from?from.name+' · Mix':'',picks:from?(from.sequence||defaults[from.id]).slice():[],seconds:from?.seconds||60,clock:from&&$('clock').checked?from.clock:0}
  $('showName').value=plan.name
  $('deleteShow').hidden=!editingShow
  say('planTitle',from?'Show konfigurieren':'Show hinzufügen')

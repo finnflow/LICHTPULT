@@ -12,14 +12,21 @@ const motifs=[
  {name:'Lichtknoten',poster:.25,draw:t=>beats26(0,t)},
  {name:'Doppelvinyl',poster:.5,draw:t=>beats26(1,t)},
  {name:'Fluchtpunkt',poster:.125,draw:t=>beats26(2,t)},
- {name:'Warp',poster:.45,draw:warp26}
+ {name:'Warp',poster:.45,draw:warp26},
+ // Keep the numeric IDs stable for saved shows and inbox references.
+ voyage27,
+ ...party27.map(m=>({...m,source:'party27'})),
+ ...winter27.map(m=>({...m,source:'winter27'})),
+ hearth27
 ]
 const userArt26=new Map()
 const motif26=id=>Number.isInteger(id)?motifs[id]:userArt26.get(id)
 const shows25=[
  {id:'hochzeit',name:'Hochzeit',intro:14,clock:15,range:[80,200],detail:'Vom goldenen Empfang zur Tanzfläche. Über zwei Stunden wird das Licht lebendiger, danach wechseln sich Beats und ruhige Momente ab.'},
  {id:'lounge',name:'Lounge',intro:2,clock:15,range:[145,225],detail:'Sanfte Wellen und schimmerndes Metall für Empfang und Dinner. Das Motiv wechselt etwa alle drei Minuten.'},
- {id:'club',name:'Club',intro:10,clock:10,range:[60,105],detail:'Melodic Techno mit Lasern, Bass und kurzen Atempausen. Das Motiv wechselt alle ein bis zwei Minuten.'}
+ {id:'club',name:'Club',intro:10,clock:10,range:[60,105],detail:'Melodic Techno mit Lasern, Bass und kurzen Atempausen. Das Motiv wechselt alle ein bis zwei Minuten.'},
+ {id:'party',name:'Party',intro:22,sequence:[22,23,24,25,21,20],seconds:30,clock:15,detail:'Die Spiegelkugel eröffnet die Tanzfläche. Nach der Crew, dem Bass und den Pantheraugen geht es auf Warp.'},
+ {id:'weihnachten',name:'Weihnachten',intro:26,sequence:[26,29,27,28,30],seconds:60,clock:15,detail:'Mit dem Adventsexpress durch die Winterlandschaft. Nach Fuchs, Schlitten und Wunschbaum knistert das Kaminfeuer.'}
 ]
 function time25(ms){
  const date=new Date(ms),pad=v=>String(v).padStart(2,'0')
@@ -52,8 +59,8 @@ function playlist26(input){
   clock:clockIntervals.includes(input?.clock)?input.clock:0}
 }
 function score25(run,now,index=run.index,recent=run.recent){
- if(run.mode.id==='playlist'){
-  const {picks,seconds}=run.mode,position=index%picks.length,pick=picks[position]
+ if(run.mode.id==='playlist'||run.mode.sequence){
+  const {picks=run.mode.sequence,seconds}=run.mode,position=index%picks.length,pick=picks[position]
   const cycle=motifCycle26(pick,run.bpm)
   // Keep the chosen art and colours intact, and finish a whole loop.
   const hold=Math.max(1,Math.round(seconds*1000/cycle),Math.ceil(2*(run.transfer||0)/cycle))*cycle
@@ -99,7 +106,8 @@ function occasion25(run,now){
  return {clock,name:clock,cycle:2400,hold:9600,phase:'Ortszeit'}
 }
 function film26(pick){return pick>=11&&pick<=13}
-function cycle26(pick,bpm){return Math.round((pick<5||pick===14||pick===15?96000:48000)/bpm)*10}
+function beatsOf26(pick){return motifs[pick]?.beats||(pick<5||pick===14||pick===15?16:8)}
+function cycle26(pick,bpm){return Math.round(beatsOf26(pick)*6000/bpm)*10}
 function motifCycle26(pick,bpm){
  const own=userArt26.get(pick)
  if(own)return own.cycle||Math.round(own.beats*6000/bpm)*10
@@ -124,8 +132,9 @@ function encode26(shot,f,d){
  return {shot,f,d,data}
 }
 function sample26(shot,n,make){
- const f=Array.from({length:n},(_,i)=>make(i/n))
- const tick=i=>Math.round(i*shot.cycle/(10*n))
+ const phase=motif26(shot.pick)?.phase
+ const f=Array.from({length:n},(_,i)=>make(phase?phase(i):i/n))
+ const tick=i=>Math.round(phase?phase(i)*shot.cycle/10:i*shot.cycle/(10*n))
  return encode26(shot,f,f.map((_,i)=>10*(tick(i+1)-tick(i))))
 }
 function clip25(shot,power){
