@@ -1,7 +1,13 @@
 'use strict'
 // CoolLEDUX transport from Lichtpult v25. Keep the notification link alive
 // between programs, and let uxWrap compress, checksum and escape BEFORE slicing.
-function createPanel26(onChange=()=>{}){
+function blank36(){
+ const f=[new Uint8ClampedArray(3072)],d=[1000]
+ return {shot:{name:'Schwarzes Bild',manual:true,cycle:1000},f,d,data:movieGif(f,d,80000,{crop:false})}
+}
+function createPanel26(onChange=()=>{},testWindow=1){
+ const hex36=bytes=>Array.from(bytes,b=>b.toString(16).padStart(2,'0')).join(' ')
+ let limit36=[1,2,3,4,6,8].includes(testWindow)?testWindow:1
  const service='0000fff0-0000-1000-8000-00805f9b34fb'
  const charID='0000fff1-0000-1000-8000-00805f9b34fb'
  const android=/Android/i.test(navigator.userAgent||'')
@@ -89,7 +95,7 @@ function createPanel26(onChange=()=>{}){
   return out
  }
  function receiver(c){
-  let buf=null,escaped=false,pending=null,closed=false,cancelWrite=null
+  let buf=null,escaped=false,pending=null,closed=false,cancelWrite=null,flight=null
   const write=c.properties.writeWithoutResponse&&c.writeValueWithoutResponse||
    c.properties.write&&c.writeValueWithResponse||c.writeValue
   if(!write||!c.addEventListener||!c.startNotifications)
@@ -103,7 +109,9 @@ function createPanel26(onChange=()=>{}){
     if(!buf)continue
     if(b===3){
      const body=buf;buf=null
-     if(!pending||escaped||body.length<3||body.length!==2+body[0]*256+body[1]||body[2]!==pending.cmd)continue
+     if(escaped||body.length<3||body.length!==2+body[0]*256+body[1])continue
+     if(flight){flight.onReply(body.slice(2));continue}
+     if(!pending||body[2]!==pending.cmd)continue
      if(body.length===pending.echo.length&&body.every((x,i)=>x===pending.echo[i]))continue
      if(body.length===3&&pending.cmd!==13)continue
      // A repeated ACK for an earlier block must not consume this reply.
@@ -113,7 +121,16 @@ function createPanel26(onChange=()=>{}){
       pending.stale=true
       continue
      }
-     const p=pending;pending=null;p.done(body.slice(2))
+     const p=pending,reply=body.slice(2)
+     pending=null
+     // A protocol rejection outranks a subsequent GATT disconnect, even
+     // if the write promise still has not returned when the reply arrives.
+     if(p.cmd===3&&reply.length===5&&reply[4]!==0||
+        p.cmd===2&&!(reply.length===2&&[0,1,3].includes(reply[1]))){
+      p.error=fault('Das Schild hat die Übertragung nicht bestätigt. Antwort '+hex36(reply.slice(0,8))+'. Bitte Motiv erneut senden.')
+      cancelWrite?.(p.error)
+     }
+     p.done(reply)
     }else if(b===2)escaped=true
     else{buf.push(escaped?b^4:b);escaped=false;if(buf.length>4096)buf=null}
    }
@@ -123,13 +140,66 @@ function createPanel26(onChange=()=>{}){
    cost:Infinity,prefixTime:0,prefixWrites:0,
    ready:false,bundle:false,width:180,info:false,withoutResponse:write===c.writeValueWithoutResponse,
    close(){
-    closed=true;cancelWrite?.(dropped());pending?.done(null);pending=null
+    closed=true;flight?.stop(dropped());cancelWrite?.(dropped());pending?.done(null);pending=null
     c.removeEventListener('characteristicvaluechanged',onData)
+   },
+   // Serialize all GATT calls, but let the panel process a bounded number
+   // of complete data blocks while earlier block replies are in flight.
+   // No next slot starts before every reply has been checked.
+   async flow(packets,width,slot,windowSize,acknowledged){
+    if(closed||pending||flight||!device?.gatt.connected)throw dropped()
+    const total=packets.length-1
+    let issued=0,accepted=0,error=null,wake=null
+    const signal=()=>{wake?.();wake=null}
+    const stop=e=>{error??=e;cancelWrite?.(error);signal()}
+    flight={
+     stop,
+     onReply(reply){
+      if(error||reply[0]!==3)return
+      if(reply.length>5)return // echo of a complete write
+      const index=reply[2]*256+reply[3]
+      if(reply.length!==5||reply[1]!==0&&reply[1]!==slot||reply[4]!==0||index>=issued||index>accepted){
+       stop(fault('Unerwartete Blockantwort '+hex36(reply)+' bei Block '+(accepted+1)+'.',reply.length===5&&reply[4]===0))
+       return
+      }
+      if(index<accepted)return
+      accepted++
+      acknowledged(accepted)
+      signal()
+     }
+    }
+    const checkState=()=>{
+     if(error)throw error
+     if(closed||!device?.gatt.connected)throw dropped()
+    }
+    try{
+     while(accepted<total){
+      checkState()
+      if(issued===total||issued-accepted>=windowSize){
+       await deadline(new Promise(resolve=>{wake=resolve}),4500)
+       checkState()
+       continue
+      }
+      const packet=packets[issued+1]
+      for(let offset=0;offset<packet.length;offset+=width){
+       checkState()
+       if(offset+width>=packet.length)issued++
+       try{
+        await deadline(new Promise((resolve,reject)=>{
+         cancelWrite=reject
+         Promise.resolve(write.call(c,packet.subarray(offset,offset+width))).then(resolve,reject)
+        }),6000)
+       }catch(e){throw error||e}finally{cancelWrite=null}
+      }
+     }
+     checkState()
+    }finally{flight=null;wake=null}
    },
    async exchange(packet,cmd,width=packet.length,slot=0){
     if(closed||!device?.gatt.connected)throw dropped()
     const echo=packetBody(packet)
-    const response=new Promise(done=>{pending={cmd,done,echo,slot}})
+    const request={cmd,echo,slot}
+    const response=new Promise(done=>{request.done=done;pending=request})
     try{
      const started=performance.now()
      for(let off=0;off<packet.length;off+=width){
@@ -146,18 +216,20 @@ function createPanel26(onChange=()=>{}){
         cancelWrite=reject
         Promise.resolve(write.call(c,packet.subarray(off,off+width))).then(resolve,reject)
        }),cmd===31?750:6000)
-      }finally{cancelWrite=null}
+      }catch(e){throw request.error||e}finally{cancelWrite=null}
+      if(request.error)throw request.error
      }
      const reply=await deadline(response,cmd===31?750:cmd===3?4500:8000).catch(e=>{
       if(!closed&&pending?.stale)throw fault('Das Schild hat die Übertragung nicht bestätigt. Bitte Motiv erneut senden.')
       throw e
      })
+     if(request.error)throw request.error
      if(!reply||closed||!device?.gatt.connected)throw dropped()
      this.lastSeen=performance.now()
      if(cmd===31||cmd===13)return reply
-     if(cmd===2&&[0,1,3].includes(reply[1]))return reply[1]
+     if(cmd===2&&reply.length===2&&[0,1,3].includes(reply[1]))return reply[1]
      if(cmd===3&&reply.length===5&&(reply[1]===0||reply[1]===slot)&&reply[2]===echo[8]&&reply[3]===echo[9]&&reply[4]===0)return 0
-     throw fault('Das Schild hat die Übertragung nicht bestätigt. Bitte Motiv erneut senden.')
+     throw fault('Das Schild hat die Übertragung nicht bestätigt. Antwort '+hex36(reply.slice(0,8))+'. Bitte Motiv erneut senden.')
     }finally{pending=null}
    }
   }
@@ -262,9 +334,11 @@ function createPanel26(onChange=()=>{}){
    throw Object.assign(fault('Wechsel übersprungen.'),{skipped:true})
   const start=performance.now()
   progress(0)
-  op.phase='Programmstart'
+  op.phase='Programmstart · '+clip.data.bytes.length+' B'
+  const signature=hex36(packetBody(prepared.start).slice(3,7)).replaceAll(' ','')
   const state=await rx.exchange(prepared.start,2)
-  const details={bundle,width,info:rx.info,withoutResponse:rx.withoutResponse}
+  const depth=mac&&bundle&&rx.width===244&&width===244&&!op.sequential?limit36:1
+  const details={bundle,width,info:rx.info,withoutResponse:rx.withoutResponse,signature,state,depth}
   if(state===1)return {...details,cached:true,blocks:0,writes:0,bytes:0,dataMs:0,durationMs:performance.now()-start}
   // States 0 and 3 both start with block zero. Keep a single unacknowledged
   // block in flight, and give firmware two seconds after a completed program.
@@ -274,7 +348,26 @@ function createPanel26(onChange=()=>{}){
   rx.prefixTime=rx.prefixWrites=0
   const dataStart=performance.now()
   let writes=0,bytes=0
-  for(let j=1;j<=total;j++){
+  if(depth>1&&total>=2){
+   op.phase='Daten · Fenster '+depth
+   try{
+    await rx.flow(packets,width,slot,depth,j=>{
+     op.phase='Block '+j+' von '+total+' bestätigt · Fenster '+depth
+     bytes+=packets[j].length
+     writes+=Math.ceil(packets[j].length/width)
+     if(Math.floor(j*40/total)!==Math.floor((j-1)*40/total))progress(j/total)
+    })
+    rx.lastSeen=performance.now()
+   }catch(e){
+    limit36=1;op.sequential=true
+    if(!permission(e)&&op===active){
+     readyAfter=Math.max(readyAfter,performance.now()+2000)
+     if(e.retryable===false)throw e
+     throw fault(e.message||'Blockfolge unterbrochen.',true)
+    }
+    throw e
+   }
+  }else for(let j=1;j<=total;j++){
    check(op)
    op.phase='Block '+j+' von '+total+' · '+width+' B'
    try{await rx.exchange(packets[j],3,bundle?width:packets[j].length,slot)}
@@ -290,7 +383,11 @@ function createPanel26(onChange=()=>{}){
   check(op)
   const end=performance.now()
   op.payloadReadyAfter=end+2000
-  readyAfter=slot+1<count?end+250:op.payloadReadyAfter
+  // Only shorten inter-slot pacing on the tested nine-slot Mac profile.
+  // Short programmes can repeat the same ACK index as the next slot.
+  // Some devices always echo slot zero, so retain their settling margin.
+  const gap=mac&&bundle&&width===244&&total>=8&&!op.interruptions.length?50:250
+  readyAfter=slot+1<count?end+gap:op.payloadReadyAfter
   if(!connected())throw dropped()
   // Use timings only within this connection. The first upload on a new
   // link stays conservative. Smooth radio jitter across subsequent clips.
@@ -333,17 +430,18 @@ function createPanel26(onChange=()=>{}){
  function report(result,clip){
   const r=result
   if(r.items)return ['Lichtpult · Programmfolge · '+r.items.length+' Plätze',
-   'Gesamt '+seconds(r.totalMs)+' · davon Wartezeit '+seconds(r.waitMs)+' · Versuche '+r.attempts,
+   'Übertragung '+seconds(r.totalMs)+' · davon Wartezeit '+seconds(r.waitMs)+' · Versuche '+r.attempts,
    'Letzter Versuch · '+r.items.filter(item=>item.cached).length+' von '+r.items.length+' bereits gespeichert',
    'Datenphase '+seconds(r.dataMs)+' · '+r.bytes+' B · '+r.blocks+' Blöcke · '+r.writes+' Schreibvorgänge für Bilddaten',
    ...r.interruptions,
-   ...r.items.map((item,i)=>'Platz '+(i+1)+' · '+(item.cached?'bereits gespeichert':item.blocks+' Blöcke · '+seconds(item.dataMs)))].join('\n')
+   ...r.items.map((item,i)=>'Platz '+(i+1)+' · '+(item.cached?'bereits gespeichert':item.blocks+' Blöcke · '+seconds(item.dataMs))+' · '+item.signature+' · 02 0'+item.state+' · Fenster '+item.depth)].join('\n')
   return ['Lichtpult · BLE 28 · '+(mac?'Mac':android?'Android':'Mobil / PC'),
    (clip.d?.length?clip.d.length+' Bilder · ':'')+clip.data.bytes.length+' B Programm',
-   'Gesamt '+seconds(r.totalMs)+' · davon Wartezeit '+seconds(r.waitMs)+' · Versuche '+r.attempts,
+   'Übertragung '+seconds(r.totalMs)+' · davon Wartezeit '+seconds(r.waitMs)+' · Versuche '+r.attempts,
    r.cached?'Bereits gespeichert · keine neuen Bilddaten':
     'Datenphase '+seconds(r.dataMs)+' · '+r.bytes+' B · '+r.blocks+' Blöcke · '+r.writes+' Schreibvorgänge für Bilddaten',
    ...r.interruptions,
+   'Programm '+r.signature+' · 02 0'+r.state+' · Fenster '+r.depth,
    (r.bundle?'Gebündelt':'Einzelpakete')+' · bis '+r.width+' B · '+(r.withoutResponse?'direkt':'mit Schreibantwort')+' · Geräteinfo '+(r.info?'erhalten':'fehlt')
   ].join('\n')
  }
@@ -387,7 +485,7 @@ function createPanel26(onChange=()=>{}){
       op.phase='Platz '+(op.slot+1)+' · '+op.phase
       op.slot=null
      }
-     op.interruptions.push('Versuch '+(attempt+1)+' · '+op.phase+' · unterbrochen nach '+seconds(performance.now()-since))
+     op.interruptions.push('Versuch '+(attempt+1)+' · '+op.phase+' · '+(e.message||'Fehler')+' · unterbrochen nach '+seconds(performance.now()-since))
      resetChannel()
      if((!attempt||attempt===1&&op.reductions===2)&&e.retryable!==false&&!permission(e)){
       emit('Verbindung wird erneuert …')
@@ -416,6 +514,10 @@ function createPanel26(onChange=()=>{}){
  }
  return {
   connect:()=>run(null),disconnect,
+  clearDisplay:async()=>{
+   if(!connected())throw fault('Bitte zuerst das Schild verbinden.')
+   return run(blank36())
+  },
   send:clip=>clip?run(clip):Promise.reject(fault('Wähle ein Motiv aus.')),
   sendSequence:clips=>Array.isArray(clips)?run(clips.slice()):Promise.reject(fault('Wähle eine Motivfolge.')),
   get capacity(){return connected()?link.capacity:0},

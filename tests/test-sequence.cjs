@@ -17,7 +17,7 @@ const clips=Array.from({length:10},(_,i)=>picture26({
 },1))
 const streams=new Map(clips.map(c=>[c,Buffer.from(packUX(c.data.bytes))]))
 const frame=raw=>Uint8Array.from([1,...[0,raw.length,...raw].flatMap(b=>b>=1&&b<=3?[2,b^4]:[b]),3])
-function rig({capacity=9,slotAck=false,fault=''}={}){
+function rig({capacity=9,slotAck=false,fault='',mobile=false}={}){
  let time=0,pickers=0,partial=[],fragments=0,listener,disconnect,current=null,interrupted=false
  let cache=[],sessions=[],failure=null
  function deliver(payload){listener({target:{value:new DataView(frame(payload).buffer)}})}
@@ -80,7 +80,7 @@ function rig({capacity=9,slotAck=false,fault=''}={}){
   disconnect(){this.connected=false;current=null;partial=[];fragments=0;disconnect?.()}}
  const device={id:'fixture',name:'CoolLEDUX',gatt,
   addEventListener(k,f){disconnect=f},removeEventListener(){disconnect=null}}
- const api=init({userAgent:'Mozilla/5.0 (Macintosh; Intel Mac OS X) Chrome/133.0',
+ const api=init({userAgent:mobile?'Android Mobile':'Mozilla/5.0 (Macintosh; Intel Mac OS X) Chrome/133.0',
     bluetooth:{requestDevice:async()=>{pickers++;return device}}},
    {isSecureContext:true,addEventListener(){}},{getItem:()=>null,setItem(){}},{now:()=>time},
    (fn,ms)=>setImmediate(()=>{time+=ms;fn()}),clearImmediate)
@@ -136,7 +136,7 @@ test('A cached replay probes every slot without scheduling a new flash delay',as
  const list=clips.slice(0,9),hits=list.map(()=>true)
  await panel.connect()
  const first=await send(list)
- assert.equal(first.waitMs,8*250)
+ assert.equal(first.waitMs,first.items.slice(0,-1).reduce((ms,item)=>ms+(item.blocks>=8?50:250),0))
  const cached=await send(list,hits)
  assert.equal(cached.waitMs,2000+8*50,'a new write still has its full settlement time')
  const replay=await send(list,hits)
@@ -153,7 +153,7 @@ test('Trailing cache hits count towards the last write’s settlement time',asyn
  const list=clips.slice(0,3)
  await panel.connect()
  const mixed=await send(list,[false,true,true])
- assert.equal(mixed.waitMs,250+50)
+ assert.equal(mixed.waitMs,(mixed.items[0].blocks>=8?50:250)+50)
  assert.match(panel.report,/2 von 3 bereits gespeichert/)
  assert(panel.report.includes(mixed.bytes+' B'))
  const replay=await send(list,[true,true,true])
@@ -193,4 +193,11 @@ test('Interrupted middle program can only succeed after a complete restart',asyn
  assert(t.interrupted)
  assert(!t.panel.busy)
  t.panel.disconnect()
+})
+
+test('Mobile keeps its conservative inter-slot delay',async()=>{
+ const {panel,send}=rig({mobile:true})
+ await panel.connect()
+ assert.equal((await send(clips.slice(0,9))).waitMs,8*250)
+ panel.disconnect()
 })

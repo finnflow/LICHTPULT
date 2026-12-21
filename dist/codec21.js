@@ -1,4 +1,18 @@
 'use strict'
+// Freeze Math.pow(n, .67) for sparse histogram bins at the values used by
+// the original V8 export. A one-ulp difference at n=4 in JavaScriptCore
+// rounded 164.5 to a different red value and changed the panel's cache key.
+const histogramWeights21=Object.freeze([
+ 0,1,1.5910729675098374,2.087715139785683,2.5315131879405603,
+ 2.939746641659326,3.3217071227740216,3.6831184560393226,4.0278222002268755,
+ 4.358554504890354,4.677351412871983,4.985779861360134,5.285078409030627,
+ 5.576247557819908,5.860110211540736,6.137353570926292,6.408559020716977,
+ 6.674223984456392,6.934778250149265,7.190596394311961,7.442007392564555,
+ 7.689302162297363,7.932739559365054,8.172551201333016,8.408945387778529,
+ 8.642110317147285,8.872216749390004,9.099420227440683,9.323862944210818,
+ 9.545675322265627,9.764977358750793,9.981879777093056,10.1964850185541
+])
+
 // One global palette prevents per-frame colour flicker and avoids repeated
 // colour tables on the 64 x 16 display. The byte limit includes the native
 // program and GIF block headers, not only the LZW-compressed image data.
@@ -90,7 +104,7 @@ function movieGif(images,times,limit=80000,{crop=true}={}){
  for(const a of points){
   a.r/=a.n;a.g/=a.n;a.b/=a.n
   // Rare highlights and small letters should survive a bright background.
-  a.weight=Math.pow(a.n,.67)
+  a.weight=histogramWeights21[a.n]??Math.pow(a.n,.67)
  }
  // Variance splitting gives each scene a tailored set of colours.
  // Precompute all smaller palettes while building the largest one.

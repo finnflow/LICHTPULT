@@ -240,9 +240,13 @@ nav button[aria-pressed=true] svg{color:var(--gold)}
 #memory .line button{flex:auto}
 #memory #writeList{color:var(--bg);background:var(--gold)}
 #cinemaRow{margin-top:12px}
-#cutRow{display:flex;align-items:center;justify-content:space-between;gap:6px;border-top:1px solid var(--line);font-size:.87rem;color:var(--muted);font-variant-numeric:tabular-nums}
+#cutRow{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:6px;border-top:1px solid var(--line);font-size:.87rem;color:var(--muted);font-variant-numeric:tabular-nums}
 #cutRow button{padding-inline:6px;color:var(--gold);flex:none;font-size:inherit}
 #cutRow:not([hidden])+#actions{margin-top:5px}
+#clearStatus:empty{display:none}
+#clearStatus{color:var(--gold)}
+#clearStatus.error{color:#ffb39e}
+#bluetooth #disconnect{margin-top:12px}
 
 /* The introduction shares the help dialog and uses the panel renderer. */
 #sheet:has(#tour:not([hidden])) h2{color:var(--gold);font-size:.94rem;letter-spacing:.02em}

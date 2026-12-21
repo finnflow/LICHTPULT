@@ -68,9 +68,9 @@ function workshop31(fromEditor=false){
 function prepare31(){
  if(blocked31())return
  if($('sheet').open)$('sheet').close()
- // Restore the tested shot for this session without overwriting stored defaults.
- selectArt(32);power=.85;bpm=120;choose('List')
- status(needsGuide()&&iOS?'Öffne Lichtpult in Bluefy und wähle dort „Premiere vorbereiten“.':'Premiere bereit. Erster Upload im Test ca. 40–50 s. Er ersetzt die Anzeige.')
+ // Selecting the film restores its own defaults and leaves other motifs alone.
+ selectArt(32);choose('List')
+ status(needsGuide()&&iOS?'Öffne Lichtpult in Bluefy und wähle dort „Premiere vorbereiten“.':'Premiere bereit. Vollständiger Upload im Test 35–51 s. Er ersetzt die Anzeige.')
 }
 function ideas31(){
  if(blocked31())return

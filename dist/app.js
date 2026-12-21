@@ -49,9 +49,36 @@ savedShows=(Array.isArray(savedShows)?savedShows:[]).filter(s=>Array.isArray(s?.
 let startPick=pref('start',32)
 if(!motif26(startPick))startPick=32
 let pick=startPick,tab='List',mode=shows25[0],long=!!motif26(startPick).long,paused=matchMedia('(prefers-reduced-motion: reduce)').matches
-function selectArt(id){scoreDial32=null;pick=id;long=!!motif26(id)?.long}
+function selectArt(id){scoreDial32=null;resetPremiere36();pick=id;long=!!motif26(id)?.long}
 let power=Math.max(.2,Math.min(1,Number(pref('power',.85))||.85))
 let bpm=Math.max(96,Math.min(150,Math.round(Number(pref('tempo',120))||120)))
+// Keep the gift cut independent of the last dimmer and tempo choices.
+// Changing either value can produce nine different programme starts.
+const original36={power:.85,bpm:120}
+let premiere36={...original36}
+// A GIF decoder on one panel cannot vouch for a second sign. Re-check
+// visually on each connection. Never change the stored master or preview.
+let compactLink36=false,probeReady36=false
+const encodings36=new WeakMap()
+function encode36(c){
+ if(!compactLink36||!panel.connected)return c
+ if(!encodings36.has(c))encodings36.set(c,transparent36(c))
+ return encodings36.get(c)
+}
+function compactControls36(locked){
+ if(!panel.connected)compactLink36=probeReady36=false
+ $('compactLink36').hidden=!panel.connected
+ say('compactSummary36',compactLink36?'Kompaktere Bilddaten · aktiv':'Kompaktere Bilddaten testen')
+ $('compactHint36').hidden=$('probe36').hidden=compactLink36
+ $('compactOn36').hidden=!compactLink36
+ $('probeChoice36').hidden=!probeReady36||compactLink36
+ $('probe36').disabled=$('enableCompact36').disabled=$('disableCompact36').disabled=locked||!panel.connected
+}
+function resetPremiere36(){premiere36={...original36}}
+const inPremiere36=()=>tab==='List'&&!!motif26(pick)?.premiere
+const changed36=()=>inPremiere36()&&(premiere36.power!==original36.power||premiere36.bpm!==original36.bpm)
+const viewPower36=()=>inPremiere36()?premiere36.power:power
+const viewTempo36=()=>inPremiere36()?premiere36.bpm:localTempo32()
 let colors=tones[0].slice(1),speed=100,effect='shine',attachment=null,loading=false
 let clip=null,epoch=0,last=-1,view=[],activeShow=null,connecting=false,transfer=false
 let taps=[],adjusting='',pendingPaint=0
@@ -85,7 +112,7 @@ function defaultHint(){
  if(!clip)return
  if(tab==='Custom')return status('Das Motiv wird nur in diesem Browser gespeichert.')
  if(clip.master?.score)return status('Der Film nutzt alle neun Plätze und läuft nach dem Speichern ohne Handy.')
- if(clip.master&&motif26(pick)?.premiere)return status('Läuft ohne Handy. Erster Upload im Test ca. 40–50 s.')
+ if(clip.master&&inPremiere36())return status(changed36()?'Bei geändertem Tempo oder Licht muss das Schild den Film eventuell neu laden.':'Läuft ohne Handy. Vollständiger Upload im Test 35–51 s.')
  if(clip.master)return status(clip.master.feature?'Der Film läuft nach dem Speichern ohne Handy.':'Das Schild wiederholt die Animation selbstständig.')
  if(tab==='List'&&clip.data.bytes)status((film26(pick)?'Film':'Einzelmotiv')+' · '+Math.ceil(clip.data.bytes.length/1000)+' kB · '+(clip.data.duration/1000).toLocaleString('de-DE',{maximumFractionDigits:1})+' s pro Runde')
  else if(tab==='Shows')status('Lichtpult während der Show geöffnet lassen.')
@@ -129,10 +156,16 @@ function controls(){
  $('choose').hidden=on;$('running').hidden=!on
  $('tools').hidden=on;$('primaryRow').hidden=on;$('liveRow').hidden=!on
  $('link').disabled=$('post').disabled=on||locked
+ $('clearDisplay').hidden=!panel.connected
+ $('clearConfirm').disabled=on||locked||!panel.connected
+ compactControls36(on||locked)
+ $('disconnect').disabled=on||locked
  $('shareArt').hidden=instance26.post!=='sender'||location.protocol==='file:'||tab!=='List'
  $('shareArt').disabled=locked||!clip
  const master=!on&&tab==='List'&&clip?.master
  $('cutRow').hidden=!master
+ $('resetPremiere').hidden=!master||!changed36()
+ $('resetPremiere').disabled=locked
  if(master){
   const sec=(clip.data.duration/1000).toLocaleString('de-DE',{maximumFractionDigits:1})
   say('cutLength',(master.feature?'Film':'Motiv')+' · '+sec+' s · '+master.slots+(master.slots===1?' Platz':' Plätze'))
@@ -146,7 +179,7 @@ function controls(){
   $('viewList').disabled=locked
   $('writeList').disabled=locked||count>max
   const ms=film?60000*film.beats/film.bpm:order.reduce((n,id,i)=>n+slotDuration29(mode,i,bpm),0)
-  say('memoryCount',max<2?'Das Schild meldet keine weiteren Plätze. Nutze „Show starten“ oder verbinde es erneut.':
+  say('memoryCount',max<2?'Nur ein Programmplatz bestätigt. Einzelmotive kannst du direkt senden. Für eine Folge neu verbinden.':
    count>max?'Das Schild bietet '+max+' Plätze. Wähle eine kürzere Folge oder starte die verbundene Show.':
    (film?'Film mit Übergängen':order.length+' Motive')+' · '+count+' Plätze · ca. '+Math.round(ms/1000)+' s pro Runde.')
  }
@@ -165,11 +198,11 @@ function controls(){
  $('tempo').hidden=tab==='Custom'?!['lichtpult-1',scoreFormat32].includes(attachment?.format):tab==='List'&&!!userArt26.get(pick)?.build
  $('pause').hidden=!clip||clip.f.length===1
  say('pinText',pick===startPick?'Startmotiv':'Als Startmotiv')
- say('level',Math.round(power*100)+' %')
+ say('level',Math.round(viewPower36()*100)+' %')
  const film=tab==='List'&&film26(pick)
- say('rate',film?(long?'60 s':'15 s'):localTempo32()+' BPM')
- $('tempo').setAttribute('aria-label',film?'Filmlänge wählen, '+(long?60:15)+' Sekunden':'Tempo einstellen, '+localTempo32()+' BPM')
- $('light').setAttribute('aria-label','Helligkeit einstellen, '+Math.round(power*100)+' Prozent')
+ say('rate',film?(long?'60 s':'15 s'):viewTempo36()+' BPM')
+ $('tempo').setAttribute('aria-label',film?'Filmlänge wählen, '+(long?60:15)+' Sekunden':'Tempo einstellen, '+viewTempo36()+' BPM')
+ $('light').setAttribute('aria-label','Helligkeit einstellen, '+Math.round(viewPower36()*100)+' Prozent')
  say('sendLabel',iOS&&needsGuide()?guideLabel():hasShow()?'Show starten':master?.feature?'Film aufs Schild':'Aufs Schild')
  for(const [i,tile] of tiles)tile.setAttribute('aria-pressed',String(i===pick))
  for(const [m,el] of modeButtons)el.setAttribute('aria-pressed',String(m===mode))
@@ -193,7 +226,7 @@ function render(){
  if(activeShow)return
  try{
   if(tab==='List'){
-   display(selectedClip34(pick,power,localTempo32(),long))
+   display(selectedClip34(pick,viewPower36(),viewTempo36(),long))
   }
   if(tab==='Plan'){
    if(plan.picks.length)display(manual26(inspect,power,bpm))
@@ -236,6 +269,7 @@ function moveUp(){
 }
 function choose(next){
  if(panel.busy||activeShow||loading)return
+ if(next!=='List')resetPremiere36()
  tab=next
  if(tab==='Plan'){inspect=plan.picks[0];drawPlan()}
  for(const key of ['List','Shows'])$('tab'+key).setAttribute('aria-pressed',String(key===(hasShow()?'Shows':'List')))
@@ -293,6 +327,10 @@ $('clock').checked=pref('clock-'+mode.id,false)
 $('clock').onchange=()=>save('clock-'+mode.id,$('clock').checked)
 $('tabList').onclick=()=>choose('List')
 $('tabShows').onclick=()=>choose('Shows')
+$('resetPremiere').onclick=()=>{
+ if(!changed36()||panel.busy||activeShow||transfer||loading||connecting)return
+ resetPremiere36();render()
+}
 for(const [label,a,b] of tones){
  const btn=document.createElement('button'),dot=document.createElement('i')
  btn.className='tone';dot.style.background=b;btn.dataset.colors=[a,b].join(',')
@@ -439,6 +477,7 @@ $('interval').onchange=e=>{plan.seconds=Number(e.target.value);storePlan()}
 $('clockEvery').onchange=e=>{plan.clock=Number(e.target.value);storePlan()}
 let lastConnection=''
 function connection(s){
+ if(!s.connected)compactLink36=probeReady36=false
  $('link').setAttribute('aria-pressed',String(s.connected))
  say('linkLabel',s.connected?'Verbunden':s.selected?'Schild':'Verbinden')
  $('progressWrap').hidden=!s.busy||s.progress==null
@@ -446,7 +485,10 @@ function connection(s){
  if(!activeShow||s.busy)status(s.message)
  // The byte counter changes during a transfer, the rest of the UI does not.
  const state=[s.connected,s.selected,s.busy].join('/')
- if(state!==lastConnection){lastConnection=state;controls()}
+ if(state!==lastConnection){
+  lastConnection=state;controls()
+  if($('sheet').open&&!$('bluetooth').hidden)deviceInfo36()
+ }
 }
 function openSheet(id,title){
  for(const key of ['instructions','tour','workshop','adjust','bluetooth','picker','removeItem'])$(key).hidden=key!==id
@@ -467,15 +509,27 @@ $('copy').onclick=async()=>{
  try{await navigator.clipboard.writeText(brandURL);say('copy','Kopiert ✓')}
  catch{const selection=window.getSelection(),range=document.createRange();range.selectNodeContents(document.querySelector('.copyLine span'));selection.removeAllRanges();selection.addRange(range);say('copy','Markiert')}
 }
+function deviceInfo36(){
+ $('reconnect36').hidden=panel.connected||!panel.selected
+ $('reconnect36').disabled=panel.busy||connecting||transfer||loading||!!activeShow
+ say('device',panel.connected?'Dein CoolLEDUX ist verbunden.':'Verbindung getrennt. Beim Senden wird die Verbindung erneuert.')
+ if(panel.confirmed)say('device',$('device').textContent+' Zuletzt bestätigt · '+panel.confirmed)
+ $('clearDisplay').hidden=!panel.connected
+ $('clearConfirm').disabled=!panel.connected||panel.busy||transfer||loading||connecting||!!activeShow
+ $('stats').hidden=!panel.report
+ say('transferText',panel.report)
+ say('copyTransfer','Bericht kopieren')
+}
 $('link').onclick=async()=>{
- if(panel.busy||activeShow)return
+ if(panel.busy||activeShow||transfer||connecting||loading)return
  if(panel.selected){
-  say('device',panel.connected?'Dein CoolLEDUX ist verbunden.':'Dein Schild ist außer Reichweite. Beim Senden wird die Verbindung erneuert.')
-  if(panel.confirmed)say('device',$('device').textContent+' Zuletzt bestätigt · '+panel.confirmed)
-  $('stats').hidden=!panel.report
   $('stats').open=false
-  say('transferText',panel.report)
-  say('copyTransfer','Bericht kopieren')
+  probeReady36=false;compactControls36(false)
+  $('compactLink36').open=false
+  $('clearDisplay').open=false
+  say('clearStatus','')
+  $('clearStatus').classList.remove('error')
+  deviceInfo36()
   openSheet('bluetooth','Dein Schild');return
  }
  if(needsGuide())return help()
@@ -492,9 +546,80 @@ $('copyTransfer').onclick=async()=>{
   say('copyTransfer','Markierten Text kopieren')
  }
 }
+$('reconnect36').onclick=async()=>{
+ if(!panel.selected||panel.connected||connecting||panel.busy||activeShow||transfer||loading)return
+ connecting=true;controls();deviceInfo36()
+ $('clearDisplay').open=false
+ say('clearStatus','Verbindung wird aufgebaut …')
+ try{await panel.connect();say('clearStatus','')}
+ catch(err){say('clearStatus',err.message)}
+ finally{connecting=false;controls();deviceInfo36()}
+}
 $('disconnect').onclick=()=>{panel.disconnect();$('sheet').close()}
+// The user also waits for the device picker, rendering and encoding.
+// Keep the independent transport timer in the diagnostic report.
+function elapsed36(start){
+ const ms=performance.now()-start
+ return (ms<50?'< 0,1':(ms/1000).toFixed(1).replace('.',','))+' s ab Klick'
+}
+function confirmation36(result,start,label='Vom Schild bestätigt'){
+ const t=' · '+elapsed36(start)
+ return result.cached?'Bereits gespeichert'+t+' · Bitte Wiedergabe prüfen.':label+t
+}
+function compactAllowed36(){
+ return $('sheet').open&&!$('bluetooth').hidden&&$('compactLink36').open&&panel.connected&&
+  !panel.busy&&!transfer&&!show.active&&!activeShow&&!loading&&!connecting
+}
+$('probe36').onclick=async()=>{
+ if(!compactAllowed36()||compactLink36)return
+ probeReady36=false
+ transfer=true;controls()
+ $('stats').open=false
+ $('clearStatus').classList.remove('error')
+ say('clearStatus','Testbild wird gesendet …')
+ try{
+  const test=probeTransparent36()
+  if(!test.data.transparent36)throw Error('Das Testbild konnte nicht erstellt werden.')
+  await panel.send(test)
+  if(!panel.connected)throw Error('Verbindung getrennt. Bitte Test wiederholen.')
+  probeReady36=true
+  say('clearStatus','Prüfe das Testbild auf dem Schild.')
+ }catch(err){$('clearStatus').classList.add('error');say('clearStatus',err.message)}
+ finally{transfer=false;controls();deviceInfo36()}
+}
+function changeEncoding36(enable){
+ if(!compactAllowed36()||(enable&&!probeReady36))return
+ compactLink36=enable;probeReady36=false
+ say('clearStatus',enable?'Kompaktere Bilddaten aktiv. Wähle jetzt dein Motiv.':'Originaldaten aktiv. Wähle jetzt dein Motiv.')
+ controls()
+}
+$('enableCompact36').onclick=()=>changeEncoding36(true)
+$('disableCompact36').onclick=()=>changeEncoding36(false)
+$('clearConfirm').onclick=async()=>{
+ if(!$('sheet').open||$('bluetooth').hidden||!$('clearDisplay').open||!panel.connected||
+    panel.busy||transfer||show.active||activeShow||loading||connecting)return
+ const clickStart=performance.now()
+ transfer=true;controls()
+ $('stats').open=false
+ const feedback=(message,error=false)=>{
+  say('clearStatus',message)
+  $('clearStatus').classList.toggle('error',error)
+  status(message,error)
+ }
+ feedback('Schwarzes Bild wird gesendet …')
+ try{
+  probeReady36=false
+  const result=await panel.clearDisplay()
+  $('clearDisplay').open=false
+  feedback(confirmation36(result,clickStart,'Schwarzes Bild vom Schild bestätigt'))
+ }catch(err){
+  feedback(err.message,true)
+ }finally{
+  transfer=false;controls();deviceInfo36()
+ }
+}
 function runShow(demo){
- if(show.active||panel.busy||loading)return
+ if(show.active||panel.busy||loading||transfer||connecting)return
  if(!demo&&needsGuide())return help()
  moveUp()
  const selected=selectedShow()
@@ -525,10 +650,9 @@ function showUpdate(s){
  if(!panel.busy)status(s.message,s.error)
 }
 $('cinema').onchange=controls
-function sequenceDone30(r){
- const seconds=(r.totalMs/1000).toLocaleString('de-DE',{maximumFractionDigits:1})
+function sequenceDone30(r,start){
  const hits=r.items.filter(i=>i.cached).length
- status(r.items.length+' Plätze bestätigt in '+seconds+' s · '+hits+' schon gespeichert. Bitte Wiedergabe prüfen.')
+ status(r.items.length+' Plätze bestätigt · '+elapsed36(start)+' · '+hits+' schon gespeichert. '+(hits===r.items.length?'Bitte Wiedergabe prüfen.':'Einzelmotive können die Folge direkt ersetzen.'))
 }
 
 $('viewList').onclick=()=>{
@@ -541,6 +665,7 @@ $('writeList').onclick=async()=>{
  const order=mode.picks||mode.sequence
  if(!order||order.length<2||order.length>9)return
  if(needsGuide())return help()
+ const clickStart=performance.now()
  transfer=true;controls()
  try{
   // Preserve the click for the chooser and validate all clips before slot 0.
@@ -555,7 +680,7 @@ $('writeList').onclick=async()=>{
    clips.push(slotClip29(mode,i,power,bpm))
   }
   if(!panel.selected)throw Error('Schild getrennt.')
-  sequenceDone30(await panel.sendSequence(clips))
+  sequenceDone30(await panel.sendSequence(clips.map(encode36)),clickStart)
  }catch(err){status(err.message,true)}
  finally{transfer=false;controls()}
 }
@@ -567,6 +692,7 @@ $('send').onclick=async()=>{
  if(!clip||show.active||panel.busy||loading||transfer)return
  if(hasShow())return runShow(false)
  if(needsGuide())return help()
+ const clickStart=performance.now()
  transfer=true;controls()
  try{
   const master=clip.master
@@ -575,10 +701,10 @@ $('send').onclick=async()=>{
    if(panel.capacity<master.slots)throw Error('Dieser Film braucht neun Plätze. Das Schild meldet zu wenige. Nichts gesendet.')
    const clips=await prepare34(master,status)
    if(!panel.selected)throw Error('Schild getrennt.')
-   return sequenceDone30(await panel.sendSequence(clips))
+   return sequenceDone30(await panel.sendSequence(clips.map(encode36)),clickStart)
   }
-  const result=await panel.send(clip)
-  status(result.cached?'Schon gespeichert. Bitte schau kurz aufs Schild.':'Bestätigt in '+(result.totalMs/1000).toFixed(1).replace('.',',')+' s · '+result.blocks+' Blöcke'+(result.attempts>1?' · '+result.attempts+' Versuche':''))
+  const result=await panel.send(encode36(clip))
+  status(confirmation36(result,clickStart))
  }catch(err){status(err.message,true)}
  finally{transfer=false;controls()}
 }
@@ -598,13 +724,13 @@ function drawSample(now){
   dialBeat=beat
   Array.from($('beats').children).forEach((el,i)=>el.classList.toggle('hit',i===beat))
  }
- const factor=adjusting==='tempo'?dialValue/localTempo32():adjusting==='film'?(long?4:1)/(dialValue?4:1):1
+ const factor=adjusting==='tempo'?dialValue/viewTempo36():adjusting==='film'?(long?4:1)/(dialValue?4:1):1
  let t=ms*factor%clip.data.duration,i=0
  while(i<clip.d.length-1&&t>=clip.d[i])t-=clip.d[i++]
  if(paused)i=Math.max(0,last)
  if(i===dialLast)return
  dialLast=i
- const gain=adjusting==='light'?dialValue/(100*power):1
+ const gain=adjusting==='light'?dialValue/(100*viewPower36()):1
  const frame=visualFrame(i)
  draw($('sample'),gain===1?frame:frame.map(v=>v*gain))
 }
@@ -643,7 +769,7 @@ function adjust(type){
   film?'Für den ersten Test empfehlen wir 15 Sekunden. Die volle Minute braucht mehr Speicher.':
   'Drehen oder Zahl antippen. 96 bis 150 BPM, ohne automatische Musiksynchronisation.')
  openSheet('adjust',title)
- setDial(light?Math.round(power*100):film?Number(long):localTempo32())
+ setDial(light?Math.round(viewPower36()*100):film?Number(long):viewTempo36())
 }
 function turn(e){
  const box=$('dial').getBoundingClientRect()
@@ -693,7 +819,10 @@ $('tap').onclick=()=>{
  say('tip',rate===dialValue?(taps.length<5?'Weiter im Takt tippen.':rate+' BPM · Mit „Fertig“ übernehmen.'):'Wähle ein Tempo von 96 bis 150 BPM.')
 }
 $('done').onclick=()=>{
- if(adjusting==='light'){power=dialValue/100;save('power',power)}
+ if(adjusting==='light'){
+  if(inPremiere36())premiere36.power=dialValue/100
+  else {power=dialValue/100;save('power',power)}
+ }
  if(adjusting==='tempo'){
   if(tab==='Custom'&&attachment?.format===scoreFormat32){
    const data={...attachment,bpm:dialValue}
@@ -701,7 +830,8 @@ $('done').onclick=()=>{
    catch(error){say('tip',error.message);return}
    adjusting='';$('sheet').close();return
   }
-  if(tab==='List'&&motif26(pick)?.score)scoreDial32=dialValue
+  if(inPremiere36())premiere36.bpm=dialValue
+  else if(tab==='List'&&motif26(pick)?.score)scoreDial32=dialValue
   else {bpm=dialValue;save('tempo',bpm);if(tab==='Plan')drawPlan()}
  }
  if(adjusting==='film')long=!!dialValue

@@ -60,10 +60,10 @@ function tab(memory,post='',hash=''){
   function simulate(slots){
    navigator.bluetooth={requestDevice(){}}
    Object.defineProperties(panel,{capacity:{value:slots,configurable:true},selected:{value:true,configurable:true},connected:{value:true,configurable:true}})
-   panel.send=async c=>{sent.push([c]);return {}}
+   panel.send=async c=>{sent.push([c]);return {totalMs:3210,blocks:24}}
    panel.sendSequence=async clips=>{sent.push(clips);return {totalMs:18000,items:clips}}
   }
-  return {$,savedArt,tiles,candidates,modeButtons,sent,simulate,get state(){return {pick,clip,savedShows,tab}}}
+  return {$,savedArt,tiles,candidates,modeButtons,sent,simulate,panel,show,get state(){return {pick,clip,savedShows,tab}}}
  `)(...Object.values(globals))
 }
 function text({$},word){
@@ -303,7 +303,174 @@ async function studioTest(){
  assert.equal(c.state.savedShows.length,0)
  console.log('Film prompt, draft cuts, simulated nine-slot transfer, preflight, library, inbox and live planning OK')
 }
+function premiereSettingsTest(){
+ const memory=new Map([['malodic-start','32'],['malodic-power','0.4'],['malodic-tempo','104']])
+ const saved=new Map(memory)
+ const a=tab(memory),{$}=a
+ const original=()=>{
+  assert.equal(a.state.clip.master.power,.85)
+  assert.equal(a.state.clip.master.bpm,120)
+  assert.equal($('level').textContent,'85 %')
+  assert.equal($('rate').textContent,'120 BPM')
+  assert.equal($('resetPremiere').hidden,true)
+ }
+ function change(id,button,expected){
+  $(id).click()
+  assert.equal($('exact').value,expected)
+  $(button).click();$('done').click()
+ }
+ original()
+ change('light','plus',85)
+ change('tempo','minus',120)
+ assert.equal(a.state.clip.master.power,.86)
+ assert.equal(a.state.clip.master.bpm,119)
+ assert.equal($('resetPremiere').hidden,false)
+ assert.match($('status').textContent,/neu laden/)
+ assert.deepEqual(memory,saved)
+ $('resetPremiere').click()
+ original()
+ change('tempo','minus',120)
+ $('tabShows').click()
+ assert.equal($('level').textContent,'40 %')
+ assert.equal($('rate').textContent,'104 BPM')
+ $('tabList').click();original()
+ change('light','plus',85)
+ a.tiles.get(0).click()
+ assert.equal($('level').textContent,'40 %')
+ assert.equal($('rate').textContent,'104 BPM')
+ assert.equal($('resetPremiere').hidden,true)
+ a.tiles.get(32).click();original()
+ assert.deepEqual(memory,saved)
+ a.tiles.get(0).click()
+ change('tempo','plus',104)
+ change('light','minus',40)
+ assert.equal(memory.get('malodic-power'),'0.39')
+ assert.equal(memory.get('malodic-tempo'),'105')
+ $('help').click();$('restoreFilm').click();original()
+ a.tiles.get(0).click()
+ assert.equal($('level').textContent,'39 %')
+ assert.equal($('rate').textContent,'105 BPM')
+ assert.equal(a.sent.length,0)
+ console.log('Original Premiere, independent dimmer and tempo, local reset and preserved preferences OK')
+}
+async function displayTest(){
+ const memory=new Map(),a=tab(memory),{$,panel}=a
+ a.simulate(9)
+ text(a,'TANZ')
+ const saved=new Map(memory),preview=a.state.clip
+ await $('send').click()
+ assert.equal(a.sent.length,1)
+ assert.deepEqual(a.sent[0],[preview])
+ assert.match($('status').textContent,/Vom Schild bestätigt · .* s ab Klick/)
+ panel.send=async()=>({cached:true,totalMs:130})
+ await $('send').click()
+ assert.match($('status').textContent,/Bereits gespeichert · .* s ab Klick · Bitte Wiedergabe prüfen/)
+ let count=0,finish,report='Einzelmotiv · 24 Blöcke'
+ Object.defineProperty(panel,'report',{get:()=>report})
+ panel.clearDisplay=()=>new Promise(resolve=>{count++;finish=resolve})
+ await $('link').click()
+ assert.equal($('bluetooth').hidden,false)
+ assert.equal($('clearDisplay').hidden,false)
+ assert.equal($('clearDisplay').open,false)
+ assert.equal($('transferText').textContent,report)
+ await $('clearConfirm').click()
+ assert.equal(count,0)
+ $('clearDisplay').open=true
+ Object.defineProperty(a.show,'active',{value:true,configurable:true})
+ await $('clearConfirm').click()
+ Object.defineProperty(a.show,'active',{value:false})
+ Object.defineProperty(panel,'busy',{value:true,configurable:true})
+ await $('clearConfirm').click()
+ Object.defineProperty(panel,'busy',{value:false})
+ assert.equal(count,0)
+ const pending=$('clearConfirm').click()
+ assert.equal(count,1)
+ assert.equal($('send').disabled,true)
+ assert.equal($('disconnect').disabled,true)
+ assert.equal($('clearConfirm').disabled,true)
+ await $('clearConfirm').onclick()
+ assert.equal(count,1)
+ report='Schwarzes Bild · 1 Block'
+ finish({totalMs:350})
+ await pending
+ assert.equal($('sheet').open,true)
+ assert.equal($('clearDisplay').open,false)
+ assert.match($('clearStatus').textContent,/Schwarzes Bild vom Schild bestätigt/)
+ assert.equal($('transferText').textContent,report)
+ assert.equal($('send').disabled,false)
+ assert.equal($('disconnect').disabled,false)
+ assert.equal(a.state.clip,preview)
+ assert.deepEqual(memory,saved)
+ panel.clearDisplay=async()=>{
+  report='Fehler · Übertragung unterbrochen'
+  Object.defineProperty(panel,'connected',{value:false,configurable:true})
+  throw Error('Signal verloren')
+ }
+ $('clearDisplay').open=true
+ await $('clearConfirm').click()
+ assert.equal($('clearDisplay').hidden,true)
+ assert.equal($('clearStatus').textContent,'Signal verloren')
+ assert.equal($('stats').hidden,false)
+ assert.equal($('transferText').textContent,report)
+ $('close').click();await $('link').click()
+ assert.equal($('stats').hidden,false)
+ assert.equal($('transferText').textContent,report)
+ assert.deepEqual(memory,saved)
+ assert.equal($('reconnect36').hidden,false)
+ let retry=0
+ panel.connect=async()=>{retry++;Object.defineProperty(panel,'connected',{value:true,configurable:true})}
+ await $('reconnect36').click()
+ assert.equal(retry,1)
+ assert.equal($('reconnect36').hidden,true)
+ assert.equal($('clearDisplay').hidden,false)
+ assert.equal($('clearDisplay').open,false)
+ assert.equal(a.sent.length,1)
+ assert.equal(a.state.clip,preview)
+ console.log('Single transfer, confirmed blank display, active upload/show guards and error report OK')
+}
+async function compactLinkTest(){
+ const memory=new Map(),a=tab(memory,'','#premiere'),{$,panel}=a
+ a.simulate(9)
+ await $('link').click()
+ const open=()=>{$('compactLink36').open=true}
+ open()
+ await $('enableCompact36').onclick()
+ assert.equal($('compactOn36').hidden,true)
+ const send=panel.send
+ panel.send=async()=>{throw Error('Keine Bestätigung')}
+ await $('probe36').click()
+ assert.equal($('probeChoice36').hidden,true)
+ assert.equal($('clearStatus').textContent,'Keine Bestätigung')
+ panel.send=send
+ await $('probe36').click()
+ assert.equal(a.sent[0][0].data.transparent36,true)
+ assert.equal($('probeChoice36').hidden,false)
+ await $('enableCompact36').click()
+ assert.equal($('compactOn36').hidden,false)
+ $('close').click()
+ await $('send').click()
+ const bytes=clips=>clips.reduce((n,c)=>n+c.data.bytes.length,0)
+ assert.equal(a.sent[1].length,9)
+ assert.equal(bytes(a.sent[1]),467381)
+ assert.match($('status').textContent,/9 Plätze bestätigt · .* s ab Klick/)
+ await $('link').click();open()
+ await $('disableCompact36').click()
+ assert.equal($('compactOn36').hidden,true)
+ $('close').click();await $('send').click()
+ assert.equal(bytes(a.sent[2]),668512)
+ await $('link').click();open()
+ await $('probe36').click();await $('enableCompact36').click()
+ assert.equal($('compactOn36').hidden,false)
+ Object.defineProperty(panel,'connected',{value:false,configurable:true})
+ $('close').click();await $('link').click()
+ assert.equal($('compactLink36').hidden,true)
+ assert.equal($('compactOn36').hidden,true)
+ console.log('Compact GIFs require an explicit successful test, preserve the master and reset on disconnect')
+}
 async function main(){
+ await compactLinkTest()
+ premiereSettingsTest()
+ await displayTest()
  await studioTest()
  await guideTest()
  const manual=tab(new Map(),'receiver','#ki')

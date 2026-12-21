@@ -35,7 +35,10 @@
     <button id="tempo"><svg aria-hidden="true"><use href="#metronome"/></svg><span id="rate">120 BPM</span></button>
    </div>
   </div>
-  <div id="cutRow" hidden><span id="cutLength"></span></div>
+  <div id="cutRow" hidden>
+   <span id="cutLength"></span>
+   <button id="resetPremiere" hidden aria-label="Zurück zum Original mit 85 % Helligkeit und 120 BPM">Zurück zum Original</button>
+  </div>
   <div id="actions">
    <div id="progressWrap" hidden><progress id="progress" max="1" value="0" aria-label="Übertragung"></progress></div>
    <div id="primaryRow" class="line">
@@ -257,11 +260,31 @@
  </div>
  <div id="bluetooth" hidden>
   <p id="device"></p>
+  <button class="quiet wide" id="reconnect36" hidden>Erneut verbinden</button>
   <details id="stats" hidden>
    <summary>Letzte Übertragung</summary>
    <p class="hint" id="transferText" style="white-space:pre-line;user-select:text"></p>
    <button id="copyTransfer" class="quiet">Bericht kopieren</button>
   </details>
+  <details id="compactLink36" hidden>
+   <summary id="compactSummary36">Kompaktere Bilddaten testen</summary>
+   <p id="compactHint36">Das Testbild ersetzt die Anzeige. Die goldenen Klammern müssen stehen bleiben, während sich ein türkises Quadrat ohne Spur bewegt.</p>
+   <button id="probe36" class="quiet wide" aria-describedby="compactHint36">Testbild senden</button>
+   <div id="probeChoice36" hidden>
+    <p>Sieht das Bild richtig aus? Dann kannst du für diese Verbindung kleinere Bilddaten verwenden. Das kann auch bei bekannten Filmen einmalig einen neuen Upload auslösen.</p>
+    <button id="enableCompact36" class="primary wide">Ja, kompakter senden</button>
+   </div>
+   <div id="compactOn36" hidden>
+    <p>Aktiv für manuell gesendete Motive und Filme bis zum Trennen. Bei Bildfehlern ausschalten und erneut senden.</p>
+    <button id="disableCompact36" class="quiet wide">Originaldaten verwenden</button>
+   </div>
+  </details>
+  <details id="clearDisplay" hidden>
+   <summary>Anzeige leeren</summary>
+   <p id="clearNote">Ersetzt die Anzeige durch ein schwarzes Bild. Deine Bibliothek bleibt erhalten.</p>
+   <button id="clearConfirm" class="quiet wide" aria-describedby="clearNote">Schwarzes Bild senden</button>
+  </details>
+  <p id="clearStatus" role="status"></p>
   <button id="disconnect" class="quiet">Verbindung trennen</button>
  </div>
  <div id="tour" hidden>
@@ -308,12 +331,18 @@
    <div class="copyLine"><span>malodic.finnjona.chatgpt.site</span><button class="subtle" id="copy">Kopieren</button></div>
   </details>
   <h3>Zurück zur Premiere</h3>
-  <p>Der Film läuft 72 Sekunden bei 120 BPM und 85 % Helligkeit. Bereite die Vorschau vor und wähle anschließend „Film aufs Schild“. Warte, bis alle neun Teile bestätigt sind.</p>
+  <p>Der Film läuft 72 Sekunden bei 120 BPM und 85 % Helligkeit. Änderungen an der Premiere gelten nur bis zum Motivwechsel. „Zurück zum Original“ stellt die Vorschau wieder auf die getesteten Werte. Wähle „Film aufs Schild“ und warte, bis alle neun Teile bestätigt sind.</p>
   <button id="restoreFilm" class="quiet wide">Premiere vorbereiten</button>
   <p id="helpLocked" class="hint" hidden>Beende zuerst die Bearbeitung, Show oder Übertragung, um eine andere Vorschau zu wählen.</p>
   <details><summary>Eigene Motive und KI</summary><p>Unter „Motive“ → „Motiv hinzufügen“ kannst du Namen eingeben, Bilder laden oder mit KI gestalten. Beschreibe die Idee, wähle den Stil und kopiere den fertigen Prompt in einen KI-Chat. Füge die Antwort in Schritt 3 ein. Unter „Format ändern“ in Schritt 2 findest du auch Filme für neun Plätze und Live-Abendshows. Speichern legt das Motiv in diesem Browser ab. Zum Mitnehmen kannst du eigene Text- und Formelmotive über „Kopieren“ sichern.</p></details>
   <details id="inboxGuide"><summary>Post von Finn</summary><p>Tippe auf den Briefumschlag und gib den Einmalcode von Finn ein. Nimm nur die Motive an, die du behalten möchtest. Mit „Mit KI ändern“ kannst du aus einem Text- oder Formelmotiv eine Variante machen.</p></details>
+  <details><summary>Die Premiere durch ein Motiv ersetzen</summary>
+   <p>Öffne „Motive“ → „Einzelmotive“, wähle z. B. „Aurum“ und tippe auf „Aufs Schild“. Das neue Motiv übernimmt die Anzeige, auch wenn der Film alle neun Plätze nutzt. Vorheriges Leeren ist unnötig.</p>
+   <p>Für eine dunkle Anzeige öffne „Verbunden“ → „Anzeige leeren“ und sende das schwarze Bild. Damit bleibt die Bibliothek erhalten. Für die Premiere wählst du anschließend wieder „Film aufs Schild“.</p>
+   <p>Nach einer Strompause kann das Schild die Premiere abspielen und beim erneuten Senden trotzdem alle Bilddaten anfordern. Läuft schon die gewünschte Fassung, kannst du sie einfach weiterlaufen lassen.</p>
+  </details>
   <details><summary>Schild fehlt oder reagiert nicht?</summary>
+  <p>Den Bericht findest du unter „Verbunden“ oder „Schild“ → „Letzte Übertragung“.</p>
   <p>Schalte nur dein eigenes Schild ein. Schließe CoolLED1248 und andere Lichtpult-Tabs. Trenne andere Geräte vom Schild. Erlaube Bluefy in den iPhone-Einstellungen Bluetooth.</p>
   <p>Wenn nichts mehr läuft, trenne das Schild kurz vom Strom. Öffne Lichtpult erneut. Wenn ein langer Film abbricht, teste „Aurum“ unter „Einzelmotive“.</p>
   </details>
@@ -328,5 +357,5 @@
 <script src="gif.js"></script><script src="ux.js"></script><script src="native.js"></script><script src="codec21.js"></script>
 <script src="art.js"></script><script src="club24.js"></script><script src="kinetic24.js"></script><script src="time25.js"></script>
 <script src="event23.js"></script><script src="cathedral23.js"></script><script src="mercury23.js"></script>
-<script src="gemini.js"></script><script src="gemini-effects.js"></script><script src="toast.js"></script><script src="wedding.js"></script><script src="beats.js"></script><script src="voyage27.js"></script><script src="party27.js"></script><script src="winter27.js"></script><script src="hearth27.js"></script><script src="dinner29.js"></script><script src="wedding29.js"></script><script src="premiere29.js"></script><script src="cinema30.js"></script><script src="finale30.js"></script><script src="opus30.js"></script><script src="foil30.js"></script><script src="silk30.js"></script><script src="set.js"></script><script src="cuts30.js"></script><script src="custom.js"></script><script src="pixel.js"></script><script src="score32.js"></script><script src="studio32.js"></script><script src="library.js"></script><script src="instance.js"></script><script src="panel.js"></script><script src="show26.js"></script><script src="guide31.js"></script><script src="compact34.js"></script><script src="preload34.js"></script><script src="wizard34.js"></script><script src="app.js"></script><script src="post.js"></script>
+<script src="gemini.js"></script><script src="gemini-effects.js"></script><script src="toast.js"></script><script src="wedding.js"></script><script src="beats.js"></script><script src="voyage27.js"></script><script src="party27.js"></script><script src="winter27.js"></script><script src="hearth27.js"></script><script src="dinner29.js"></script><script src="wedding29.js"></script><script src="premiere29.js"></script><script src="cinema30.js"></script><script src="finale30.js"></script><script src="opus30.js"></script><script src="foil30.js"></script><script src="silk30.js"></script><script src="set.js"></script><script src="cuts30.js"></script><script src="custom.js"></script><script src="pixel.js"></script><script src="score32.js"></script><script src="studio32.js"></script><script src="library.js"></script><script src="instance.js"></script><script src="panel.js"></script><script src="show26.js"></script><script src="guide31.js"></script><script src="compact34.js"></script><script src="preload34.js"></script><script src="wizard34.js"></script><script src="transparent36.js"></script><script src="app.js"></script><script src="post.js"></script>
 </body></html>

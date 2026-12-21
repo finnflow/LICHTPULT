@@ -10,7 +10,15 @@ Ein kleines DJ-Lichtpult für ein 64 × 16 Pixel großes CoolLEDUX-Panel. Es ber
 - **Für den Auftritt** öffne [Premiere](https://malodic.finnjona.chatgpt.site/#premiere). Der einzige mitgelieferte Film beginnt mit MALODIC in Gold. Über Warp und den roten Drop führt die Schleife zu Fanfare und Platin und wieder zurück zum Anfang. Der Link bereitet den getesteten Schnitt mit 120 BPM und 85 % Helligkeit vor. Erst **Film aufs Schild** überträgt ihn.
 - **Für den Betrieb ohne Handy** warte auf die Bestätigung aller neun Plätze. Trenne dann Bluetooth, ziehe das Stromkabel kurz ab und stecke es wieder ein. Prüfe, ob die ganze Runde von 72 Sekunden wieder läuft. Am getesteten Panel hat das funktioniert.
 
-Für schnelle Wechsel eignen sich kurze Einzelmotive. Die vollständige Premiere brauchte beim ersten Laden am Testgerät 39,20 Sekunden ab Verbindungsbereitschaft. Erkennt das Schild einzelne Programme wieder, sendet Lichtpult dafür keine Bilddaten. Eine Übertragung in höchstens fünf Sekunden lässt sich nicht garantieren. [Messwerte und Grenzen](TECHNIK.md#messung-am-coolledux-mit-neun-programmplätzen)
+### Das Motiv wechseln
+
+1. **Motive → Einzelmotive → Aurum → Aufs Schild** ersetzt auch eine Folge mit neun Teilen. Am Testgerät brauchte der Wechsel 1,92 Sekunden. Du musst vorher keinen Platz freimachen.
+2. **Verbunden → Anzeige leeren → Schwarzes Bild senden** schaltet die Anzeige auf Schwarz. Das löscht weder die Bibliothek noch den gesamten Speicher des Schilds.
+3. Über **Premiere vorbereiten** in der Hilfe kommst du zurück zum Originaltempo und zur Helligkeit des Geschenkfilms. Die Einstellungen der anderen Motive bleiben erhalten. Zum Übertragen tippe auf **Film aufs Schild**.
+
+Der letzte vollständige Upload der Premiere am Testgerät dauerte 35,10 Sekunden. Direkt danach erkannte das Schild alle neun Teile in 0,63 Sekunden wieder. Bei einem Stromneustart kann die gespeicherte Folge weiterlaufen, obwohl beim nächsten Senden sämtliche Bilddaten erneut angefordert werden.
+
+**Optionaler Bildtest** unter **Verbunden → Kompaktere Bilddaten testen**. Das Testbild ersetzt die aktuelle Anzeige. Aktiviere die Komprimierung nur, wenn beide goldenen Klammern sichtbar bleiben und das türkise Quadrat keine Spur hinterlässt. Die Einstellung gilt für diese Verbindung. Über **Originaldaten verwenden** kannst du sie abschalten. Sende dein Motiv anschließend erneut. [Messwerte und Grenzen](TECHNIK.md#messung-am-coolledux-mit-neun-programmplätzen)
 
 ## Ein eigenes Motiv in drei Schritten
 
