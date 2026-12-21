@@ -29,6 +29,8 @@ Der [Flug](dist/voyage27.js) projiziert den Schiffsrumpf mit Tiefenpuffer auf da
 
 ## Gestalten mit einer KI
 
+Im KI-Editor entscheidest du zwischen **Motiv**, **Film** und **Abendshow**. Der [Film](https://malodic.finnjona.chatgpt.site/#film) verbindet bis zu neun Szenen zu einer Schleife für neun Programmplätze. Die [Abendshow](https://malodic.finnjona.chatgpt.site/#abendshow) lässt sich mit dem verbundenen Gerät und optionaler Uhrzeit abspielen. [Formate, Motivnummern und Beispiele](KI-SHOWS.md) · [Polarnacht im Editor ausprobieren](https://malodic.finnjona.chatgpt.site/#polarnacht)
+
 Wähle **Motive → Motiv hinzufügen → Mit KI gestalten**. Probiere das Nordlicht direkt aus oder beschreibe deine Idee. „Prompt kopieren“ nimmt das aktuelle Motivformat mit. Füge den Prompt in Gemini, ChatGPT oder einen anderen Chat ein und kopiere die Antwort zurück. Im Fehlerfall kannst du eine Korrekturanfrage in denselben Chat einfügen. Für Tools mit Webzugriff gibt es auch die [Anleitung per Link](https://malodic.finnjona.chatgpt.site/ki.html).
 
 Für eine Variante wähle vor dem Öffnen des Editors das gewünschte Motiv und verwende es im Editor als Vorlage. Bei einem eigenen Formelmotiv enthält der Prompt die Formeln. Bei einer programmierten Lichtstudie bekommt die KI die Beschreibung und den Quellcode-Link. Für eine exakte Änderung an der 3D-Berechnung arbeite in einer [eigenen Kopie](WEITERENTWICKELN.md).

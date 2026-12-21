@@ -130,15 +130,16 @@
   const model=artwork26(data),canvas=element('canvas')
   canvas.width=640;canvas.height=160;canvas.setAttribute('aria-label','Vorschau von '+model.name)
   const c=model.build?model.build(1):data.builtin!=null?manual26(data.builtin,1,bpm,data.long===true):null
-  const frames=c?previewFrames(c):null,epoch=performance.now(),duration=c?.data.duration||model.beats*60000/bpm
+  const frames=c?previewFrames(c):null,epoch=performance.now(),duration=c?.data.duration||model.beats*60000/(model.preferredBpm||bpm)
+  const count=model.score?Math.ceil(duration/40):80
   let last=-1
   function paint(now){
    if(!canvas.isConnected||!modal.open)return
    const elapsed=(now-epoch)%duration
    let i=0,t=elapsed
    if(c){while(i<c.d.length-1&&t>=c.d[i])t-=c.d[i++]}
-   else i=Math.floor(elapsed/duration*80)
-   if(last!==i){draw(canvas,frames?frames[i]:model.draw(i/80));last=i}
+   else i=Math.floor(elapsed/duration*count)
+   if(last!==i){draw(canvas,frames?frames[i]:model.draw(i/count));last=i}
    if(!paused)requestAnimationFrame(paint)
   }
   paint(epoch)

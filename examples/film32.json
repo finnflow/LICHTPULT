@@ -1,0 +1,31 @@
+{
+  "format":"lichtpult-show-1",
+  "name":"Polarnacht",
+  "bpm":120,
+  "transition":"fade",
+  "scenes":[
+    {"motif":36,"beats":16,"transition":"wipe"},
+    {
+      "format":"lichtpult-1",
+      "name":"Polarmeer",
+      "beats":32,
+      "palette":["#000000","#091033","#202772","#4C51D1","#008BAB","#11DBBC","#9CFFDC","#FFF4D9"],
+      "vars":{
+        "p":"tau*t",
+        "sky":"max(0,y+0.38)",
+        "wave":"0.028*sin(22*y+3*x+4*p)+0.029*cos(29*y-6*p+2*x)",
+        "v":"abs(y+0.38)+wave*(1-smoothstep(-0.43,-0.36,y))",
+        "d":"v-0.58-0.27*sin(1.34*x+p+0.3*sin(2*p))+0.11*cos(3*x-2*p)",
+        "ray":"0.5+0.5*sin(9*x+2.7*sin(1.6*x+p)-3*p+2*d)",
+        "silk":"smoothstep(-0.13,0.07,d)*exp(-1.75*max(d,0))",
+        "aurora":"(0.58+0.42*cos(x+3*p)^2)*(silk*(0.26+0.57*ray)+0.48*exp(-80*d^2))",
+        "star":"smoothstep(0.969,1,fract(431.3*sin(13*col+79*row)))",
+        "veil":"0.53+0.47*smoothstep(-0.37,-0.32,y)",
+        "shore":"0.19*exp(-540*(v-0.04)^2)"
+      },
+      "light":"max(shore,max(veil*aurora,star*smoothstep(0,0.1,sky)*(0.47+0.37*cos(x+2*p))))"
+    },
+    {"motif":37,"beats":32,"transition":"iris"},
+    {"text":"MALODIC","colors":["#FFEEC3","#8CDDDD"],"effect":"stars","beats":16}
+  ]
+}

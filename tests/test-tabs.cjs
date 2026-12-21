@@ -37,7 +37,7 @@ function tab(memory,post='',hash=''){
   localStorage:{getItem:k=>memory.get(k)??null,setItem:(k,v)=>memory.set(k,v)},
   instance26:{art:[],label:'',post},matchMedia:()=>({matches:false}),
   location:{origin:'https://test.invalid',pathname:'/',protocol:'https:',hash},
-  Option:class{},requestAnimationFrame:()=>0,cancelAnimationFrame(){},setInterval:()=>0,
+  Option:class{constructor(text,value){this.textContent=text;this.value=String(value)}},requestAnimationFrame:()=>0,cancelAnimationFrame(){},setInterval:()=>0,
   exports:undefined,module:undefined,
   async fetch(url,opt){
    const obj=JSON.parse(opt.body)
@@ -52,7 +52,14 @@ function tab(memory,post='',hash=''){
   }
  }
  return Function(...Object.keys(globals),source+`
-  return {$,savedArt,tiles,candidates,modeButtons,get state(){return {pick,clip,savedShows,tab}}}
+  const sent=[]
+  function simulate(slots){
+   navigator.bluetooth={requestDevice(){}}
+   Object.defineProperties(panel,{capacity:{value:slots,configurable:true},selected:{value:true,configurable:true},connected:{value:true,configurable:true}})
+   panel.send=async c=>{sent.push([c]);return {}}
+   panel.sendSequence=async clips=>{sent.push(clips);return {totalMs:18000,items:clips}}
+  }
+  return {$,savedArt,tiles,candidates,modeButtons,sent,simulate,get state(){return {pick,clip,savedShows,tab}}}
  `)(...Object.values(globals))
 }
 function text({$},word){
@@ -157,7 +164,113 @@ async function guideTest(){
  assert.equal(editor.state.clip.f.length,800)
  console.log('Onboarding, local templates, first run, full-rate KI preview, restore without transfer and workshops OK')
 }
+async function studioTest(){
+ const design=JSON.parse(read('../examples/film32.json'))
+ const memory=new Map()
+ const a=tab(memory,'sender','#film'),{$}=a
+ assert.equal(a.state.tab,'Custom')
+ assert.equal($('modeMovie')['aria-pressed'],'true')
+ assert.equal($('aiBeats').value,'96')
+ assert.match($('aiSummary').textContent,/48 s · 9 Plätze/)
+ $('aiBpm').value='151';$('aiBpm').oninput();assert.equal($('prompt').disabled,true)
+ $('aiBpm').value='128';$('aiBpm').oninput()
+ $('aiChapters').value='4';$('aiChapters').oninput()
+ $('aiTransition').value='wipe';$('aiTransition').oninput()
+ $('aiColors').children[2].click()
+ $('idea-club').click();await $('prompt').click()
+ const prompt=$('manualCopy').value
+ for(const word of ['Polar','128','4 Szenen','96 Schlägen','wipe','36=Goldschnitt','37=Seidenlicht','KI-SHOWS.md','lichtpult-show-1','lichtpult-1','0 bis 1'])assert.ok(prompt.includes(word),word)
+ assert.equal($('promptPreview').value,prompt)
+ assert.equal($('promptAction').hidden,false)
+ $('devFromIdea').click()
+ assert.equal($('workshop').hidden,false)
+ assert.match($('devWish').value,/128/)
+ $('devBack').click()
+ assert.equal($('sheet').open,false)
+ assert.equal(a.state.tab,'Custom')
+ assert.equal($('promptPreview').value,prompt)
+ const paste=data=>{
+  const field=$('recipe')
+  field.value='~~~json\n'+JSON.stringify(data)+'\n~~~'
+  field.oninput({target:field,inputType:'insertFromPaste'})
+ }
+ paste({...design,scenes:[{motif:80,beats:16}]})
+ assert.match($('recipeResult').textContent,/Szene 1/)
+ assert.equal($('saveItem').disabled,true)
+ await $('fixCopy').click();assert.match($('fixManual').value,/lichtpult-show-1/)
+ paste(design)
+ assert.equal($('filmCard').hidden,false)
+ assert.equal($('promptAction').hidden,true)
+ assert.equal($('chapterRail').children.length,4)
+ assert.equal($('saveItem').textContent,'Film speichern')
+ assert.equal(a.state.clip.master.slots,9)
+ assert.equal(a.state.clip.data.duration,48000)
+ assert.equal(a.savedArt.length,0)
+ await $('checkFilm').click()
+ assert.match($('filmCheck').textContent,/9 Teile.*1.200 Bilder.*Nichts gesendet/)
+ assert.equal(a.sent.length,0)
+ $('chapterRail').children[1].click();$('cutLater').click()
+ $('cutBeats').value='16';$('cutBeats').onchange()
+ $('cutInto').value='cut';$('cutInto').onchange()
+ assert.equal(a.state.clip.data.duration,40000)
+ $('tempo').click();$('minus').click();$('done').click()
+ assert.equal(a.state.clip.master.bpm,119)
+ assert.equal(memory.has('malodic-tempo'),false)
+ $('saveItem').click()
+ assert.equal(a.state.tab,'List')
+ const stored=a.savedArt[0].data
+ assert.equal(stored.bpm,119)
+ assert.equal(stored.scenes[2].name,'Polarmeer')
+ assert.equal(stored.scenes[2].transition,'cut')
+ assert.equal(stored.scenes[2].beats,16)
+ assert.equal($('sendLabel').textContent,'Film aufs Schild')
+ const b=tab(memory,'sender')
+ b.tiles.get(a.state.pick).click()
+ assert.equal(b.state.clip.master.bpm,119)
+ assert.deepEqual(b.savedArt[0].data,stored)
+ assert.equal(b.sent.length,0)
+ b.simulate(3)
+ await b.$('send').click()
+ assert.equal(b.sent.length,0)
+ assert.match(b.$('status').textContent,/Nichts gesendet/)
+ b.simulate(9)
+ await b.$('send').click()
+ assert.equal(b.sent.length,1);assert.equal(b.sent[0].length,9)
+ assert.equal(b.sent[0].reduce((ms,c)=>ms+c.data.duration,0),b.state.clip.data.duration)
+ await mail(a,'An Papa senden')
+ const dest=tab(new Map([['malodic-post-token','"mock"']]),'receiver')
+ await mail(dest,'Übernehmen')
+ assert.equal(parcels.length,0)
+ assert.equal(dest.state.clip.master.slots,9)
+ assert.deepEqual(dest.savedArt[0].data,stored)
+ dest.$('editArt').click();await dest.$('prompt').click()
+ assert.ok(dest.$('manualCopy').value.includes(JSON.stringify(stored)))
+ assert.equal(dest.$('saveItem').textContent,'Als Variante speichern')
+ const live=tab(new Map(),'receiver','#abendshow')
+ assert.equal(live.$('modeLive')['aria-pressed'],'true')
+ live.$('aiClock').value='15';live.$('aiClock').oninput()
+ await live.$('prompt').click()
+ assert.match(live.$('manualCopy').value,/lichtpult-live-1/)
+ assert.match(live.$('manualCopy').value,/clock=15/)
+ live.$('demoArt').click()
+ assert.equal(live.state.tab,'Plan')
+ assert.equal(live.state.savedShows.length,0)
+ assert.equal(live.$('interval').value,120)
+ live.$('saveItem').click()
+ assert.equal(live.state.tab,'Shows')
+ assert.equal(live.state.savedShows[0].clock,15)
+ assert.equal(live.sent.length,0)
+ const c=tab(memory,'sender','#ki')
+ assert.ok(!c.$('promptPreview').value.includes('Polarmeer'))
+ c.$('modeLive').click()
+ const bad=c.$('recipe');bad.value='{"format":"lichtpult-live-1","name":"X","picks":[2,2],"seconds":15,"clock":0}'
+ bad.oninput({target:bad,inputType:'insertFromPaste'})
+ assert.match(c.$('recipeResult').textContent,/verschiedene/)
+ assert.equal(c.state.savedShows.length,0)
+ console.log('Film prompt, draft cuts, simulated nine-slot transfer, preflight, library, inbox and live planning OK')
+}
 async function main(){
+ await studioTest()
  await guideTest()
  const filmTab=tab(new Map(),'receiver')
  assert.equal(filmTab.state.pick,0)

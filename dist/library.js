@@ -21,6 +21,7 @@ function readImage26(data){
  return {name,d,f:frames()}
 }
 function artwork26(data){
+ if(data.format==='lichtpult-show-1')return compileScore32(data)
  if(Number.isInteger(data.builtin)){
   const m=motifs[data.builtin]
   if(!m)throw Error('Dieses Motiv braucht eine neuere Version von Lichtpult.')

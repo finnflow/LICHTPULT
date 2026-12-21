@@ -53,6 +53,7 @@ function pixelMaster31(spec,power,bpm,all=false){
 function master30(id,power,bpm,solo=false,long=false){
  const m=motif26(id)
  if(!m||m.build)return null
+ if(m.score)return {...pixelMaster31(m,power,bpm,true),pick:id,feature:true}
  const original=m.builtinId??id
  const feature=!solo&&features30.get(original)
  const movie=film26(id)

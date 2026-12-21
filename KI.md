@@ -1,5 +1,7 @@
 # Lichtpult mit Gemini, ChatGPT oder einer anderen KI
 
+Im KI-Editor entscheidest du zwischen **Motiv**, **Film** und **Abendshow**. Der [Film](https://malodic.finnjona.chatgpt.site/#film) verbindet bis zu neun Szenen zu einer Schleife für neun Programmplätze. Die [Abendshow](https://malodic.finnjona.chatgpt.site/#abendshow) lässt sich mit dem verbundenen Gerät und optionaler Uhrzeit abspielen. [Formate, Motivnummern und Beispiele](KI-SHOWS.md) · [Polarnacht im Editor ausprobieren](https://malodic.finnjona.chatgpt.site/#polarnacht)
+
 Öffne **Motive → Motiv hinzufügen → Mit KI gestalten** in deinem Lichtpult. [Hier geht es zum Editor](https://malodic.finnjona.chatgpt.site/#ki). Zum Kennenlernen kannst du das Nordlicht direkt ausprobieren. Beschreibe deine Idee, zum Beispiel „Ein Nordlicht über einem See, das sich über 64 Schläge aufbaut.“ Wähle **Prompt kopieren**. Der Prompt enthält deine Idee und das aktuelle Format. Du kannst ihn in jeden Chat einfügen, auch wenn dieser keine Links öffnen kann.
 
 Kopiere den gesamten Antwortblock ins Lichtpult. Prüfe die Vorschau und wähle **Motiv speichern**. Bei einer Fehlermeldung tippe **Korrekturanfrage kopieren** und sende die Anfrage im selben Chat. Ersetze anschließend die alte Antwort vollständig. Die App sendet selbst keine Anfragen an KI-Anbieter.

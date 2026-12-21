@@ -267,3 +267,45 @@ nav button[aria-pressed=true] svg{color:var(--gold)}
 #ideas .learn .subtle{padding-left:0}
 #demoArt,#useCurrent{color:var(--gold);font-size:.94rem;text-align:left;justify-content:start;padding-left:0;overflow-wrap:anywhere}
 @media(max-height:590px){#tourScreen{max-width:230px;margin:auto}#tour h3{margin:0}}
+
+/* Creation stays inside the existing editor. */
+.newShowBar{display:flex;align-items:stretch;gap:8px;margin-bottom:18px}
+.newShowBar button{margin:0}
+.newShowBar .subtle{flex:none;background:#272330;color:#dfc9ff;border:1px solid #554766}
+#aiModes{display:grid;grid-template-columns:1fr .8fr 1.38fr;background:#16141b;border:1px solid #393540;gap:3px;padding:4px;border-radius:14px;margin:14px 0 0}
+#aiModes button{font-size:.92rem;padding:5px 2px;color:var(--muted);border-radius:10px;letter-spacing:-.02em}
+#aiModes [aria-pressed=true]{color:#ffebbe;background:#43372e;box-shadow:inset 0 0 0 1px #856a46}
+#ideas #modeHint{font-size:.9rem;color:var(--muted);margin:7px 0 14px}
+#ideas #wishHint{margin:5px 0 12px}
+#director{margin-top:5px;padding:11px 0 4px}
+#director summary{color:var(--ink);font-weight:550}
+#aiSummary{font-size:.85rem;color:var(--gold);font-weight:450;margin-left:4px}
+#ideas .planSettings{margin:7px 0 13px;gap:10px}
+#ideas .planSettings label,#aiVisual .aiLabel{margin:0;color:var(--muted);font-size:.89rem;font-weight:450}
+#aiVisual .planSettings input,#aiVisual .planSettings select,#ideas .planSettings select{background:#16141b;border:1px solid #494551;display:block;width:100%;margin-top:4px;padding:7px;font:inherit;font-size:1rem;color:var(--ink);border-radius:10px;min-height:44px}
+#aiColors{margin:6px 0 12px;gap:6px}
+#ideas #aiColors button{font-size:.86rem;background:#17151e;border:1px solid #4d4657;padding:7px 9px}
+#aiColors i{display:block;width:18px;height:18px;border-radius:50%}
+#ideas #aiColors [aria-pressed=true]{border-color:var(--gold);color:var(--gold);background:#372f2b}
+#ideas #aiEstimate,#filmCheck,#chapterInfo{font-size:.9rem;color:var(--muted);line-height:1.42;overflow-wrap:anywhere}
+#ideas #aiEstimate{margin:0}
+#aiReset,#useCurrent,#demoArt{font-size:.9rem;padding-block:5px;min-height:40px}
+#aiReset{padding-left:0}
+#ideas #inspectPrompt{border:none;margin-top:3px;padding:8px 0 0}
+#inspectPrompt summary{color:var(--muted)}
+#promptPreview{font-size:.89rem}
+#filmCard{margin:18px 0}
+#filmCard .line{gap:6px;flex-wrap:wrap}
+#filmName{overflow-wrap:anywhere;flex:1}
+#filmNewPrompt,#checkFilm{padding-inline:0;font-size:.92rem}
+#filmInfo{margin:0 0 12px;color:var(--muted);font-size:.93rem}
+.chapterRail{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+.chapterRail button{display:grid;grid-template-columns:minmax(0,1fr);justify-items:start;text-align:left;background:#211e28;border:1px solid #494551;padding:9px 10px;gap:6px;color:var(--muted)}
+.chapterRail [aria-pressed=true]{background:#352c25;border-color:var(--gold);color:var(--gold)}
+.chapterRail span{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:100%;font-size:.9rem}
+.chapterRail canvas{border-radius:6px}
+#filmCheck:empty{display:none}
+#filmCheck{margin-top:0}
+#filmAdjust{margin-bottom:10px}
+#filmAdjust summary{color:var(--gold)}
+@media(max-width:365px){#ideas{padding-inline:10px}#aiModes button{font-size:.86rem}#aiSummary{display:block;margin-left:18px}.newShowBar .add{font-size:.9rem;padding-inline:4px}}

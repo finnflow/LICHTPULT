@@ -1,5 +1,7 @@
 # Einen Film für mehrere Programmplätze gestalten
 
+Im KI-Editor entscheidest du zwischen **Motiv**, **Film** und **Abendshow**. Der [Film](https://malodic.finnjona.chatgpt.site/#film) verbindet bis zu neun Szenen zu einer Schleife für neun Programmplätze. Die [Abendshow](https://malodic.finnjona.chatgpt.site/#abendshow) lässt sich mit dem verbundenen Gerät und optionaler Uhrzeit abspielen. [Formate, Motivnummern und Beispiele](KI-SHOWS.md) · [Polarnacht im Editor ausprobieren](https://malodic.finnjona.chatgpt.site/#polarnacht)
+
 Zeichne den Film auf **einer durchgehenden Zeitachse**. [Lichtpult](dist/cinema30.js) teilt ihn für das Schild in bis zu neun eigenständige GIF-Programme. Damit kann eine Bewegung auf einem Platz beginnen und auf dem nächsten weiterlaufen. Die ganze Folge lässt sich nach dem Speichern ohne offene App abspielen, sofern das Panel die Folge beim Neustart wieder lädt.
 
 Für ein persönliches Motiv ohne Programmierung nutze den [KI-Editor](KI.md). Eine eigene Abfolge aus vorhandenen Motiven kannst du in der Abendshow zusammenstellen. Der folgende Weg ist für einen eigenen Film im [Fork des Projekts](CONTRIBUTING.md) gedacht.

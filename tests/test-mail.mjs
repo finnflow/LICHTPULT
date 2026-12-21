@@ -136,6 +136,46 @@ test('Send and read a motif, reject unauthorized readers and drop only the selec
  assert.deepEqual(await owner('state'),{paired:true,count:0})
 })
 
+test('A mixed film reaches the paired inbox unchanged and malformed scenes stay out',async t=>{
+ const {owner,reader,pair}=setup(t)
+ const token=await pair()
+ const first={motif:36,beats:16,transition:'iris'}
+ const film={format:'lichtpult-show-1',name:'Nordsee',bpm:120,transition:'fade',scenes:[
+  first,{...art,beats:16},{format:'lichtpult-1',name:'Mond',beats:32,palette:['#000000','#FFFFFF'],light:'exp(-12*r*r)'}
+ ]}
+ for(const scenes of [null,{},[],Array(10).fill(first),[null],['film'],[[]],[{}],[film],
+  [{...first,gif:'data'}],[{...first,script:'unknown'}],[{...first,text:'invalid'}]]){
+  await owner('send',{art:{...film,scenes}},400)
+ }
+ await owner('send',{art:{...film,gif:'data'}},400)
+ await owner('send',{art:{...film,script:'unknown'}},400)
+ assert.deepEqual(await owner('state'),{paired:true,count:0})
+ assert.deepEqual(await owner('send',{art:film}),{count:1})
+ const one={...film,scenes:[first]}
+ assert.deepEqual(await owner('send',{art:one}),{count:2})
+ assert.deepEqual((await reader('read',{token})).items.map(item=>item.art),[one,film])
+})
+
+test('Only film envelopes get the 24000-character budget, with nine scenes allowed',async t=>{
+ const {owner,reader,pair}=setup(t)
+ const token=await pair()
+ const scene={format:'lichtpult-1',name:'Licht',beats:16,palette:['#000000','#FFFFFF'],light:'t'}
+ const film={format:'lichtpult-show-1',name:'Wellen',scenes:Array.from({length:9},()=>({...scene,vars:{}}))}
+ // Pad formula strings to hit the exact boundary without long names or extra fields.
+ for(const part of film.scenes){
+  for(let i=0;i<5&&JSON.stringify(film).length<24000;i++){
+   const key='v'+i
+   part.vars[key]=''
+   part.vars[key]='t'.padEnd(Math.min(600,24000-JSON.stringify(film).length))
+  }
+ }
+ assert.equal(JSON.stringify(film).length,24000)
+ assert.deepEqual(await owner('send',{art:film}),{count:1})
+ await owner('send',{art:{...film,name:film.name+'!'}},400)
+ await owner('send',{art:{...scene,light:'t'.padEnd(5000)}},400)
+ assert.deepEqual((await reader('read',{token})).items.map(item=>item.art),[film])
+})
+
 test('Disconnecting from either end revokes the token and clears the mailbox',async t=>{
  const {owner,reader,pair}=setup(t)
  for(const action of ['unlink','leave']){

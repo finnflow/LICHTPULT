@@ -15,7 +15,7 @@ function textScene26(input,colors,speed=100,effect='shine'){
  const w=text.length*6-1,s=w<=31?2:1,scroll=w>64
  const cycle=Math.max(3200,Math.round((scroll?(w+14)*5:480)*100/speed)*10)
  const count=80
- function draw(t,power){
+ function draw(t,power=1){
   const f=new Uint8ClampedArray(3072)
   const start=scroll?-Math.floor(t*(w+14)):Math.floor((64-w*s)/2)
   for(let j=0;j<text.length;j++){
@@ -33,7 +33,7 @@ function textScene26(input,colors,speed=100,effect='shine'){
   }
   return decorate26(f,effect,t,a,b,power)
  }
- return {name:text,cycle,poster:()=>draw(Math.floor(count*.28)/count,1),
+ return {name:text,cycle,draw,poster:()=>draw(Math.floor(count*.28)/count,1),
   build:power=>sample26({name:text,cycle},count,t=>draw(t,power))}
 }
 function text26(input,colors,power,speed,effect){

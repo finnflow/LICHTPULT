@@ -32,7 +32,7 @@ const effectLabels={shine:'Lichtreflex',stars:'Sterne',laser:'Laserfächer',wave
 function parseRecipe26(data){
  const input=data.trim().replace(/[\u200b\ufeff]/g,'')
  if(!input)throw Error('Füge hier die Antwort der KI ein.')
- if(input.length>5000)throw Error('Kopiere nur die Antwort mit den geschweiften Klammern.')
+ if(input.length>30000)throw Error('Kopiere nur die Antwort mit den geschweiften Klammern.')
  if(input.includes('Mein Wunsch:')&&input.includes('Das Beispiel zeigt'))throw Error('Das ist die Vorlage. Kopiere die Antwort der KI.')
  const start=input.indexOf('{'),end=input.lastIndexOf('}')
  let v
@@ -44,8 +44,11 @@ function parseRecipe26(data){
 }
 function readRecipe26(data){
  const result=parseRecipe26(data)
+ if(result?.format==='lichtpult-show-1'){compileScore32(result);return result}
+ if(result?.format==='lichtpult-live-1'){livePlan32(result);return result}
+ if(JSON.stringify(result).length>5000)throw Error('Das Motiv ist zu lang. Bitte die KI um einen kürzeren Entwurf.')
  if(result?.format==='lichtpult-1')return result
- if(result?.format)throw Error('Das Motiv braucht das Format lichtpult-1.')
+ if(result?.format)throw Error('Erlaubt sind lichtpult-1, lichtpult-show-1 oder lichtpult-live-1.')
  return design26(data)
 }
 function design26(data){

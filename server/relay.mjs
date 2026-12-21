@@ -17,6 +17,20 @@ const bytes=text=>new TextEncoder().encode(text)
 const importKey=key=>crypto.subtle.importKey('raw',bytes(key),{name:'HMAC',hash:'SHA-256'},false,['sign','verify'])
 const signed=(action,stamp,nonce,body)=>bytes(JSON.stringify(['lichtpult-post-1',action,stamp,nonce,body]))
 const denied=()=>reject('Zugriff verweigert.',403)
+// Only the client compiles formulas and checks timing. The relay accepts a
+// bounded list of data scenes, never scripts, nested shows or image payloads.
+function showEnvelope(art){
+ const {scenes}=art
+ if(typeof art.name!=='string'||!Array.isArray(scenes)||!scenes.length||scenes.length>9)return false
+ if(Object.keys(art).some(k=>!['format','name','bpm','transition','scenes'].includes(k)))return false
+ return scenes.every(scene=>{
+  if(!scene||typeof scene!=='object'||Array.isArray(scene)||!Number.isInteger(scene.beats))return false
+  const keys=Number.isInteger(scene.motif)?['motif']:
+   typeof scene.text==='string'?['text','colors','effect','speed']:
+   scene.format==='lichtpult-1'?['format','name','palette','vars','light']:null
+  return keys&&Object.keys(scene).every(k=>k==='beats'||k==='transition'||keys.includes(k))
+ })
+}
 async function handleMail(request,env,sender=false,target=''){
  const url=new URL(request.url),action=url.pathname.split('/').pop()
  const owner=outgoing.includes(action),mime=request.headers.get('content-type')||''
@@ -104,8 +118,12 @@ async function handleMail(request,env,sender=false,target=''){
   if(!paired)return reject('Verbindet zuerst das Postfach.')
   if(items.length>=16)return reject('Postfach voll. Zuerst ein Motiv übernehmen oder entfernen.')
   const art=data.art
-  if(!art||typeof art!=='object'||Array.isArray(art)||JSON.stringify(art).length>(art.gif?110000:5000))return reject('Motiv nicht unterstützt.')
-  if(!art.gif&&!art.text&&art.format!=='lichtpult-1'&&!Number.isInteger(art.builtin))return reject('Unbekanntes Motiv.')
+  if(!art||typeof art!=='object'||Array.isArray(art))return reject('Motiv nicht unterstützt.')
+  const show=art.format==='lichtpult-show-1'
+  if(JSON.stringify(art).length>(show?24000:art.gif?110000:5000))return reject('Motiv nicht unterstützt.')
+  if(show){
+   if(!showEnvelope(art))return reject('Ungültige Show.')
+  }else if(!art.gif&&!art.text&&art.format!=='lichtpult-1'&&!Number.isInteger(art.builtin))return reject('Unbekanntes Motiv.')
   box.items=[{id:random(20),at:now,art},...items]
   return persist({count:box.items.length})
  }
