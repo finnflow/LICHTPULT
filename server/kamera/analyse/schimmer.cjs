@@ -87,7 +87,7 @@ function match(img){
   return {phase,best,slowScore,slowPhase}
  }
 }
-function read(dir){
+function read(dir,transform){
  const times=JSON.parse(fs.readFileSync(path.join(dir,'timestamps.json'),'utf8'))
  if(!Array.isArray(times)||times.length<10||times.length>60000||
  times.some((t,k)=>!Number.isFinite(t)||Math.abs(t)>1e14||(k&&t<=times[k-1])))
@@ -104,6 +104,7 @@ function read(dir){
     if(len<=0)throw Error('Aufnahme unvollständig.')
     off+=len
    }
+   if(transform)img=transform(img)
    frames.push({t:stamp-times[0],...match(img),copy:frames.length>0&&prev.equals(img)})
    const tmp=prev;prev=img;img=tmp
   }
@@ -200,7 +201,7 @@ function main(){
  process.stdout.write(report(x))
 }
 if(require.main===module)try{main()}catch(e){console.error(e.message);process.exitCode=1}
-module.exports={read,assess,match,reference}
+module.exports={read,assess,match,reference,report}
 function tests(){
  const assert=require('node:assert/strict')
  const {create}=require('./test.cjs')

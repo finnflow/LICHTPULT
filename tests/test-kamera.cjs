@@ -13,7 +13,8 @@ const code=fs.readFileSync(path.join(__dirname,'../server/kamera/empfang.cjs'),'
 const RGB=128*32*3
 const settle=()=>new Promise(resolve=>setImmediate(resolve))
 
-function receiver(){
+function receiver(studio=false){
+ const scriptFile=studio?fs.readFileSync(path.join(__dirname,'../server/kamera/studio/empfang.cjs'),'utf8'):code
  const files=new Map(),reports=[]
  const mem={
   existsSync:p=>p.endsWith('/kamera.html')||files.has(p),
@@ -28,15 +29,16 @@ function receiver(){
  }
  let nonce=0
  const mock={
-  'node:http':Object.freeze({}), 'node:fs':mem, 'node:path':path,
+  'node:zlib':require('node:zlib'), 'node:http':Object.freeze({}), 'node:fs':mem, 'node:path':path,
   'node:os':{networkInterfaces:()=>({en0:[{address:'192.168.10.8',family:'IPv4'}]})},
   'node:crypto':{createHash,randomBytes:n=>Buffer.alloc(n,++nonce)},
   'node:child_process':{execFile(exe,args,opt,cb){reports.push(args);cb(null,'# Testbericht')}}
  }
  // Vor den listen()-Aufrufen abschneiden. Selbst bei Änderungen gibt es kein echtes HTTP-Modul.
- const cut=code.indexOf('const servers=')
+ const cut=scriptFile.indexOf('const servers=')
  assert.ok(cut>0)
- const r=vm.runInNewContext(code.slice(0,cut)+'\n;({lan,online,fallback,prefix,sessions,app:handler(false),loop:handler(true)})',{
+ const keys=studio?"lan:'http://'+ip+':'+port,online:site+'/kamera.html#'+ip+'/'+token+'/studio',control":"lan,online,fallback"
+ const r=vm.runInNewContext(scriptFile.slice(0,cut)+'\n;({'+keys+',prefix,sessions,app:handler(false),loop:handler(true)})',{
   __dirname:'/memory',process:{env:{},execPath:'/memory/bin/node'},Buffer,
   require(name){
    if(name.endsWith('/vendor/QRCode'))return class QR{addData(){} make(){} getModuleCount(){return 0}}
@@ -57,15 +59,15 @@ function receiver(){
   return response
  }
  async function status(){
-  const raw=await dispatch({url:'http://127.0.0.1:8741/status',loop:true,method:'GET'})
+  const raw=await dispatch({url:'http://127.0.0.1:'+(studio?8745:8741)+'/status',loop:true,method:'GET'})
   assert.equal(raw.status,200)
   return JSON.parse(raw.body)
  }
  return {...r,dispatch,status,files,reports}
 }
 
-function camera({file=false,raf=false,changeHash,before,after,playError=false,pingError=false,denied=false}={}){
- const mac=receiver(),location=new URL(file?mac.fallback:mac.online)
+function camera({studio=false,file=false,raf=false,changeHash,before,after,playError=false,pingError=false,denied=false}={}){
+ const mac=receiver(studio),location=new URL(file?mac.fallback:mac.online)
  if(changeHash)location.hash=changeHash
  const calls=[],timers=new Map(),callbacks=new Map(),events={},classes=new Set(),revoked=[],sent=[]
  const controls={};let counter=0,opens=0,released=0,read=0
@@ -126,7 +128,7 @@ function camera({file=false,raf=false,changeHash,before,after,playError=false,pi
   for(const fn of batch)fn(123456,{mediaTime:video.currentTime})
  }
  function hide(){document.hidden=true;for(const f of events.visibilitychange)f()}
- const preview=()=>file?ui.openSource({}):controls.cam.onclick()
+ const preview=()=>file?ui.openSource({}):studio?controls.long.onclick():controls.cam.onclick()
  async function start(){await preview();await controls.start.onclick();assert.equal(ui.mode,'record')}
  return {mac,controls,ui,track,video,classes,calls,timers,callbacks,revoked,ctx,sent,preview,start,tick,hide,
   get released(){return released},get opens(){return opens}}
@@ -351,4 +353,57 @@ test('Empfänger übernimmt bei doppelten oder ungültigen Zeiten keinen Teil de
  assert.equal((await post(id+'/1',Buffer.concat([frame(10),frame(20)]))).status,200)
  assert.equal((await mac.status()).duration,20)
  assert.equal(mac.files.get(mac.sessions.get(id).file).reduce((n,b)=>n+b.length,0),3*RGB)
+})
+
+async function nextStudio(c){
+ const timer=[...c.timers].find(([key,t])=>t.ms===850)
+ assert.ok(timer)
+ c.timers.delete(timer[0])
+ await timer[1].fn();await settle()
+}
+test('Steuerung nur am Mac nach Freigabe am Handy, Pause, Folgeaufnahme und Widerruf',async()=>{
+ const c=camera({studio:true})
+ await c.preview()
+ assert.equal(c.controls.arm.hidden,false)
+ assert.equal(c.controls.start.hidden,true)
+ assert.equal(c.mac.control('/control/start/90'),403)
+ await c.controls.arm.onclick();await settle()
+ assert.equal(c.ui.mode,'standby')
+ assert.equal(c.mac.control('/control/start/10'),200)
+ await nextStudio(c)
+ assert.equal(c.ui.mode,'record')
+ for(let j=0;j<93;j++)c.tick(j*33)
+ assert.equal(c.mac.control('/control/pause'),200)
+ await nextStudio(c)
+ assert.equal(c.ui.mode,'standby')
+ assert.equal(c.track.stopped,false)
+ assert.equal((await c.mac.status()).frames,93)
+ assert.equal(c.mac.control('/control/start/5'),200)
+ await nextStudio(c)
+ assert.equal(c.ui.mode,'record')
+ for(let j=0;j<180;j++){c.tick(10000+j*33);if(j%30===0)await settle()}
+ await settle()
+ assert.equal(c.ui.mode,'standby')
+ assert.equal((await c.mac.status()).saved,2)
+ await nextStudio(c)
+ assert.equal(c.ui.mode,'standby')
+ assert.equal(c.mac.control('/control/end'),200)
+ await nextStudio(c)
+ assert.equal(c.ui.mode,'idle')
+ assert.equal(c.track.stopped,true)
+ assert.equal(c.mac.control('/control/start/90'),403)
+})
+test('Steuerung endet beim Tabwechsel, Widerruf oder Bildformatwechsel',async()=>{
+ for(const end of [c=>c.hide(),c=>c.controls.revoke.onclick(),c=>{c.video.videoWidth=640;c.video.onresize()}]){
+  const c=camera({studio:true})
+  await c.preview();await c.controls.arm.onclick();await settle()
+  c.mac.control('/control/start/10')
+  await nextStudio(c)
+  for(let n=0;n<40;n++)c.tick(n*33)
+  end(c);await settle()
+  assert.equal(c.ui.mode,'idle');assert.equal(c.track.stopped,true)
+  assert.equal((await c.mac.status()).armed,false)
+  assert.equal((await c.mac.status()).frames,40)
+  assert.equal(c.timers.size+c.callbacks.size,0)
+ }
 })

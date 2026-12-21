@@ -22,11 +22,13 @@ Im [Schnellstart](https://malodic.finnjona.chatgpt.site/#schnellstart) wählst d
 
 Auf dem verbundenen Testgerät dauerte die Bestätigung eines gespeicherten Kapitels 21 bis 24 ms und die der umsortierten Premiere 263 bis 310 ms. Fehlende Teile werden nachgeladen. Eine neue vollständige Übertragung braucht rund 22 Sekunden. Die App zeigt die Zahl der Treffer an. [Messwerte und Grenzen](TECHNIK.md#schnellstart-und-speicher)
 
+Mit **Premiere mit ruhigem Glanz · 72 s** spielst du die Premiere mit einem weicheren Übergang von Platin zurück zum goldenen Schriftzug. Die ersten acht Kapitel bleiben unverändert. Das Schild muss im besten Fall nur das neue Finale laden.
+
 Unter **Test · 72 s + zwei Zugaben** passt die Premiere in sieben Teile. Aurum und Zugabe verlängern die Schleife auf 88 Sekunden. Beim Wechsel zwischen diesem Test und dem Original können alle neun Teile neu übertragen werden.
 
 ### Wiedergabe mit dem Handy messen
 
-Die [optionale Messkamera für Android und Mac](server/kamera/README.md) vergleicht eine 90-Sekunden-Aufnahme mit den 1.440 Originalbildern der Premiere. Das Handy überträgt nach dem Start nur den gewählten LED-Ausschnitt und die Bildzeiten über das eigene WLAN. Der lokale Empfänger prüft die Umlaufzeit, Kameralücken und den weißen Schimmer im Schriftzug. Die Messung funktioniert auch bei getrenntem Bluetooth.
+Die [optionale Messkamera für Android und Mac](server/kamera/README.md) vergleicht eine 90-Sekunden-Aufnahme mit den 1.440 Originalbildern der Premiere. Das Handy überträgt nach dem Start nur den gewählten LED-Ausschnitt und die Bildzeiten über das eigene WLAN. Der lokale Empfänger prüft die Umlaufzeit, Kameralücken und den weißen Schimmer im Schriftzug. Die Messung funktioniert auch bei getrenntem Bluetooth. Für mehrere Durchläufe öffne am Mac **Steuerung.command**. Nach Freigabe am Handy kannst du zwei Stunden lang Messungen von jeweils bis zu 90 Sekunden starten und pausieren. Während der Pause zeigt das Handy weiter die Vorschau. Es sendet dann keine Bilder.
 
 ### Ein laufendes Panorama
 

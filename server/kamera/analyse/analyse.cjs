@@ -57,12 +57,12 @@ function identify(frame,ref){
  frame.good=frame.score>=.84&&strongest>=.73
 }
 // Slightly imprecise crops are common. Choose ONE constant registration for the whole clip.
-function register(fp,n,ref){
+function register(fp,n,ref,transform){
  const samples=[]
  for(let i=0;i<Math.min(n,20);i++){
   const frame=Buffer.alloc(RGB)
   if(fs.readSync(fp,frame,0,RGB,Math.floor(i*n/Math.min(n,20))*RGB)!==RGB)throw Error('Aufnahme unvollständig.')
-  samples.push(frame)
+  samples.push(transform?transform(frame):frame)
  }
  let best=-1,offset=[0,0]
  for(const dx of [0,-1,1,-2,2])for(const dy of [0,-1,1,-2,2]){
@@ -76,7 +76,7 @@ function register(fp,n,ref){
  }
  return offset
 }
-function readCapture(folder,ref){
+function readCapture(folder,ref,transform){
  const times=JSON.parse(fs.readFileSync(path.join(folder,'timestamps.json'),'utf8'))
  if(!Array.isArray(times)||times.length<10||times.length>60000||
  times.some((t,i)=>!Number.isFinite(t)||Math.abs(t)>1e14||(i&&t<=times[i-1])))
@@ -87,7 +87,7 @@ function readCapture(folder,ref){
  const fp=fs.openSync(filename,'r'),frames=[]
  let buf=Buffer.alloc(RGB),prev=Buffer.alloc(RGB)
  try{
-  const [dx,dy]=register(fp,times.length,ref)
+  const [dx,dy]=register(fp,times.length,ref,transform)
   for(const stamp of times){
    let off=0
    while(off<RGB){
@@ -95,6 +95,7 @@ function readCapture(folder,ref){
     if(!read)throw Error('Unvollständige Aufnahme.')
     off+=read
    }
+   if(transform)buf=transform(buf)
    const f=describe(buf,128,dx,dy)
    f.time=stamp-times[0];f.duplicate=frames.length>0&&buf.equals(prev)
    identify(f,ref)
@@ -139,8 +140,8 @@ function cycle(frames){
  if(agree.length<6||agree.length<.65*dur.length)return null
  return {dauerMs:ms(median(agree)),referenzSekunden:agree.length}
 }
-function analyse(folder){
- const ref=original().map(f=>describe(f,64)),f=readCapture(folder,ref)
+function analyse(folder,transform){
+ const ref=original().map(f=>describe(f,64)),f=readCapture(folder,ref,transform)
  const n=f.length,dt=median(f.slice(1).map((a,i)=>a.time-f[i].time))
  const gaps=[],holds=[],jumps=[],segments=[]
  let start=0

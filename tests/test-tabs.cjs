@@ -63,7 +63,7 @@ function tab(memory,post='',hash=''){
    panel.send=async c=>{sent.push([c]);return {totalMs:3210,blocks:24}}
    panel.sendSequence=async clips=>{sent.push(clips);return {totalMs:18000,items:clips}}
   }
-  return {$,savedArt,tiles,candidates,modeButtons,sent,simulate,panel,show,get state(){return {pick,clip,savedShows,tab}}}
+  return {$,savedArt,tiles,candidates,modeButtons,sent,simulate,panel,show,GifReader,get state(){return {pick,clip,savedShows,tab}}}
  `)(...Object.values(globals))
 }
 function text({$},word){
@@ -761,7 +761,106 @@ async function quickStart40(){
  assert.equal(offline.sent.length,0)
  console.log('Schnellstart with 9 original cues, rotated lists, singles, guarded 88 s cut, restore, cache and failures OK')
 }
+async function glanzTest40(){
+ const a=tab(new Map(),'receiver','#schnellstart'),{$,panel,GifReader}=a
+ const button=$('glanz40'),originalButton=$('original40')
+ assert.equal($('experiment40').open,false)
+ assert.equal(a.sent.length,0)
+ a.simulate(8)
+ await button.click()
+ assert.equal(a.sent.length,0)
+ assert.match($('result40').textContent,/neun Plätze/)
+ assert.equal(button.disabled,false)
+ a.simulate(9)
+ await originalButton.click()
+ const original=a.sent[0],source=original.map(c=>Buffer.from(c.data.bytes))
+ assert.equal(source[8].length,73521)
+ // A non-film cue must not change the order or the first 64 seconds.
+ $('extras40').children[1].click()
+ assert.equal($('rotate40').hidden,true)
+ let submissions=0,variant
+ panel.sendSequence=async parts=>{
+  submissions++;variant=parts
+  return {items:parts.map((_,i)=>({cached:i<8}))}
+ }
+ const pending=button.click()
+ assert.ok(button.disabled&&originalButton.disabled&&$('solo40').disabled)
+ await button.onclick()
+ await originalButton.onclick()
+ await pending
+ assert.equal(submissions,1)
+ assert.equal(button.disabled,false)
+ assert.match($('result40').textContent,/Premiere mit ruhigem Glanz bestätigt · \d+ ms ab Klick · 8\/9 Treffer · 1 nachgeladen/)
+ assert.equal($('status').textContent,$('result40').textContent)
+ assert.equal(variant.length,9)
+ assert.equal(variant.reduce((n,c)=>n+c.data.duration,0),72000)
+ assert.equal(variant.reduce((n,c)=>n+c.data.bytes.length,0),667659)
+ for(let i=0;i<8;i++){
+  assert.equal(variant[i],original[i])
+  assert.deepEqual(Buffer.from(variant[i].data.bytes),source[i])
+ }
+ const last=variant[8],bytes=Buffer.from(last.data.bytes)
+ assert.equal(bytes.length,72668)
+ assert.equal(bytes.readUInt32BE(32),bytes.length-36)
+ assert.deepEqual(bytes.subarray(36),Buffer.from(last.data.gif))
+ assert.equal(last.d.length,160)
+ assert.ok(last.d.every(d=>d===50))
+ const frames=c=>{
+  const r=new GifReader(c.data.gif),a=new Uint8ClampedArray(4096)
+  assert.equal(r.numFrames(),160)
+  return Array.from({length:160},(_,i)=>{
+   const h=r.frameInfo(i)
+   assert.deepEqual([h.delay,h.x,h.y,h.width,h.height,h.transparent_index],[5,0,0,64,16,null])
+   r.decodeAndBlitFrameRGBA(i,a)
+   return a.slice()
+  })
+ }
+ // Use the physical slant of the softbox to track the white highlight
+ // across the loop, measuring decoded GIFs instead of the RGB preview.
+ const first=frames(original[0])
+ function check(c){
+  const window=frames(c).slice(140).concat(first.slice(0,6))
+  let step=0,jump=0,prev
+  for(const a of window){
+   let intensity=0,weight=0,x=0
+   for(let i=0;i<1024;i++){
+    const r=a[4*i],g=a[4*i+1],b=a[4*i+2]
+    const w=Math.max(0,Math.min(r,g,b)-137)**2
+    intensity+=.2126*r+.7152*g+.0722*b
+    x+=w*((i%64)+.43*((i>>6)-7.5));weight+=w
+   }
+   assert.ok(weight>0)
+   x/=weight
+   if(prev){
+    step=Math.max(step,Math.abs(x-prev.x))
+    jump=Math.max(jump,Math.abs(intensity/prev.intensity-1))
+   }
+   prev={x,intensity}
+  }
+  return {step,jump}
+ }
+ const before=check(original[8]),after=check(last)
+ assert.ok(before.step>14&&before.jump>.05)
+ assert.ok(after.step<2&&after.jump<.02)
+ await originalButton.click()
+ assert.equal(submissions,2)
+ assert.match($('result40').textContent,/^Premiere bestätigt/)
+ variant.forEach((c,i)=>assert.deepEqual(Buffer.from(c.data.bytes),source[i]))
+ Object.defineProperty(panel,'busy',{value:true,configurable:true})
+ await button.onclick()
+ assert.equal(submissions,2)
+ Object.defineProperty(panel,'busy',{value:false,configurable:true})
+ panel.sendSequence=async()=>{submissions++;throw Error('Signal verloren')}
+ await button.click()
+ assert.equal($('result40').textContent,'Signal verloren')
+ assert.ok(!button.disabled&&!originalButton.disabled)
+ $('close').click()
+ await button.onclick()
+ assert.equal(submissions,3)
+ console.log('Optional glanz finale, decoded reflection, busy and error guards, reports and original restore OK')
+}
 async function main(){
+ await glanzTest40()
  await quickStart40()
  await panorama39()
  await directDisplay38()

@@ -4,7 +4,7 @@ Die Auswertung läuft lokal mit Node.js 22. Sie braucht nur `analyse.cjs` und `p
 
 ## Messung
 
-1. Die 72-Sekunden-Premiere mit 120 BPM starten. Das Smartphone ruhig und möglichst frontal ausrichten. Der zugeschnittene Bildausschnitt sollte die gesamte LED-Matrix im Querformat ohne Gehäuse zeigen. Wenn möglich Fokus und Belichtung sperren. 120 Sekunden mit 30 oder 60 Bildern pro Sekunde reichen üblicherweise für einen Vergleich über die Schleifengrenze.
+1. Die 72-Sekunden-Premiere mit 120 BPM starten. Das Smartphone ruhig und möglichst frontal ausrichten. Der zugeschnittene Bildausschnitt sollte die gesamte LED-Matrix im Querformat ohne Gehäuse zeigen. Wenn möglich Fokus und Belichtung sperren. Die Messkamera liefert bis zu 90 Sekunden. Für den Vergleich über die Schleifengrenze möglichst einen ganzen 90-Sekunden-Durchgang bei 30 bis 60 Bildern/s aufnehmen.
 2. Die beiden zusammengehörigen Dateien `capture.rgb` und `timestamps.json` in denselben Ordner legen. Die Rohdatei enthält je Kamerabild 128 × 32 × 3 Byte, zeilenweise von links oben in RGB-Reihenfolge. Die zweite Datei enthält ein JSON-Array streng steigender Zeitstempel in Millisekunden. Den ursprünglichen Zeitabstand der Bilder erhalten. Beim Export künstlich ergänzte Bilder können Aufnahmelücken verdecken.
 3. Im Verzeichnis der Auswertung ausführen.
 
@@ -27,6 +27,14 @@ Die Auswertung schreibt `bericht.md` und `analyse.json` in den Aufnahmeordner. B
 Die Referenz enthält die 1.440 dekodierten GIF-Bilder aus neun Teilen von jeweils acht Sekunden. Die Auswertung vergleicht normalisierte Helligkeitsmuster in zwei Auflösungen und kompensiert einen konstanten Versatz von bis zu zwei Aufnahmepixeln. Die Übereinstimmungsquote bezeichnet lokal plausible Zuordnungen. Sie ist keine statistische Sicherheit. Das Verfahren setzt eine halbwegs gleichbleibende Kameraposition voraus. Reine Farbänderungen, lange ruhige Motive und feine Pixeldefekte sind damit kaum verlässlich messbar. Spiegelung, Verwacklung, automatische Belichtung, Überstrahlung und LED-Flimmern können zu Fehlmeldungen oder übersehenen Ereignissen führen.
 
 Die Messung erfasst den sichtbaren Ablauf. Ein auffälliger Abschnitt allein erklärt weder seine Ursache noch den Bluetooth-Durchsatz. Für eine Trennung der Ursachen eignet sich ein zweiter Durchlauf mit derselben Premiere nach dem Trennen der Bluetooth-Verbindung.
+
+## Automatische Ausrichtung im Studio
+
+Bei `node ../studio/auswerten.cjs "/Pfad/zum/Aufnahmeordner"` prüft das Studio zusätzlich den bewegten Bildbereich und richtet ihn anhand des MALODIC-Schriftzugs aus. Es verwendet die korrigierte Geometrie nur bei höherer Zuordnungsquote. Kurze Lücken von bis zu zwei Kameraspalten oder einer Kamerazeile dürfen ein zusammenhängendes Feld nicht zerteilen. Die Auswertung nutzt dieselbe Geometrie für alle Bilder. Sie schreibt die Parameter in `feld.json` und benötigt keine weitere RGB-Datei.
+
+`schimmer.md` prüft die Lichtschritte des goldenen Schriftzugs. `lichtspur.md` sucht die charakteristische Doppelblende der ursprünglichen Premiere und vergleicht wiederkehrende Reflexe. Ein fehlender Treffer kann auch an einer anderen Animation oder ungenügendem Farbkontrast liegen.
+
+Wer eine separate, ausgerichtete Rohkopie braucht, kann mit `node ausrichten.cjs "/Pfad/zum/Aufnahmeordner"` den Unterordner `feld` erzeugen. Das überschreibt frühere Exporte in diesem Unterordner und benötigt ungefähr so viel Platz wie die Rohaufnahme. Mit `node lichtspur.cjs "/Pfad/zum/Aufnahmeordner/feld"` lässt sich diese Kopie einzeln prüfen.
 
 ## Test ohne Schild
 
