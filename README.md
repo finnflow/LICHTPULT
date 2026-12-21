@@ -40,6 +40,7 @@ Mit Node.js 22 im Projektordner, ohne zusätzliche Pakete und ohne BLE-Zugriff.
 node tests/test-pixel.cjs
 node tests/test-myshow.cjs
 node tests/test-library.cjs
+node tests/test-upload.cjs
 node --test tests/test-mail.mjs
 ```
 

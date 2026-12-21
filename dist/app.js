@@ -344,13 +344,16 @@ for(const seconds of showLengths)$('interval').add(new Option(seconds<60?seconds
 for(const minutes of clockIntervals)$('clockEvery').add(new Option(minutes?'Alle '+minutes+' Min.':'Aus',minutes))
 $('interval').onchange=e=>{plan.seconds=Number(e.target.value);storePlan()}
 $('clockEvery').onchange=e=>{plan.clock=Number(e.target.value);storePlan()}
+let lastConnection=''
 function connection(s){
  $('link').setAttribute('aria-pressed',String(s.connected))
  say('linkLabel',s.connected?'Verbunden':s.selected?'Schild':'Verbinden')
  $('progressWrap').hidden=!s.busy||s.progress==null
  if(s.busy&&s.progress!=null)$('progress').value=s.progress
  if(!activeShow||s.busy)status(s.message)
- controls()
+ // The byte counter changes during a transfer, the rest of the UI does not.
+ const state=[s.connected,s.selected,s.busy].join('/')
+ if(state!==lastConnection){lastConnection=state;controls()}
 }
 function openSheet(id,title){
  for(const key of ['instructions','adjust','bluetooth','picker','removeItem'])$(key).hidden=key!==id
@@ -371,6 +374,10 @@ $('link').onclick=async()=>{
  if(panel.busy||activeShow)return
  if(panel.selected){
   say('device',panel.connected?'Dein CoolLEDUX ist verbunden.':'Dein Schild ist außer Reichweite. Beim Senden wird die Verbindung erneuert.')
+  $('stats').hidden=!panel.report
+  $('stats').open=false
+  say('transferText',panel.report)
+  say('copyTransfer','Bericht kopieren')
   openSheet('bluetooth','Dein Schild');return
  }
  if(needsGuide())return help()
@@ -378,6 +385,14 @@ $('link').onclick=async()=>{
  try{await panel.connect();status('Verbunden. Wähle dein Motiv und tippe auf „Aufs Schild“.')}
  catch(e){status(e.message,true)}
  finally{connecting=false;controls()}
+}
+$('copyTransfer').onclick=async()=>{
+ try{await navigator.clipboard.writeText(panel.report);say('copyTransfer','Kopiert ✓')}
+ catch{
+  const selection=window.getSelection(),range=document.createRange()
+  range.selectNodeContents($('transferText'));selection.removeAllRanges();selection.addRange(range)
+  say('copyTransfer','Markierten Text kopieren')
+ }
 }
 $('disconnect').onclick=()=>{panel.disconnect();$('sheet').close()}
 function runShow(demo){
@@ -416,7 +431,7 @@ $('send').onclick=async()=>{
  transfer=true;controls()
  try{
   const result=await panel.send(clip)
-  status(result.cached?'Schon gespeichert. Bitte schau kurz aufs Schild.':'Übertragung bestätigt. Bitte schau kurz aufs Schild.')
+  status(result.cached?'Schon gespeichert. Bitte schau kurz aufs Schild.':'Bestätigt in '+(result.totalMs/1000).toFixed(1).replace('.',',')+' s · '+result.blocks+' Blöcke'+(result.attempts>1?' · 2 Versuche':''))
  }catch(err){status(err.message,true)}
  finally{transfer=false;controls()}
 }
