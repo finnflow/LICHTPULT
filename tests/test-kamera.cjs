@@ -146,11 +146,37 @@ test('Kamera meldet dem lokalen Mac die tatsächliche Auflösung erst nach Freig
   const [,,cw,ch]=c.ui.area
   await c.controls.arm.onclick();await settle();await nextStudio(c);await nextStudio(c)
   assert.deepEqual((await c.mac.status()).format,{width:w,height:h,cropWidth:Math.round(cw),cropHeight:Math.round(ch),hd})
+  assert.equal(c.controls.sample.hidden,false)
+  assert.ok(c.controls.sample.textContent.includes(w+' × '+h))
+  assert.equal(c.controls.sample.textContent.includes('Full HD nicht erreicht'),hd&&w===1280)
   assert.equal(c.calls.filter(x=>x.action==='poll41'&&x.length>0).length,1)
   assert.equal((await c.mac.status()).frames,0)
   await c.controls.revoke.onclick();await settle()
   assert.equal((await c.mac.status()).format,null)
+  assert.equal(c.controls.sample.hidden,true)
  }
+})
+
+test('Bereitschaft zeigt Tempo der letzten Messung und warnt bei langsamer Kamera ohne die Kamera umzuschalten',async()=>{
+ const c=camera({studio:true})
+ c.controls.hd.checked=true
+ c.video.videoWidth=1920;c.video.videoHeight=1080
+ await c.preview();await c.controls.arm.onclick();await settle()
+ for(const [delta,rate] of [[80,'12,5'],[40,'25,0']]){
+  assert.equal(c.mac.control('/control/start/10'),200)
+  await nextStudio(c)
+  for(let n=0;n*delta<=2400;n++)c.tick(n*delta)
+  await settle()
+  assert.equal(c.mac.control('/control/pause'),200)
+  await nextStudio(c)
+  assert.equal(c.ui.mode,'standby')
+  assert.equal(c.controls.sample.hidden,false)
+  assert.ok(c.controls.sample.textContent.includes('Full HD · 1920 × 1080'))
+  assert.ok(c.controls.sample.textContent.includes('Zuletzt '+rate+' Bilder/s'))
+  assert.equal(c.controls.sample.textContent.includes('Bewegungsschritte'),delta===80)
+  assert.equal(c.track.stopped,false)
+ }
+ await c.controls.revoke.onclick();await settle()
 })
 
 test('Formatwechsel in der Vorschau aktualisiert die Auflösung und den Ausschnitt vor der Freigabe',async()=>{

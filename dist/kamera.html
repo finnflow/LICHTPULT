@@ -223,6 +223,15 @@ function seriesStatus(s){
  el('series').textContent='Messreihe · '+(left?'Noch '+left+' von 3 Starts. Nächster in '+next+'.':'Letzte Messung von 3.')
  if(mode==='record')el('stop').textContent='Messung und Reihe stoppen'
 }
+function qualityInfo(s){
+ const {width:w,height:h,hd,cropWidth,cropHeight}=s.format
+ const full=Math.max(w,h)>=1920&&Math.min(w,h)>=1080
+ const state=full?'Full HD'+(Math.max(w,h)>1920?' oder höher':''):hd?'Full HD nicht erreicht':'Kamera'
+ el('sample').textContent=state+' · '+w+' × '+h+' · Rahmen '+cropWidth+' × '+cropHeight+
+  (s.rate==null?'':' · Zuletzt '+s.rate.toFixed(1).replace('.',',')+' Bilder/s'+
+   (s.rate<20?' · Unter 20 Bildern/s können Bewegungsschritte fehlen.'+(hd?' Für Bewegung ohne Full HD testen.':''):''))
+ show('sample')
+}
 function standby(s,message){
  if(s!==studio)return
  mode='standby'
@@ -230,6 +239,7 @@ function standby(s,message){
  el('title').textContent='Mac darf messen'
  el('help').textContent='Pause. Kein Bild wird gesendet. Die Kamera bleibt für den nächsten Durchgang bereit. Lass diesen Tab geöffnet.'
  el('stat').textContent='Bereit · '+Math.ceil(s.left/60)+' min'
+ qualityInfo(s)
  seriesStatus(s)
  say(message||'Der Mac kann die nächste Messung starten.')
  let lastDraw=-Infinity
@@ -404,7 +414,10 @@ async function finish(reason='',control=studio){
  const msg=(reason?reason+' ':'')+(failure?'Unvollständig. ':'')+sent+' von '+frames+' Bildern am Mac · '+((first==null?0:last-first)/1000).toFixed(1)+' s'
  if(control&&control===studio){
   if(failure||document.hidden||reason==='WLAN zu langsam.'||reason==='Zeitlimit.')releaseStudio()
-  else return standby(control,msg)
+  else{
+   control.rate=frames>1&&last-first>=2000?(frames-1)*1000/(last-first):null
+   return standby(control,msg)
+  }
  }
  idle();el('stat').textContent='Kamera aus';say(msg)
 }
