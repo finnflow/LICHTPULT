@@ -45,6 +45,11 @@ function edit30(chapters){
  }
  return {beats,draw}
 }
+function pixelMaster31(spec,power,bpm,all=false){
+ const slots=all?9:Math.min(9,Math.max(1,Math.ceil(spec.beats/10)))
+ const fps=spec.beats>112?20:25
+ return {...spec,power,bpm,fps,slots}
+}
 function master30(id,power,bpm,solo=false,long=false){
  const m=motif26(id)
  if(!m||m.build)return null
@@ -53,9 +58,7 @@ function master30(id,power,bpm,solo=false,long=false){
  const movie=film26(id)
  if(movie)bpm=120
  const spec=feature?edit30(feature):{draw:m.draw,beats:movie?(long?120:30):m.beats||beatsOf26(original)}
- const slots=feature||m.continuous?9:Math.min(9,Math.max(1,Math.ceil(spec.beats/10)))
- const fps=spec.beats>112?20:25
- return {...spec,power,bpm,fps,slots,name:m.name,pick:id,feature:!!feature}
+ return {...pixelMaster31(spec,power,bpm,feature||m.continuous),name:m.name,pick:id,feature:!!feature}
 }
 function fixedMaster30(mode,power,bpm){
  if(mode.id==='malodic')return master30(32,power,bpm)

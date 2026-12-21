@@ -90,25 +90,31 @@
   <div id="custom" hidden>
    <div class="line"><h2 id="artTitle">Motiv hinzufügen</h2><button class="subtle" id="cancelArt">Abbrechen</button></div>
    <details id="ideas"><summary>Mit KI gestalten</summary>
+    <label for="wish">1. Deine Idee</label>
     <p id="wishHint">Wähle ein Beispiel oder beschreibe deine Idee.</p>
     <div class="examples"><button class="quiet" id="idea-wedding">Hochzeit</button><button class="quiet" id="idea-club">Club</button><button class="quiet" id="idea-space">Weltraum</button></div>
+    <button class="subtle" id="demoArt">Ohne KI ausprobieren · Nordlicht</button>
     <textarea id="wish" rows="3" maxlength="400" aria-label="Deine Idee" placeholder="Z. B. Nordlichter über einem dunklen Meer, ohne Text"></textarea>
-    <div class="examples"><button id="prompt" class="quiet">Prompt kopieren</button><button class="quiet" id="copyLink">KI-Link kopieren</button></div>
+    <button class="subtle" id="useCurrent"></button>
+    <label for="prompt">2. Im Chat gestalten</label>
+    <p>Der Prompt enthält deine Idee und die Regeln für das Schild. Kopiere ihn in <a href="https://gemini.google.com/app" target="_blank" rel="noopener noreferrer">Gemini</a>, <a href="https://chatgpt.com/" target="_blank" rel="noopener noreferrer">ChatGPT</a> oder einen anderen Chat und sende ihn ab.</p>
+    <div class="examples"><button id="prompt" class="quiet">Prompt kopieren</button><a class="quiet btn" href="https://gemini.google.com/app" target="_blank" rel="noopener noreferrer">Gemini öffnen ↗</a></div>
     <small id="promptResult" role="status"></small>
-    <p>Füge den Prompt in <a href="https://gemini.google.com/app" target="_blank" rel="noopener noreferrer">Gemini</a>, <a href="https://chatgpt.com/" target="_blank" rel="noopener noreferrer">ChatGPT</a> oder einem anderen Chat ein. Kopiere die Antwort hierher.</p>
+    <textarea id="manualCopy" readonly hidden aria-label="Text zum manuellen Kopieren"></textarea>
+    <label for="recipe">3. Antwort einfügen</label>
+    <p>Kopiere den gesamten Codeblock aus dem Chat. Prüfe die Vorschau und speichere dein Motiv.</p>
     <textarea id="recipe" aria-label="Antwort der KI" placeholder="Antwort hier einfügen" autocorrect="off" spellcheck="false" autocapitalize="off" maxlength="5000"></textarea>
     <small id="recipeResult" role="alert"></small>
+    <button class="subtle wide" hidden id="fixCopy">Korrekturanfrage kopieren</button>
+    <textarea hidden id="fixManual" readonly aria-label="Korrekturanfrage zum Kopieren"></textarea>
     <button class="quiet wide" id="apply">Vorschau erstellen</button>
-    <details class="learn"><summary>Was kann der KI-Link?</summary>
-     <p>Schicke den Link zusammen mit deiner Idee an deine KI. Dort stehen das Motivformat, Beispiele und der Quellcode. Kann die KI keine Links lesen, nutze „Prompt kopieren“.</p>
-     <p><a href="https://malodic.finnjona.chatgpt.site/ki.html" rel="noopener noreferrer" target="_blank">Anleitung öffnen</a></p>
-    </details>
-    <details class="learn"><summary>Einmalig in Gemini einrichten</summary>
-     <p>Kopiere die Einrichtung einmal in einen Gemini-Chat und sende sie ab. Wenn Gemini den Skill gespeichert hat, genügt künftig „Lichtpult“ mit deinem Wunsch. Falls Skills fehlen, nutze oben „Prompt kopieren“.</p>
-     <button class="quiet" id="copyGuide">Einrichtung kopieren</button>
+    <details class="learn"><summary>Weitere Möglichkeiten</summary>
+     <p>Für KI-Tools mit Webzugriff kannst du den <a href="https://malodic.finnjona.chatgpt.site/ki.html" rel="noopener noreferrer" target="_blank">Link zur Anleitung</a> zusammen mit deinem Wunsch kopieren. Der vollständige Prompt funktioniert auch ohne Webzugriff.</p>
+     <button class="quiet" id="copyLink">KI-Link kopieren</button>
+     <p>Wenn dein KI-Tool eigene Anweisungen speichern kann, hinterlege die Regeln dort. Kopiere sie nach Änderungen am Motivformat erneut.</p>
+     <button class="quiet" id="copyGuide">Regeln kopieren</button>
      <p><a href="https://github.com/finnflow/LICHTPULT/blob/main/KI.md" target="_blank" rel="noopener noreferrer">Anleitung und Quellcode auf GitHub</a></p>
     </details>
-    <textarea id="manualCopy" readonly hidden aria-label="Text zum manuellen Kopieren"></textarea>
    </details>
    <div id="textControls">
     <div class="line"><h3>Schriftzug</h3><button class="subtle" id="insert" aria-label="Herz einfügen">♥ einfügen</button></div>
@@ -183,24 +189,58 @@
   </details>
   <button id="disconnect" class="quiet">Verbindung trennen</button>
  </div>
- <div id="instructions" hidden>
-  <div id="iphone">
-   <h3>Mit dem iPhone</h3>
-   <p>Installiere <a href="https://apps.apple.com/de/app/bluefy-web-ble-browser/id1492822055" target="_blank" rel="noopener noreferrer">Bluefy aus dem App Store</a>. Öffne Lichtpult darin und erlaube Bluetooth.</p>
-   <a class="quiet btn" id="openBluefy" href="bluefy://open?url=malodic.finnjona.chatgpt.site">In Bluefy öffnen</a>
-   <p>Falls der Link nicht öffnet, kopiere die Adresse und füge sie oben in Bluefy ein.</p>
-   <div class="copyLine"><span>malodic.finnjona.chatgpt.site</span><button class="subtle" id="copy">Kopieren</button></div>
+ <div id="tour" hidden>
+  <div class="tourStage">
+   <canvas id="tourScreen" width="640" height="160" aria-hidden="true"></canvas>
+   <div class="line"><span id="tourCaption"></span><button id="tourPause" class="subtle">Pause</button></div>
   </div>
-  <h3>Eigene Ideen</h3>
-  <p>Unter „Motive“ kannst du Schriftzüge, Bilder und KI-Entwürfe speichern. Unter „Abendshow“ stellst du daraus eine Show zusammen.</p>
-  <p><a href="https://github.com/finnflow/LICHTPULT" target="_blank" rel="noopener noreferrer">Quellcode und Bauanleitung auf GitHub</a></p>
-  <h3>Das erste Motiv</h3>
-  <ol><li>Schließe dein Schild per USB an. Schalte Bluetooth ein und öffne Lichtpult am iPhone in Bluefy oder am Computer in Chrome.</li>
-  <li>Wähle ein Motiv und tippe auf „Aufs Schild“. Das neue Motiv ersetzt die bisherige Anzeige.</li>
-  <li>Wähle dein CoolLEDUX. Warte auf die Bestätigung und schau aufs Schild. Für den nächsten Wechsel reicht „Aufs Schild“.</li></ol>
+  <div aria-live="polite">
+   <h3 id="tourHeading"></h3>
+   <p id="tourText"></p>
+   <p id="tourNote"></p>
+  </div>
+  <div class="line"><button class="quiet" id="tourBack">Zurück</button><button class="primary" id="tourNext">Weiter</button></div>
+  <button class="subtle wide" id="tourIdea">Mit KI gestalten</button>
+ </div>
+ <div id="workshop" hidden>
+  <h3>Deine eigene Version</h3>
+  <p>Für neue Motive reicht der Editor. Für eine eigene Funktion oder eine neue 3D-Animation arbeitest du am besten am Computer in einer Kopie der App.</p>
+  <ol>
+   <li><a href="https://github.com/finnflow/LICHTPULT/fork" target="_blank" rel="noopener noreferrer">Kopie auf GitHub anlegen</a> und „Create fork“ wählen. Diese Kopie ist öffentlich. Lass private Inhalte draußen.</li>
+   <li>In <a href="https://aistudio.google.com/apps" target="_blank" rel="noopener noreferrer">Google AI Studio</a> über „+“ und „Import from GitHub“ nur deine Kopie verbinden. Der normale Gemini-Chat liest beim Import eine Kopie und kann keine Änderungen zurückschreiben.</li>
+   <li>Auftrag kopieren, in AI Studio einfügen und die Vorschau testen. Mit „Push“ übernimmst du die Änderungen in deine Kopie. Diese App bleibt unverändert.</li>
+  </ol>
+  <label for="devWish">Dein erster Auftrag</label>
+  <textarea id="devWish" maxlength="700" rows="3" placeholder="Ein Motiv namens Mondsee mit silbernem Licht auf dunkelblauem Wasser"></textarea>
+  <button class="quiet wide" id="devCopy">Auftrag kopieren</button>
+  <small id="devResult" role="status"></small>
+  <textarea hidden id="devManual" readonly aria-label="Auftrag zum Kopieren"></textarea>
+  <p><a href="https://github.com/finnflow/LICHTPULT/blob/main/WEITERENTWICKELN.md" target="_blank" rel="noopener noreferrer">Schritt für Schritt zur eigenen App-Adresse</a></p>
+  <button class="subtle" id="devBack">Zurück zur Hilfe</button>
+ </div>
+ <div id="instructions" hidden>
+  <div class="helpLinks">
+   <button id="restartTour" class="quiet">Kurzer Rundgang</button>
+   <button id="openIdeas" class="quiet">Mit KI gestalten</button>
+   <button id="openWorkshop" class="quiet">App weiterentwickeln</button>
+  </div>
+  <h3>Zum ersten Mal senden</h3>
+  <p>Verbinde das Schild per USB mit Strom und schalte Bluetooth ein. Nutze Chrome am Computer oder Bluefy am iPhone. Wähle dein Motiv und tippe auf „Aufs Schild“ oder „Film aufs Schild“. Wähle dein CoolLEDUX und warte auf die Bestätigung. Dabei wird die bisherige Anzeige ersetzt.</p>
+  <details id="iphone"><summary>Auf dem iPhone einrichten</summary>
+   <p>Installiere <a href="https://apps.apple.com/de/app/bluefy-web-ble-browser/id1492822055" target="_blank" rel="noopener noreferrer">Bluefy aus dem App Store</a>. Öffne Lichtpult darin und erlaube Bluetooth. Erstelle deine Motive gleich in Bluefy, denn jeder Browser hat seine eigene Sammlung.</p>
+   <a class="quiet btn" id="openBluefy" href="bluefy://open?url=malodic.finnjona.chatgpt.site">In Bluefy öffnen</a>
+   <p>Falls das nicht klappt, kopiere die Adresse und füge sie oben in Bluefy ein.</p>
+   <div class="copyLine"><span>malodic.finnjona.chatgpt.site</span><button class="subtle" id="copy">Kopieren</button></div>
+  </details>
+  <h3>Zurück zur Premiere</h3>
+  <p>Der Film läuft 72 Sekunden bei 120 BPM und 85 % Helligkeit. Bereite die Vorschau vor und wähle anschließend „Film aufs Schild“. Warte, bis alle neun Teile bestätigt sind.</p>
+  <button id="restoreFilm" class="quiet wide">Premiere vorbereiten</button>
+  <p id="helpLocked" class="hint" hidden>Beende zuerst die Bearbeitung, Show oder Übertragung, um eine andere Vorschau zu wählen.</p>
+  <details><summary>Eigene Motive und KI</summary><p>Unter „Motive“ → „Motiv hinzufügen“ kannst du Namen eingeben, Bilder laden oder mit KI gestalten. Der Prompt erklärt deiner KI das benötigte Format. Kopiere ihre Antwort zurück in den Editor. Speichern legt das Motiv in diesem Browser ab. Zum Mitnehmen kannst du eigene Text- und Formelmotive über „Kopieren“ sichern.</p></details>
+  <details id="inboxGuide"><summary>Post von Finn</summary><p>Tippe auf den Briefumschlag und gib den Einmalcode von Finn ein. Nimm nur die Motive an, die du behalten möchtest. Mit „Mit KI ändern“ kannst du aus einem Text- oder Formelmotiv eine Variante machen.</p></details>
   <details><summary>Schild fehlt oder reagiert nicht?</summary>
   <p>Schalte nur dein eigenes Schild ein. Schließe CoolLED1248 und andere Lichtpult-Tabs. Trenne andere Geräte vom Schild. Erlaube Bluefy in den iPhone-Einstellungen Bluetooth.</p>
-  <p>Wenn nichts mehr läuft, trenne das Schild kurz vom Strom. Öffne Lichtpult erneut und sende „Aurum“. Prüfe bei langen Filmen zuerst die kurze Fassung.</p>
+  <p>Wenn nichts mehr läuft, trenne das Schild kurz vom Strom. Öffne Lichtpult erneut. Wenn ein langer Film abbricht, teste erst „Aurum“ mit „Nur Motiv“.</p>
   </details>
   <details><summary>Musik und Motivwechsel</summary>
   <p>Tippe auf die BPM-Zahl und gib das Tempo ein oder tippe mehrmals im Takt. Das Tempo gilt beim nächsten Senden. Das Schild folgt der Musik nicht automatisch.</p>
@@ -213,5 +253,5 @@
 <script src="gif.js"></script><script src="ux.js"></script><script src="native.js"></script><script src="codec21.js"></script>
 <script src="art.js"></script><script src="club24.js"></script><script src="kinetic24.js"></script><script src="time25.js"></script>
 <script src="event23.js"></script><script src="cathedral23.js"></script><script src="mercury23.js"></script>
-<script src="gemini.js"></script><script src="gemini-effects.js"></script><script src="toast.js"></script><script src="wedding.js"></script><script src="beats.js"></script><script src="voyage27.js"></script><script src="party27.js"></script><script src="winter27.js"></script><script src="hearth27.js"></script><script src="dinner29.js"></script><script src="wedding29.js"></script><script src="premiere29.js"></script><script src="cinema30.js"></script><script src="finale30.js"></script><script src="opus30.js"></script><script src="foil30.js"></script><script src="silk30.js"></script><script src="set.js"></script><script src="cuts30.js"></script><script src="custom.js"></script><script src="pixel.js"></script><script src="library.js"></script><script src="instance.js"></script><script src="panel.js"></script><script src="show26.js"></script><script src="app.js"></script><script src="post.js"></script>
+<script src="gemini.js"></script><script src="gemini-effects.js"></script><script src="toast.js"></script><script src="wedding.js"></script><script src="beats.js"></script><script src="voyage27.js"></script><script src="party27.js"></script><script src="winter27.js"></script><script src="hearth27.js"></script><script src="dinner29.js"></script><script src="wedding29.js"></script><script src="premiere29.js"></script><script src="cinema30.js"></script><script src="finale30.js"></script><script src="opus30.js"></script><script src="foil30.js"></script><script src="silk30.js"></script><script src="set.js"></script><script src="cuts30.js"></script><script src="custom.js"></script><script src="pixel.js"></script><script src="library.js"></script><script src="instance.js"></script><script src="panel.js"></script><script src="show26.js"></script><script src="guide31.js"></script><script src="app.js"></script><script src="post.js"></script>
 </body></html>

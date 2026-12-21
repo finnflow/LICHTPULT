@@ -1,10 +1,12 @@
 # Lichtpult mit Gemini, ChatGPT oder einer anderen KI
 
-Schicke den [KI-Link](https://malodic.finnjona.chatgpt.site/ki.html) zusammen mit deiner Idee in den Chat. Zum Beispiel „Erstelle mir ein Nordlicht über einem See, das sich über acht Schläge aufbaut.“ Falls der Chat keine Links liest, kopiere [die vollständigen Regeln](REGELN.txt) direkt hinein oder lade die Datei hoch.
+Öffne **Motive → Motiv hinzufügen → Mit KI gestalten** in deinem Lichtpult. [Hier geht es zum Editor](https://malodic.finnjona.chatgpt.site/#ki). Zum Kennenlernen kannst du das Nordlicht direkt ausprobieren. Beschreibe deine Idee, zum Beispiel „Ein Nordlicht über einem See, das sich über 64 Schläge aufbaut.“ Wähle **Prompt kopieren**. Der Prompt enthält deine Idee und das aktuelle Format. Du kannst ihn in jeden Chat einfügen, auch wenn dieser keine Links öffnen kann.
 
-Öffne den [Editor](https://malodic.finnjona.chatgpt.site/#ki) in deinem Lichtpult. Kopiere die Antwort ins Eingabefeld. Kontrolliere die ganze Schleife und speichere sie. Bei einer Fehlermeldung gib der KI die Regeln, die Antwort und den Fehler gemeinsam zurück.
+Kopiere den gesamten Antwortblock ins Lichtpult. Prüfe die Vorschau und wähle **Motiv speichern**. Bei einer Fehlermeldung tippe **Korrekturanfrage kopieren** und sende die Anfrage im selben Chat. Ersetze anschließend die alte Antwort vollständig. Die App sendet selbst keine Anfragen an KI-Anbieter.
 
-Für einen wiederverwendbaren [Gemini-Skill](https://support.google.com/gemini/answer/17094296?co=GENIE.Platform%3DiOS&hl=de) kannst du den Inhalt von [LICHTPULT.txt](LICHTPULT.txt) einmal als Nachricht an Gemini senden. Für andere Assistenten verwende [REGELN.txt](REGELN.txt) als Projektanweisung.
+Um auf einem vorhandenen Motiv aufzubauen, wähle es vor dem Öffnen des Editors aus. Nutze unter „Mit KI gestalten“ den Vorschlag „als Vorlage verwenden“. Eine Text- oder Formelvorlage wird mitkopiert. Bei integrierten Animationen erhält die KI eine Beschreibung und einen Verweis auf den Quellcode für eine eigene Interpretation. Die gespeicherte Variante lässt dein Original bestehen.
+
+Wenn dein KI-Tool eigene Anweisungen unterstützt, kannst du [REGELN.txt](REGELN.txt) hinterlegen. Bei Änderungen des Formats aktualisiere die Regeln oder kopiere einen neuen Prompt. Für Tools mit Webzugriff kannst du den [KI-Link](https://malodic.finnjona.chatgpt.site/ki.html) mit deiner Idee senden. Für Änderungen an der Anwendung gibt es die [Anleitung für eine eigene Projektkopie](WEITERENTWICKELN.md).
 
 ## Längere Filme
 

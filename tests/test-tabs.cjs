@@ -25,7 +25,7 @@ class Element{
  select(){}
 }
 let parcels=[],counter=0
-function tab(memory,post=''){
+function tab(memory,post='',hash=''){
  const elements=new Map()
  function get(id){
   if(!elements.has(id))elements.set(id,new Element(id))
@@ -36,7 +36,7 @@ function tab(memory,post=''){
   window:{isSecureContext:true,addEventListener(){},scrollTo(){}},navigator:{userAgent:'Test'},
   localStorage:{getItem:k=>memory.get(k)??null,setItem:(k,v)=>memory.set(k,v)},
   instance26:{art:[],label:'',post},matchMedia:()=>({matches:false}),
-  location:{origin:'https://test.invalid',pathname:'/',protocol:'https:',hash:''},
+  location:{origin:'https://test.invalid',pathname:'/',protocol:'https:',hash},
   Option:class{},requestAnimationFrame:()=>0,cancelAnimationFrame(){},setInterval:()=>0,
   exports:undefined,module:undefined,
   async fetch(url,opt){
@@ -79,7 +79,86 @@ function length(app,seconds){
  assert.equal(app.state.clip.f.length,seconds===60?320:80)
 }
 function conflict({$}){assert.match($('status').textContent,/neu laden/)}
+async function guideTest(){
+ const gift=new Map([['malodic-start','37'],['malodic-power','0.4'],['malodic-tempo','104']])
+ const app=tab(gift,'receiver'),{$}=app
+ assert.equal($('sheet').open,true)
+ assert.equal($('tour').hidden,false)
+ assert.match($('tourHeading').textContent,/Papa/)
+ assert.match($('tourCaption').textContent,/Goldschnitt/)
+ $('tourNext').click();assert.match($('tourCaption').textContent,/Seidenlicht/)
+ $('tourNext').click();assert.match($('tourCaption').textContent,/Nordlicht/)
+ $('tourBack').click();$('tourNext').click();$('tourNext').click()
+ assert.equal($('sheet').open,false)
+ assert.equal(app.state.pick,37)
+ assert.ok(!tab(gift,'receiver').$('sheet').open)
+ assert.ok(!tab(new Map(),'sender').$('sheet').open)
+ assert.ok(!tab(new Map()).$('sheet').open)
+ assert.ok(tab(gift,'receiver','#start').$('sheet').open)
+ $('help').click();$('restartTour').click();$('close').click()
+ $('help').click();$('restoreFilm').click()
+ assert.equal(app.state.pick,32)
+ assert.equal(app.state.clip.master.slots,9)
+ assert.equal(app.state.clip.master.power,.85)
+ assert.equal(app.state.clip.data.duration,72000)
+ assert.equal($('sendLabel').textContent,'Film aufs Schild')
+ assert.equal(gift.get('malodic-tempo'),'104')
+ assert.equal(gift.get('malodic-start'),'37')
+ assert.equal(gift.get('malodic-power'),'0.4')
+ assert.equal(tab(gift,'receiver','#premiere').state.pick,32)
+ const lab=tab(new Map(),'receiver','#werkstatt')
+ assert.equal(lab.$('workshop').hidden,false)
+ await lab.$('devCopy').click()
+ assert.match(lab.$('devManual').value,/Mondsee/)
+ const editor=tab(new Map(),'receiver','#ki'),input=editor.$
+ assert.equal(editor.state.tab,'Custom')
+ assert.ok(!input('sheet').open)
+ assert.ok(input('ideas').open)
+ assert.ok(input('saveItem').disabled)
+ input('idea-space').click()
+ await input('prompt').click()
+ assert.match(input('manualCopy').value,/Lichtring/)
+ assert.match(input('manualCopy').value,/lichtpult-1/)
+ input('demoArt').click()
+ assert.equal(editor.state.clip.f.length,800)
+ assert.equal(editor.state.clip.data.duration,32000)
+ assert.equal(editor.savedArt.length,0)
+ input('help').click()
+ assert.ok(input('restoreFilm').disabled)
+ input('close').click()
+ input('saveItem').click()
+ assert.equal(editor.savedArt.length,1)
+ assert.equal(editor.state.clip.f.length,800)
+ assert.equal(editor.savedArt[0].data.name,'Nordlicht')
+ const copy=editor.savedArt[0]
+ input('newArt').click();input('useCurrent').click()
+ assert.ok(input('ideas').open)
+ await input('prompt').click()
+ assert.match(input('manualCopy').value,/Nordlicht/)
+ const recipe=input('recipe')
+ assert.equal(recipe.value,'')
+ recipe.value='{"format":"lichtpult-1","bad":"unexpected"}'
+ recipe.oninput({target:recipe,inputType:'insertFromPaste'})
+ assert.ok(input('saveItem').disabled)
+ assert.equal(input('fixCopy').hidden,false)
+ await input('fixCopy').click()
+ assert.match(input('fixManual').value,/Korrigiere bitte/)
+ assert.ok(input('fixManual').value.includes(input('recipeResult').textContent))
+ recipe.value='~~~json\n'+JSON.stringify({...copy.data,beats:96,name:'Polarlicht'})+'\n~~~'
+ recipe.oninput({target:recipe,inputType:'insertFromPaste'})
+ assert.equal(editor.state.clip.f.length,1200)
+ assert.equal(input('fixCopy').hidden,true)
+ input('saveItem').click()
+ assert.deepEqual(editor.savedArt.map(r=>r.data.name),['Polarlicht','Nordlicht'])
+ editor.tiles.get(37).click();input('newArt').click();input('useCurrent').click()
+ await input('prompt').click()
+ assert.ok(input('saveItem').disabled)
+ assert.match(input('manualCopy').value,/silk30\.js/)
+ assert.equal(editor.state.clip.f.length,800)
+ console.log('Onboarding, local templates, first run, full-rate KI preview, restore without transfer and workshops OK')
+}
 async function main(){
+ await guideTest()
  const filmTab=tab(new Map(),'receiver')
  assert.equal(filmTab.state.pick,0)
  assert.equal(filmTab.state.clip.master.slots,9)

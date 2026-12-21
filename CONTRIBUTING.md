@@ -1,5 +1,7 @@
 # Lichtpult weiterentwickeln
 
+Der [Einstieg mit GitHub und KI](WEITERENTWICKELN.md) führt vom eigenen Fork über den ersten Test bis zur eigenen App-Adresse.
+
 ## Ein neues Motiv
 
 Für eine persönliche Animation genügt der [Editor](https://malodic.finnjona.chatgpt.site/#ki). Gib der KI die [Regeln](KI.md) und dein bisheriges Motiv als JSON. Du erhältst eine neue Variante, die du erst in der Vorschau prüfen kannst. Speichern verändert nur diese lokale Sammlung.

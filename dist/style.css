@@ -243,3 +243,27 @@ nav button[aria-pressed=true] svg{color:var(--gold)}
 #cutRow{display:flex;align-items:center;justify-content:space-between;gap:6px;border-top:1px solid var(--line);font-size:.87rem;color:var(--muted);font-variant-numeric:tabular-nums}
 #cutRow button{padding-inline:6px;color:var(--gold);flex:none;font-size:inherit}
 #cutRow:not([hidden])+#actions{margin-top:5px}
+
+/* The introduction shares the help dialog and uses the panel renderer. */
+#sheet:has(#tour:not([hidden])) h2{color:var(--gold);font-size:.94rem;letter-spacing:.02em}
+#tourScreen{display:block;width:100%;height:auto;border-radius:10px;background:#07080b}
+.tourStage{margin:9px 0 0}
+.tourStage .line{color:var(--muted);font-size:.88rem}
+#tourPause{font-size:.88rem;padding-right:2px}
+#tour h3{margin:11px 0 0;font-size:1.75rem;line-height:1.13;letter-spacing:-.04em}
+#tourNote{color:var(--muted);font-size:.95rem;margin-bottom:22px}
+#tourNext{flex:1}
+#tourBack{min-height:54px}
+#tourIdea{margin-top:5px}
+.helpLinks{margin:10px 0 16px}
+.helpLinks button{display:flex;width:100%;justify-content:space-between;margin-block:6px;color:var(--gold)}
+.helpLinks button::after{content:'›';font-size:1.28rem}
+#restoreFilm{color:var(--gold);margin-bottom:20px}
+#workshop small{display:block;margin-top:8px;color:var(--gold)}
+#ideas label,#workshop label{display:block;margin-top:16px;font-weight:620;color:var(--gold)}
+#ideas .quiet,#workshop .quiet{color:var(--ink)}
+#ideas #prompt{background:var(--gold);color:var(--bg);border-color:transparent}
+#ideas #promptResult:empty{display:none}
+#ideas .learn .subtle{padding-left:0}
+#demoArt,#useCurrent{color:var(--gold);font-size:.94rem;text-align:left;justify-content:start;padding-left:0;overflow-wrap:anywhere}
+@media(max-height:590px){#tourScreen{max-width:230px;margin:auto}#tour h3{margin:0}}

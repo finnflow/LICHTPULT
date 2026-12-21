@@ -85,11 +85,11 @@ function status(msg,bad=false){
 function defaultHint(){
  if(tab==='Plan')return status(plan.picks.length<2?'Wähle mindestens zwei Motive.':'Start mit „'+motif26(plan.picks[0]).name+'“')
  if(!clip)return
+ if(tab==='Custom')return status('Das Motiv wird nur in diesem Browser gespeichert.')
  if(clip.master&&motif26(pick).continuous)return status(motif26(pick).detail)
  if(clip.master)return status(clip.master.feature?'Der Film läuft nach dem Speichern ohne Handy.':'Das Schild wiederholt die Animation selbstständig.')
  if(tab==='List'&&motif26(pick)?.premiere)status('Aurum, Warp und Lasershow in einer Schleife · '+(clip.data.duration/1000).toLocaleString('de-DE',{maximumFractionDigits:1})+' s')
  else if(tab==='List'&&motif26(pick)?.encore)status('Der rote Beat-Drop der Premiere · vier Takte in Dauerschleife')
- else if(tab==='Custom')status('Das Motiv wird nur in diesem Browser gespeichert.')
  else if(tab==='Shows')status('Lichtpult während der Show geöffnet lassen.')
  else if(iOS&&needsGuide())status('Zum Senden brauchst du Bluefy auf deinem iPhone.')
  else if(film26(pick)&&long)status('Langfassung · Bei Problemen die Kurzfassung wählen.')
@@ -105,7 +105,8 @@ function paint(now){
  if(last!==i){draw($('screen'),visualFrame(i));last=i}
 }
 function playback(now){
- if(adjusting)drawSample(now)
+ if($('sheet').open&&!$('tour').hidden)paintTour31(now)
+ else if(adjusting)drawSample(now)
  else if(!paused)paint(now)
  requestAnimationFrame(playback)
 }
@@ -156,7 +157,8 @@ function controls(){
  }
  const needsPicks=tab==='Plan'&&plan.picks.length<2
  $('send').disabled=$('preview').disabled=locked||!clip||needsPicks
- $('saveItem').disabled=locked||!clip||needsPicks||(tab==='Custom'&&invalidRecipe)
+ const needsAnswer=tab==='Custom'&&($('ideas').open&&!attachment&&!editingArt||attachment?.builtin!=null&&editingArt?.received)
+ $('saveItem').disabled=locked||!clip||needsPicks||needsAnswer||(tab==='Custom'&&invalidRecipe)
  $('saveItem').hidden=!editing();$('send').hidden=editing()
  say('saveItem',tab==='Plan'?'Show speichern':editingArt?.received&&!editingArt.data.gif?'Als Variante speichern':'Motiv speichern')
  $('pin').disabled=$('light').disabled=$('tempo').disabled=locked
@@ -206,10 +208,13 @@ function render(){
   }
   if(tab==='Custom'){
    $('textControls').hidden=!!attachment;$('attached').hidden=!attachment
-   if(attachment?.builtin!=null)display(manual26(attachment.builtin,power,bpm,attachment.long===true))
+   updateIdeas31()
+   if(attachment?.builtin!=null){
+    const id=attachment.builtin
+    display(film26(id)?manual26(id,power,bpm,attachment.long===true):preview30(master30(id,power,bpm)))
+   }
    else if(attachment?.format==='lichtpult-1'){
-    const model=compilePixel26(attachment),cycle=Math.round(model.beats*6000/bpm)*10
-    display(sample26({name:model.name,cycle},80,t=>model.draw(t).map(c=>Math.round(c*power))))
+    display(preview30(pixelMaster31(compilePixel26(attachment),power,bpm)))
    }else if(attachment?.gif)display(picture26(readImage26(attachment),power))
    else display(text26($('word').value,colors,power,speed,effect))
    if(attachment)say('sourceLabel',attachment.name)
@@ -430,11 +435,15 @@ function connection(s){
  if(state!==lastConnection){lastConnection=state;controls()}
 }
 function openSheet(id,title){
- for(const key of ['instructions','adjust','bluetooth','picker','removeItem'])$(key).hidden=key!==id
+ for(const key of ['instructions','tour','workshop','adjust','bluetooth','picker','removeItem'])$(key).hidden=key!==id
  say('sheetTitle',title)
  if(!$('sheet').open)$('sheet').showModal()
 }
 function help(){
+ $('iphone').open=!!iOS&&needsGuide()
+ $('inboxGuide').hidden=instance26.post!=='receiver'||location.protocol==='file:'
+ $('openIdeas').disabled=$('restoreFilm').disabled=blocked31()
+ $('helpLocked').hidden=!blocked31()
  openSheet('instructions',needsGuide()&&iOS?'Lichtpult öffnen':'So geht’s')
  $('sheet').scrollTop=0
 }
@@ -696,17 +705,17 @@ $('sheet').onclose=()=>{adjusting='';dragId=null}
 $('light').onclick=()=>adjust('light')
 $('tempo').onclick=()=>adjust(tab==='List'&&film26(pick)?'film':'tempo')
 function useText(){
- attachment=null;invalidRecipe=false;render()
+ attachment=null;invalidRecipe=false;$('ideas').open=false;render()
 }
 function startArt(record){
  editingArt=record
  const data=record?.data||{text:'MALODIC',colors:tones[0].slice(1),speed:100,effect:'shine'}
  $('recipe').value='';$('wish').value=''
- $('ideas').open=false;promptReset()
- say('recipeResult','');say('artTitle',record?'Motiv bearbeiten':'Motiv hinzufügen')
- setDesign(data)
+ $('ideas').open=false
+ clearRecipeNotice31();say('artTitle',record?'Motiv bearbeiten':'Motiv hinzufügen')
+ setDesign(data);promptReset()
  say('wishHint',record&&!data.gif?'Beschreibe deine Änderung. Der Prompt enthält dein bisheriges Motiv.':'Wähle ein Beispiel oder beschreibe deine Idee.')
- if(record&&!data.gif&&data.builtin==null)$('recipe').value=JSON.stringify(data)
+ if(record&&!record.received&&!data.gif&&data.builtin==null)$('recipe').value=JSON.stringify(data)
  if(record?.received&&!data.gif){
   $('ideas').open=true
   $('wish').placeholder='Was möchtest du verändern?'
@@ -785,9 +794,9 @@ $('upload').onchange=async e=>{
 }
 const demoIdeas={wedding:"Lina und Tom heiraten. Warmes Gold und Rosé, ein Herz, dezente Sterne, langsam und edel.",club:"Für einen Melodic-Techno-Drop: MALODIC mit eisblauen Laserfächern und violettem Akzent. Sehr schnell.",space:"Ohne Text. Ein schimmernder eisblauer Lichtring schwebt vor violetten Wellen durch den Weltraum. 8 Beats, viel Tiefe."}
 function promptReset(){
- say('prompt','Prompt kopieren');say('copyLink','KI-Link kopieren');say('copyGuide','Einrichtung kopieren')
+ say('prompt','Prompt kopieren');say('copyLink','KI-Link kopieren');say('copyGuide','Regeln kopieren')
  $('manualCopy').hidden=true
- $('copyLink').hidden=!!editingArt&&!editingArt.data.gif
+ $('copyLink').hidden=!!editingArt&&!editingArt.data.gif||attachment?.format==='lichtpult-1'
  say('promptResult','')
 }
 $('wish').oninput=promptReset
@@ -795,11 +804,13 @@ for(const key of Object.keys(demoIdeas))$('idea-'+key).onclick=()=>{
  $('wish').value=demoIdeas[key];promptReset()
 }
 async function copyPrompt(guide,link=false){
- const p=link?'https://malodic.finnjona.chatgpt.site/ki.html':guide?geminiSetup26():geminiPrompt($('wish').value,editingArt?.data.gif?null:editingArt?.data)
+ const wish=$('wish').value.trim()
+ const base=attachment?.gif?null:attachment||editingArt?.data
+ const p=link?'Gestalte ein LED-Motiv nach https://malodic.finnjona.chatgpt.site/ki.html · '+(wish||'Überrasche mich mit einem eleganten Motiv.'):guide?geminiRules26():geminiPrompt(wish,base?.gif?null:base)
  try{
   await navigator.clipboard.writeText(p)
   say(guide?'copyGuide':link?'copyLink':'prompt','Kopiert ✓')
-  say('promptResult',link?'Link mit deinem Wunsch in den Chat einfügen.':guide?'Jetzt in Gemini einfügen und senden.':'Jetzt in den Chat einfügen und senden.')
+  say('promptResult',link?'Link mit deinem Wunsch in den Chat einfügen.':guide?'Als Anweisung in deinem KI-Tool speichern.':'Jetzt in den Chat einfügen und senden.')
   $('manualCopy').hidden=true
  }catch{
   $('manualCopy').hidden=false
@@ -815,21 +826,24 @@ function importAnswer(){
   const result=readRecipe26($('recipe').value)
   if(result.format==='lichtpult-1')compilePixel26(result)
   setDesign(result)
+  promptReset()
   $('ideas').open=false
-  say('recipeResult','')
+  clearRecipeNotice31()
   render();moveUp()
   if(clip)status('Vorschau bereit. Gefällt sie dir? Dann speichere das Motiv.')
  }catch(err){
   invalidRecipe=true;say('recipeResult',err.message+' Die Vorschau bleibt unverändert.')
+  $('fixCopy').hidden=!$('recipe').value.trim()
   status('Bitte prüfe die eingefügte Antwort.',true);controls()
  }
 }
 $('recipe').oninput=e=>{
- say('recipeResult','')
+ clearRecipeNotice31()
  invalidRecipe=!!e.target.value.trim()
+ updateIdeas31()
  if(invalidRecipe&&(e.inputType==='insertFromPaste'||e.target.value.trim().endsWith('}')))importAnswer()
  else {defaultHint();controls()}
 }
 $('apply').onclick=importAnswer
 catalog();pauseLabel();render();requestAnimationFrame(playback)
-if(['#ki','#gemini'].includes(location.hash)){startArt(null);$('ideas').open=true}
+setup31()
