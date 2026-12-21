@@ -56,11 +56,11 @@ function uxPrepare(program,fast=true,slot=0,count=1){
    data=fast?packUX(program):[]
    if(!fast)for(let i=0;i<program.length;i+=8){const a=program.slice(i,i+8);data.push((1<<a.length)-1,...a)}
   }
-  // With no timing sample, minimise writes at the minimum ACK count.
-  // Allow extra ACKs only for a measured link with a projected gain >= 2%.
-  if(cap||size===1024&&data.length>1024){
-   const blocks=Math.ceil(data.length/1024),low=Math.ceil(data.length/blocks)
-   const measured=Number.isFinite(ratio)&&ratio>=0
+  // Search fixed steps down to the smallest one preserving the ACK count.
+  // Only the 1024 profile can trade extra ACKs for a measured gain >= 2%.
+  if(cap||((size===1024||size===4096)&&data.length>size)){
+   const blocks=Math.ceil(data.length/size),low=Math.ceil(data.length/blocks)
+   const measured=size===1024&&Number.isFinite(ratio)&&ratio>=0
    // Single-packet firmware needs a fixed step fitting even the most
    // escaped block. Check lengths, not whole candidate packet arrays.
    const floor=cap?32:measured?Math.ceil(data.length/Math.floor(blocks*1.14)):low
@@ -70,7 +70,7 @@ function uxPrepare(program,fast=true,slot=0,count=1){
    const lengths=u32(data.length),fixed=16+lengths.reduce((s,n)=>s+esc(n),0)
    const lx=lengths.reduce((s,n)=>s^n,0)
    let min=Infinity,best=Infinity
-   candidates:for(let step=cap?Math.min(size,cap-16):1024;step>=floor;step--){
+   candidates:for(let step=cap?Math.min(size,cap-16):size;step>=floor;step--){
     let writes=0
     for(let j=0,off=0;off<data.length;j++,off+=step){
      const len=Math.min(data.length-off,step),n=len+11

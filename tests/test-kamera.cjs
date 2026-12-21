@@ -1,0 +1,354 @@
+'use strict'
+// node --test tests/test-kamera.cjs
+// Nur die beiden Quelldateien werden gelesen. Kein Port, Browser, Sensor oder Aufnahmeordner.
+const {test}=require('node:test')
+const assert=require('node:assert/strict')
+const vm=require('node:vm')
+const fs=require('node:fs')
+const path=require('node:path')
+const {createHash}=require('node:crypto')
+const html=fs.readFileSync(path.join(__dirname,'../dist/kamera.html'),'utf8')
+const script=html.match(/<script>([\s\S]+?)<\/script>/)[1]
+const code=fs.readFileSync(path.join(__dirname,'../server/kamera/empfang.cjs'),'utf8')
+const RGB=128*32*3
+const settle=()=>new Promise(resolve=>setImmediate(resolve))
+
+function receiver(){
+ const files=new Map(),reports=[]
+ const mem={
+  existsSync:p=>p.endsWith('/kamera.html')||files.has(p),
+  readFileSync:p=>p.endsWith('/kamera.html')?html:files.get(p),
+  mkdirSync(){},
+  writeFileSync(p,body){files.set(p,p.endsWith('.rgb')?[]:body)},
+  appendFileSync(p,data){files.get(p).push(data)},
+  renameSync(p,d){files.set(d,files.get(p));files.delete(p)},
+  truncateSync(p,n){files.set(p,[Buffer.concat(files.get(p)).subarray(0,n)])},
+  unlinkSync(p){files.delete(p)},
+  rmSync(p){for(const k of files.keys())if(k===p||k.startsWith(p+'/'))files.delete(k)}
+ }
+ let nonce=0
+ const mock={
+  'node:http':Object.freeze({}), 'node:fs':mem, 'node:path':path,
+  'node:os':{networkInterfaces:()=>({en0:[{address:'192.168.10.8',family:'IPv4'}]})},
+  'node:crypto':{createHash,randomBytes:n=>Buffer.alloc(n,++nonce)},
+  'node:child_process':{execFile(exe,args,opt,cb){reports.push(args);cb(null,'# Testbericht')}}
+ }
+ // Vor den listen()-Aufrufen abschneiden. Selbst bei Änderungen gibt es kein echtes HTTP-Modul.
+ const cut=code.indexOf('const servers=')
+ assert.ok(cut>0)
+ const r=vm.runInNewContext(code.slice(0,cut)+'\n;({lan,online,fallback,prefix,sessions,app:handler(false),loop:handler(true)})',{
+  __dirname:'/memory',process:{env:{},execPath:'/memory/bin/node'},Buffer,
+  require(name){
+   if(name.endsWith('/vendor/QRCode'))return class QR{addData(){} make(){} getModuleCount(){return 0}}
+   if(!Object.hasOwn(mock,name))throw Error('Unerwartetes Modul '+name)
+   return mock[name]
+  }
+ },{filename:'empfang.cjs'})
+ async function dispatch({url,origin,method='POST',data=Buffer.alloc(0),loop=false}){
+  const u=new URL(url)
+  const headers={host:u.host,origin,'content-length':String(data.length)}
+  const req={method,headers,url:u.pathname,socket:{remoteAddress:loop?'127.0.0.1':'192.168.10.9'},
+   async *[Symbol.asyncIterator](){
+    // TCP trennt ggf. mitten in einem Float64.
+    if(data.length){yield data.subarray(0,5);yield data.subarray(5)}
+   }}
+  const response={headers:{},setHeader(k,v){this.headers[k]=v},writeHead(s){this.status=s;this.headersSent=true},end(b){this.body=b}}
+  await (loop?r.loop:r.app)(req,response)
+  return response
+ }
+ async function status(){
+  const raw=await dispatch({url:'http://127.0.0.1:8741/status',loop:true,method:'GET'})
+  assert.equal(raw.status,200)
+  return JSON.parse(raw.body)
+ }
+ return {...r,dispatch,status,files,reports}
+}
+
+function camera({file=false,raf=false,changeHash,before,after,playError=false,pingError=false,denied=false}={}){
+ const mac=receiver(),location=new URL(file?mac.fallback:mac.online)
+ if(changeHash)location.hash=changeHash
+ const calls=[],timers=new Map(),callbacks=new Map(),events={},classes=new Set(),revoked=[],sent=[]
+ const controls={};let counter=0,opens=0,released=0,read=0
+ const pixels=new Uint8ClampedArray(128*32*4)
+ for(let i=0;i<pixels.length;i+=4)pixels.set([23,42,99,255],i)
+ const ctx={fillRect(){},drawImage(v,...args){this.rect=args},
+  getImageData(){pixels[0]=++read%256;return {data:pixels}}}
+ for(const [tag,id] of html.matchAll(/<[^>]+?\bid="([^"]+)"[^>]*>/g)){
+  controls[id]={style:{},hidden:tag.includes(' hidden'),value:tag.match(/value="(\d+)"/)?.[1],getContext:()=>ctx,
+   getBoundingClientRect:()=>({width:640,height:360,left:0,top:0}),setPointerCapture(){}}
+ }
+ const listen=(k,f)=>{(events[k]??=[]).push(f)}
+ const document={hidden:false,getElementById:id=>controls[id],querySelector:()=>video,addEventListener:listen,
+  body:{classList:{add:k=>classes.add(k),remove:k=>classes.delete(k)}}}
+ function postFrame(fn){callbacks.set(++counter,fn);return counter}
+ const cancelFrame=handle=>callbacks.delete(handle)
+ const track={stopped:false,stop(){this.stopped=true}}
+ const video={videoWidth:1280,videoHeight:720,readyState:2,currentTime:0,
+  set src(x){queueMicrotask(()=>this.onloadeddata?.())},
+  pause(){},load(){},removeAttribute(){},async play(){if(playError)throw Error('Wiedergabe verweigert')},
+  ...(!raf&&{requestVideoFrameCallback:postFrame,cancelVideoFrameCallback:cancelFrame})}
+ const navigator={
+  mediaDevices:file?undefined:{async getUserMedia(opts){
+   opens++;assert.equal(opts.audio,false)
+   if(denied)throw Error('Keine Freigabe')
+   return {getTracks:()=>[track],getVideoTracks:()=>[track]}
+  }},
+  wakeLock:{async request(){return {async release(){released++}}}}
+ }
+ async function fetch(url,options){
+  const u=new URL(url),action=u.pathname.slice(mac.prefix.length)
+  const data=Buffer.from(options.body??[])
+  const call={action,length:data.length}
+  calls.push(call)
+  assert.equal(u.origin,mac.lan)
+  assert.ok(u.pathname.startsWith(mac.prefix))
+  assert.equal(options.method,'POST')
+  assert.equal(options.credentials,'omit')
+  assert.equal(options.referrerPolicy,location.origin===mac.lan?'same-origin':'no-referrer')
+  if(pingError&&action==='ping')throw Error('Offline')
+  await before?.(call)
+  const res=await mac.dispatch({url,origin:location.origin,data})
+  call.status=res.status
+  if(res.headers['Access-Control-Allow-Origin']!==location.origin)throw Error('CORS')
+  await after?.(call)
+  sent.push(action)
+  return {ok:res.status===200,status:res.status,text:async()=>res.body}
+ }
+ const source=script+'\n;({get mode(){return mode},get area(){return area},openSource})'
+ const ui=vm.runInNewContext(source,{window:{addEventListener:listen},document,location,navigator,fetch,innerHeight:900,
+  URL:{createObjectURL:()=> 'blob:fake',revokeObjectURL:u=>revoked.push(u)},AbortSignal:{timeout:ms=>({ms})},
+  requestAnimationFrame:postFrame,cancelAnimationFrame:cancelFrame,
+  setTimeout(fn,ms){timers.set(++counter,{fn,ms});return counter},clearTimeout:id=>timers.delete(id)
+ },{filename:'kamera.html'})
+ function tick(ms){
+  video.currentTime=ms/1000
+  const batch=[...callbacks.values()];callbacks.clear()
+  for(const fn of batch)fn(123456,{mediaTime:video.currentTime})
+ }
+ function hide(){document.hidden=true;for(const f of events.visibilitychange)f()}
+ const preview=()=>file?ui.openSource({}):controls.cam.onclick()
+ async function start(){await preview();await controls.start.onclick();assert.equal(ui.mode,'record')}
+ return {mac,controls,ui,track,video,classes,calls,timers,callbacks,revoked,ctx,sent,preview,start,tick,hide,
+  get released(){return released},get opens(){return opens}}
+}
+
+test('Ohne gültige private Kopplung keine Freigabe und kein Datenaustausch',()=>{
+ for(const ip of ['203.0.113.1','172.32.0.0','192.168.01.4','192.168.0.256','127.0.0.1']){
+  const c=camera({changeHash:ip+'/'+'0'.repeat(32)})
+  assert.ok(c.controls.source.hidden)
+  assert.equal(c.calls.length+c.opens,0)
+ }
+})
+test('Vorschau öffnet nur nach Ping, Ausschnitt bleibt lokal und wird begrenzt',async()=>{
+ const c=camera()
+ assert.equal(c.calls.length+c.opens,0)
+ await c.preview();assert.equal(c.ui.mode,'preview')
+ c.controls.screen.onpointerdown({currentTarget:c.controls.screen,clientX:-400,clientY:1000})
+ c.tick(0)
+ const [x,y,w,h,dx,dy,dw,dh]=c.ctx.rect
+ assert.ok(x>=0&&y>=0&&x+w<=1280&&y+h<=720)
+ assert.deepEqual([dx,dy,dw,dh],[0,0,128,32])
+ assert.deepEqual(c.sent,['ping'])
+ c.controls.cancel.onclick()
+ assert.ok(c.track.stopped)
+ assert.equal(c.callbacks.size,0)
+ assert.equal((await c.mac.status()).started,false)
+})
+test('WLAN nicht erreichbar oder Kamera verweigert',async()=>{
+ for(const pingError of [false,true]){
+  const c=camera({pingError,denied:true})
+  await c.preview()
+  assert.equal(c.opens,pingError?0:1)
+  assert.equal(c.ui.mode,'idle')
+  assert.equal(c.controls.fallback.hidden,!pingError)
+  assert.deepEqual(c.calls.map(q=>q.action),['ping'])
+ }
+})
+test('90 Sekunden bei 60 Hz mit Medienzeit, RGB, Restblock und genau einer Auswertung',async()=>{
+ const c=camera()
+ await c.start()
+ await c.controls.start.onclick()
+ c.tick(NaN);c.tick(5000);c.tick(5000);c.tick(4999)
+ for(let i=1;i<=5400;i++){
+  c.tick(5000+i*1000/60)
+  if(i%60===0)await settle()
+ }
+ await settle()
+ assert.equal(c.ui.mode,'idle')
+ assert.equal(c.timers.size+c.callbacks.size,0)
+ assert.equal(c.released,1)
+ assert.equal(c.track.stopped,true)
+ const status=await c.mac.status()
+ assert.equal(status.frames,5401);assert.equal(status.duration,90000)
+ assert.equal(status.bytes,5401*(RGB+8));assert.equal(status.saved,1)
+ assert.equal(status.report,'Testbericht\nTestbericht');assert.equal(c.mac.reports.length,2)
+ assert.equal(c.calls.length,184)
+ assert.equal(c.calls.at(-2).length,RGB+8)
+ const [session]=c.mac.sessions.values()
+ const times=JSON.parse(c.mac.files.get(session.path+'/timestamps.json'))
+ const chunks=c.mac.files.get(session.file)
+ assert.equal(chunks.length,181)
+ for(let i=0;i<times.length;i++){
+  assert.ok(Math.abs(times[i]-i*1000/60)<1e-6)
+  const block=chunks[Math.floor(i/30)],pos=(i%30)*RGB
+  assert.deepEqual([...block.subarray(pos,pos+6)],[(i+1)%256,42,99,23,42,99])
+ }
+ assert.match(c.controls.msg.textContent,/5401 von 5401.*90\.0 s/)
+})
+test('Lokale Datei, RAF ohne Video-Callbacks, Ende vor Zeitlimit',async()=>{
+ const c=camera({file:true,raf:true})
+ await c.start()
+ for(const ms of [33,33,66,100,133])c.tick(ms)
+ await c.video.onended();await settle()
+ assert.equal(c.opens,0)
+ assert.equal((await c.mac.status()).frames,4)
+ assert.deepEqual(c.revoked,['blob:fake'])
+ assert.equal(c.callbacks.size,0)
+})
+test('Fehlende Quittung für Datenblock wird wiederholt, ohne doppelte Bilder',async()=>{
+ let lost=false
+ const c=camera({after({action}){if(!lost&&action.endsWith('/0')){lost=true;throw Error('Antwort verloren')}}})
+ await c.start()
+ for(let n=0;n<63;n++)c.tick(n*33)
+ await c.controls.stop.onclick()
+ assert.deepEqual(c.calls.map(q=>q.action.split('/').pop()),['ping','start','0','0','1','2','ende'])
+ assert.equal((await c.mac.status()).frames,63)
+ assert.equal(c.mac.reports.length,2)
+})
+test('Stopp, Tabwechsel, Formatwechsel, Zeitlimit und Kameraende schließen Quelle und Warteschlange',async()=>{
+ for(const stop of [c=>c.controls.stop.onclick(),c=>c.hide(),c=>{c.video.videoHeight=640;c.video.onresize()},c=>[...c.timers.values()][0].fn(),c=>c.track.onended()]){
+  const c=camera()
+  await c.start()
+  assert.equal([...c.timers.values()][0].ms,97000)
+  c.tick(10);c.tick(60)
+  stop(c);c.tick(100);c.controls.stop.onclick();await settle()
+  assert.equal(c.ui.mode,'idle')
+  assert.ok(c.track.stopped)
+  assert.equal(c.callbacks.size+c.timers.size,0)
+  assert.equal(c.released,1)
+  const status=await c.mac.status()
+  assert.equal(status.frames,2);assert.equal(status.saved,1)
+ }
+})
+test('Tabwechsel in der Vorschau gibt Kamera frei',async()=>{
+ const c=camera()
+ await c.preview();c.hide();await settle()
+ assert.equal(c.track.stopped,true)
+ assert.equal(c.callbacks.size,0)
+})
+test('Fehlgeschlagener Dateistart lässt keine wartende Aufnahme am Mac',async()=>{
+ const c=camera({file:true,playError:true})
+ await c.preview();await c.controls.start.onclick();await settle()
+ assert.equal(c.ui.mode,'idle')
+ const status=await c.mac.status()
+ assert.ok(!status.started||status.done,JSON.stringify(status))
+})
+test('Stopp vor erstem Bild meldet keine negative Dauer',async()=>{
+ const c=camera()
+ await c.start();await c.controls.stop.onclick()
+ assert.doesNotMatch(c.controls.msg.textContent,/-0[.,]0 s/)
+})
+test('Bei Formatwechsel während der Startantwort kein alter Ausschnitt im neuen Bild',async()=>{
+ const c=camera({after({action}){
+  if(action==='start'){c.video.videoWidth=720;c.video.videoHeight=1280;c.video.onresize()}
+ }})
+ await c.preview();await c.controls.start.onclick();c.tick(0)
+ if(c.ui.mode==='record'){
+  const [x,y,w,h]=c.ctx.rect
+  await c.controls.stop.onclick()
+  assert.ok(x+w<=720&&y+h<=1280,'Ausschnitt '+[x,y,w,h]+' bei 720 × 1280')
+ }
+})
+test('Verlorene Antwort auf /ende wird ohne doppelte Auswertung wiederholt',async()=>{
+ let lost=false
+ const c=camera({after({action}){if(!lost&&action.endsWith('/ende')){lost=true;throw Error('Keine Quittung')}}})
+ await c.start()
+ for(let i=0;i<12;i++)c.tick(i*33)
+ await c.controls.stop.onclick()
+ assert.equal(c.mac.reports.length,2)
+ assert.doesNotMatch(c.controls.msg.textContent,/Unvollständig/)
+})
+test('Aufnahme bleibt bei Kamerafreigabe im Hintergrund aus',async()=>{
+ const c=camera()
+ const opening=c.preview()
+ c.hide()
+ await opening
+ assert.ok(!c.opens||c.track.stopped)
+ assert.equal(c.ui.mode,'idle')
+ assert.equal(c.callbacks.size,0)
+})
+test('Verbindungsausfall im zweiten Paket stoppt und meldet Teilmenge',async()=>{
+ const c=camera({before({action}){if(action.endsWith('/1'))throw Error('offline')}})
+ await c.start()
+ for(let n=0;n<91;n++)c.tick(n*33)
+ await settle()
+ assert.equal(c.ui.mode,'idle')
+ assert.ok(c.track.stopped)
+ assert.deepEqual(c.calls.map(q=>q.action.split('/').pop()),['ping','start','0','1','1','ende'])
+ assert.equal((await c.mac.status()).frames,30)
+ assert.match(c.controls.msg.textContent,/Unvollständig.*30 von 91/)
+})
+test('Langsames WLAN begrenzt die Warteschlange und reiht das Ende hinter die Bilddaten',async()=>{
+ const barrier=Promise.withResolvers()
+ const c=camera({before({action}){if(action.endsWith('/0'))return barrier.promise}})
+ await c.start()
+ for(let n=0;n<1220;n++)c.tick(n*33)
+ await settle()
+ assert.equal(c.ui.mode,'stopping')
+ assert.ok(c.track.stopped)
+ assert.equal(c.calls.length,3)
+ assert.equal((await c.mac.status()).frames,0)
+ barrier.resolve()
+ await settle()
+ assert.equal(c.ui.mode,'idle')
+ assert.equal((await c.mac.status()).frames,1201)
+ assert.match(c.controls.msg.textContent,/WLAN zu langsam/)
+ assert.ok(c.calls.at(-1).action.endsWith('/ende'))
+})
+test('WLAN-Seite, CORS-Vorprüfung und erneuter Start nach erstem Stopp',async()=>{
+ const c=camera()
+ const page=await c.mac.dispatch({url:c.mac.fallback,method:'GET'})
+ assert.equal(page.body,html)
+ const preflight=await c.mac.dispatch({url:c.mac.lan+c.mac.prefix+'start',method:'OPTIONS',origin:new URL(c.mac.online).origin})
+ assert.equal(preflight.status,200)
+ assert.equal(preflight.headers['Access-Control-Allow-Private-Network'],'true')
+ assert.equal((await c.mac.status()).started,false)
+ for(let run=1;run<=2;run++){
+  await c.start()
+  for(let n=0;n<run*10;n++)c.tick(n*33)
+  await c.controls.stop.onclick()
+  assert.equal((await c.mac.status()).frames,run*10)
+  assert.equal((await c.mac.status()).saved,run)
+ }
+ assert.equal(c.mac.reports.length,4)
+})
+test('Startfehler vor der Sitzung stoppt die Kamera und überträgt keine Bilder',async()=>{
+ const c=camera({before({action}){if(action==='start')throw Error('offline')}})
+ await c.preview();await c.controls.start.onclick()
+ assert.equal(c.ui.mode,'idle')
+ assert.ok(c.track.stopped)
+ assert.equal(c.callbacks.size+c.timers.size,0)
+ assert.equal((await c.mac.status()).started,false)
+})
+test('Tab während der Startquittung verlassen, keine Aufnahme im Hintergrund',async()=>{
+ const c=camera({after({action}){if(action==='start')c.hide()}})
+ await c.preview();await c.controls.start.onclick();await settle()
+ assert.equal(c.ui.mode,'idle')
+ assert.ok(c.track.stopped)
+ assert.equal(c.callbacks.size+c.timers.size,0)
+ assert.equal((await c.mac.status()).frames,0)
+})
+test('Empfänger übernimmt bei doppelten oder ungültigen Zeiten keinen Teil des Blocks',async()=>{
+ const mac=receiver()
+ const post=async(action,data)=>mac.dispatch({url:mac.lan+mac.prefix+action,origin:new URL(mac.online).origin,data})
+ const {body:id}=await post('start')
+ const frame=t=>{const b=Buffer.alloc(RGB+8);b.writeDoubleLE(t);return b}
+ assert.equal((await post(id+'/0',frame(0))).status,200)
+ for(const t of [NaN,Infinity,-1,10,9]){
+  assert.equal((await post(id+'/1',Buffer.concat([frame(10),frame(t)]))).status,422)
+  assert.equal((await mac.status()).frames,1)
+ }
+ assert.equal((await post(id+'/1',Buffer.concat([frame(10),frame(20)]))).status,200)
+ assert.equal((await mac.status()).duration,20)
+ assert.equal(mac.files.get(mac.sessions.get(id).file).reduce((n,b)=>n+b.length,0),3*RGB)
+})

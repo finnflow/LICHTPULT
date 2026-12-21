@@ -130,7 +130,8 @@ function paint(now){
  if(last!==i){draw($('screen'),visualFrame(i));last=i}
 }
 function playback(now){
- if($('sheet').open&&!$('direct38').hidden)paintDirect38(now)
+ if($('sheet').open&&!$('quick40').hidden)paintQuick40(now)
+ else if($('sheet').open&&!$('direct38').hidden)paintDirect38(now)
  else if($('sheet').open&&!$('splice37').hidden)animateInsert37(now)
  else if($('sheet').open&&!$('tour').hidden)paintTour31(now)
  else if(adjusting)drawSample(now)
@@ -171,6 +172,8 @@ function controls(){
  $('insertOpen37').disabled=locked
  dimmerControls37()
  $('cutRow').hidden=!master
+ $('quickOpen40').hidden=!master||master.pick!==32||changed36()
+ $('quickOpen40').disabled=locked
  $('resetPremiere').hidden=!master||!changed36()
  $('resetPremiere').disabled=locked
  if(master){
@@ -489,6 +492,7 @@ function connection(s){
  say('linkLabel',s.connected?'Verbunden':s.selected?'Schild':'Verbinden')
  $('progressWrap').hidden=!s.busy||s.progress==null
  if(s.busy&&s.progress!=null)$('progress').value=s.progress
+ if(quick40&&s.busy&&transfer)progressQuick40(s.message,s.progress)
  if(!activeShow||s.busy)status(s.message)
  // The byte counter changes during a transfer, the rest of the UI does not.
  const state=[s.connected,s.selected,s.busy].join('/')
@@ -498,7 +502,7 @@ function connection(s){
  }
 }
 function openSheet(id,title){
- for(const key of ['instructions','tour','workshop','adjust','bluetooth','picker','removeItem','splice37','direct38'])$(key).hidden=key!==id
+ for(const key of ['instructions','tour','workshop','adjust','bluetooth','picker','removeItem','splice37','direct38','quick40'])$(key).hidden=key!==id
  say('sheetTitle',title)
  if(!$('sheet').open)$('sheet').showModal()
 }
@@ -537,6 +541,8 @@ function deviceInfo36(){
  $('reconnect36').hidden=panel.connected||!panel.selected
  $('reconnect36').disabled=panel.busy||connecting||transfer||loading||!!activeShow
  say('device',panel.connected?'Dein CoolLEDUX ist verbunden.':'Verbindung getrennt. Beim Senden wird die Verbindung erneuert.')
+ $('setup40').hidden=!panel.connected||!Number.isFinite(panel.setupMs)
+ say('setup40',$('setup40').hidden?'':'Verbindungsaufbau nach Gerätewahl · '+Math.round(panel.setupMs)+' ms')
  if(panel.confirmed)say('device',$('device').textContent+' Zuletzt bestätigt · '+panel.confirmed)
  $('clearDisplay').hidden=!panel.connected
  $('clearConfirm').disabled=!panel.connected||panel.busy||transfer||loading||connecting||!!activeShow
@@ -1121,7 +1127,7 @@ $('done').onclick=()=>{
  if(adjusting==='film')long=!!dialValue
  adjusting='';$('sheet').close();render()
 }
-$('sheet').onclose=()=>{adjusting='';dragId=null;if(!$('sheet').open){splice37=null;direct38=null}}
+$('sheet').onclose=()=>{adjusting='';dragId=null;if(!$('sheet').open){splice37=null;direct38=null;quick40=null}}
 $('light').onclick=()=>adjust('light')
 $('tempo').onclick=()=>adjust(tab==='List'&&film26(pick)?'film':'tempo')
 function useText(){
@@ -1276,4 +1282,4 @@ $('recipe').oninput=e=>{
 }
 $('apply').onclick=importAnswer
 catalog();pauseLabel();render();requestAnimationFrame(playback)
-setup32();setup34();setup31()
+setup32();setup34();setupQuick40();setup31()

@@ -18,6 +18,7 @@ function createPanel26(onChange=()=>{},testWindow=1){
  const dropped=()=>fault('Signal verloren. Bitte in der Nähe des Schilds erneut versuchen.',true)
  const cancelled=()=>fault('Verbindung beendet.')
  let device=null,link=null,active=null,watch=null,readyAfter=0
+ let knownFast40=false
  let smallBlocks=false,narrow=false,simple=0,reserve=false,slowdowns=0,lastReport='',confirmed=''
  function connected(){return !!(link?.ready&&device?.gatt.connected)}
  function emit(message,progress=null){
@@ -76,6 +77,7 @@ function createPanel26(onChange=()=>{},testWindow=1){
   check(op)
   if(!next?.gatt||next.name&&!/^coolledux/i.test(next.name))throw fault('Bitte wähle dein CoolLEDUX aus.')
   device=next
+  knownFast40=false
   smallBlocks=false
   narrow=narrowProfile()
   // A past failed attempt is not a permanent capability measurement.
@@ -336,7 +338,11 @@ function createPanel26(onChange=()=>{},testWindow=1){
    }
    return current
   }
-  const target=device
+  const target=device,setupStart=performance.now()
+  // Only a successful profile on this exact user selection can shorten a
+  // reconnect. Consume the hint before trying, so any failure retries slowly.
+  const warm=knownFast40&&!smallBlocks&&!narrow&&!op.interruptions.length
+  knownFast40=false
   emit('Verbindung wird aufgebaut …')
   // Some browsers finish connecting even after a tab has closed. Release an
   // orphaned connection, but never disconnect a new run on the same device.
@@ -364,7 +370,7 @@ function createPanel26(onChange=()=>{},testWindow=1){
   target.addEventListener('gattserverdisconnected',watch)
   const rx=link=receiver(c)
   await deadline(c.startNotifications(),5000)
-  await sleep(220)
+  await sleep(warm&&rx.withoutResponse?30:220)
   check(op)
   op.phase='Anmeldung'
   await rx.exchange(envelope([13,85,85,85,85,85,85,85,0]),13)
@@ -374,6 +380,8 @@ function createPanel26(onChange=()=>{},testWindow=1){
   check(op)
   if(rx!==link||!target.gatt.connected)throw dropped()
   updateProfile38(rx,info,true)
+  knownFast40=!!rx.large
+  rx.setupMs=performance.now()-setupStart
   rx.ready=true
   return rx
  }
@@ -511,30 +519,40 @@ function createPanel26(onChange=()=>{},testWindow=1){
    check(op)
    items.push(item)
    // The sign just acknowledged the header. No payload to persist on a hit.
-   if(item.cached)readyAfter=performance.now()+50
+   if(item.cached){
+    // There is no flash write after 02 01. Continue sequentially, only on
+    // this tested profile and only inside the same healthy operation.
+    const quick=slot+1<clips.length&&rx.large&&item.size===4096&&
+     item.width===244&&item.depth===1&&!op.interruptions.length
+    readyAfter=performance.now()+(quick?0:50)
+   }
   }
   // Count the two seconds from the last payload ACK, never from a cache
-  // hit. Keep the 50 ms header spacing even across consecutive sequences.
+  // hit. Keep the 50 ms boundary between consecutive sequences.
   readyAfter=Math.max(readyAfter,op.payloadReadyAfter||0)
   const sum=key=>items.reduce((n,r)=>n+r[key],0)
   return {items,cached:items.every(item=>item.cached),blocks:sum('blocks'),writes:sum('writes'),
    bytes:sum('bytes'),dataMs:sum('dataMs'),durationMs:sum('durationMs')}
  }
  function seconds(ms){return (ms/1000).toFixed(2).replace('.',',')+' s'}
+ function dataRate40(r){
+  if(r.cached)return 'Keine neuen Bilddaten im letzten Versuch.'
+  return r.dataMs>0?'Datenrate im letzten Versuch · '+(r.bytes/r.dataMs).toFixed(1).replace('.',',')+' kB/s':'Datenrate nicht messbar.'
+ }
  function report(result,clip){
   const r=result
   if(r.items)return ['Lichtpult · Programmfolge · '+r.items.length+' Plätze',
    'Übertragung '+seconds(r.totalMs)+' · davon Wartezeit '+seconds(r.waitMs)+' · Versuche '+r.attempts,
    'Letzter Versuch · '+r.items.filter(item=>item.cached).length+' von '+r.items.length+' bereits gespeichert',
    'Datenphase '+seconds(r.dataMs)+' · '+r.bytes+' B · '+r.blocks+' Blöcke · '+r.writes+' Schreibvorgänge für Bilddaten',
-   ...r.interruptions,
+   dataRate40(r),...r.interruptions,
    ...r.items.map((item,i)=>'Platz '+(i+1)+' · '+(item.cached?'bereits gespeichert':item.blocks+' Blöcke · '+seconds(item.dataMs))+' · '+item.signature+' · 02 0'+item.state+' · bis '+item.size+' B pro Block · Fenster '+item.depth)].join('\n')
   return ['Lichtpult · BLE 28 · '+(mac?'Mac':android?'Android':'Mobil / PC'),
    (clip.d?.length?clip.d.length+' Bilder · ':'')+clip.data.bytes.length+' B Programm',
    'Übertragung '+seconds(r.totalMs)+' · davon Wartezeit '+seconds(r.waitMs)+' · Versuche '+r.attempts,
    r.cached?'Bereits gespeichert · keine neuen Bilddaten':
     'Datenphase '+seconds(r.dataMs)+' · '+r.bytes+' B · '+r.blocks+' Blöcke · '+r.writes+' Schreibvorgänge für Bilddaten',
-   ...r.interruptions,
+   ...(r.cached?[]:[dataRate40(r)]),...r.interruptions,
    'Programm '+r.signature+' · 02 0'+r.state+' · bis '+r.size+' B pro Block · Fenster '+r.depth,
    (r.bundle?'Gebündelt':'Einzelpakete')+' · bis '+r.width+' B · '+(r.withoutResponse?'direkt':'mit Schreibantwort')+' · Geräteinfo '+(r.info?'erhalten':'fehlt')
   ].join('\n')
@@ -626,6 +644,7 @@ function createPanel26(onChange=()=>{},testWindow=1){
   send:clip=>clip?run(clip):Promise.reject(fault('Wähle ein Motiv aus.')),
   sendSequence:clips=>Array.isArray(clips)?run(clips.slice()):Promise.reject(fault('Wähle eine Motivfolge.')),
   get capacity(){return connected()?link.capacity:0},
+  get setupMs(){return connected()?link.setupMs:null},
   get connected(){return connected()},
   get selected(){return !!device},
   get report(){return lastReport},

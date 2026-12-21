@@ -16,6 +16,18 @@ Ein kleines DJ-Lichtpult für ein 64 × 16 Pixel großes CoolLEDUX-Panel. Es ber
 2. **Verbunden → Anzeige leeren → Schwarzes Bild senden** schaltet die Anzeige auf Schwarz. Das löscht weder die Bibliothek noch den gesamten Speicher des Schilds.
 3. Über **Premiere vorbereiten** in der Hilfe kommst du zurück zum Originaltempo und zur Helligkeit des Geschenkfilms. Die Einstellungen der anderen Motive bleiben erhalten. Zum Übertragen tippe auf **Film aufs Schild**.
 
+### Direkt zu einem Kapitel
+
+Im [Schnellstart](https://malodic.finnjona.chatgpt.site/#schnellstart) wählst du eines von neun Kapiteln der Premiere. **Solo senden** spielt acht Sekunden in Schleife. **Film ab hier senden** beginnt die volle Runde mit dem gewählten Kapitel. **Premiere ab Anfang senden** bringt dich zum Original zurück. Antippen einer Kachel ändert nur die Vorschau.
+
+Auf dem verbundenen Testgerät dauerte die Bestätigung eines gespeicherten Kapitels 21 bis 24 ms und die der umsortierten Premiere 263 bis 310 ms. Fehlende Teile werden nachgeladen. Eine neue vollständige Übertragung braucht rund 22 Sekunden. Die App zeigt die Zahl der Treffer an. [Messwerte und Grenzen](TECHNIK.md#schnellstart-und-speicher)
+
+Unter **Test · 72 s + zwei Zugaben** passt die Premiere in sieben Teile. Aurum und Zugabe verlängern die Schleife auf 88 Sekunden. Beim Wechsel zwischen diesem Test und dem Original können alle neun Teile neu übertragen werden.
+
+### Wiedergabe mit dem Handy messen
+
+Die [optionale Messkamera für Android und Mac](server/kamera/README.md) vergleicht eine 90-Sekunden-Aufnahme mit den 1.440 Originalbildern der Premiere. Das Handy überträgt nach dem Start nur den gewählten LED-Ausschnitt und die Bildzeiten über das eigene WLAN. Der lokale Empfänger prüft die Umlaufzeit, Kameralücken und den weißen Schimmer im Schriftzug. Die Messung funktioniert auch bei getrenntem Bluetooth.
+
 ### Ein laufendes Panorama
 
 [Panorama in Rosé ansehen](https://malodic.finnjona.chatgpt.site/#panorama) oder **Motive → Text · Bild · Uhr → Bild** öffnen. Erst der Knopf unter der Vorschau sendet die Auswahl. Mit den Pfeilen kannst du auch einzelne Motive wie Vinyl, Alpenglühen oder Saturn auswählen.

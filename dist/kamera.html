@@ -1,0 +1,236 @@
+<!doctype html>
+<html lang="de">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="referrer" content="no-referrer">
+<title>Messkamera · Lichtpult</title>
+<style>
+*{box-sizing:border-box} [hidden]{display:none!important}
+:root{color-scheme:dark;--gold:#f2d18b;--muted:#cbc4d1;--bg:#141219;--ink:#fcf8f6;--panel:#29252f}
+body{margin:auto;max-width:680px;padding:24px 18px 48px;background:var(--bg);color:var(--ink);font:1rem/1.45 system-ui,sans-serif}
+header{display:flex;justify-content:space-between;align-items:center;color:var(--gold);font-weight:620}
+h1{font-size:clamp(1.7rem,6vw,2.4rem);line-height:1.15;letter-spacing:-.04em;margin:20px 0 8px}
+p{margin:8px 0 16px;color:var(--muted)}
+button,input{font:inherit;accent-color:var(--gold)}
+button{border:0;background:var(--gold);color:var(--bg);font-weight:660;border-radius:12px;padding:13px;width:100%;margin-bottom:9px;min-height:48px}
+button:disabled{opacity:.55}button.alt{background:var(--panel);color:var(--ink)}
+button:focus-visible,input:focus-visible{outline:3px solid white;outline-offset:2px}
+#screen{position:relative;margin:14px auto;overflow:hidden;border-radius:8px;touch-action:none;width:100%;background:black}
+video{display:block;width:100%;height:auto}
+#box{position:absolute;border:2px solid var(--gold);box-shadow:0 0 0 100vmax #100d18a8;pointer-events:none}
+label{display:flex;align-items:center;gap:12px}input{flex:1;min-width:0;height:40px}
+canvas{display:block;width:100%;background:#09080d;image-rendering:pixelated;border-radius:6px;margin:9px auto 16px}
+small{display:block;color:var(--muted);font-size:.87rem}
+#msg{font-weight:550;color:var(--gold);overflow-wrap:anywhere}
+#stat{font-variant-numeric:tabular-nums;font-size:.92rem}
+.on #stat,.on #msg{color:#ffb4a1}
+#stop{background:#ffb4a1} a{color:var(--gold)}progress{width:100%;accent-color:var(--gold)}
+@media(orientation:landscape) and (min-width:640px){body{max-width:1120px;padding:10px 24px}main{display:grid;grid-template-columns:1.1fr 1fr;gap:22px}h1{font-size:1.7rem;margin:10px 0}#crop{max-width:300px}p{margin:6px 0 12px}}
+</style>
+<header><span>◫ &nbsp;Lichtpult</span><span id="stat">Messkamera</span></header>
+<main>
+<section>
+<h1 id="title">Schild im Fokus</h1>
+<p id="help">Stell das Handy stabil und gerade vor das Schild. Lass die Premiere durchlaufen. Für einen ganzen Umlauf messen wir 90 Sekunden.</p>
+<div id="screen" hidden><video muted playsinline></video><div id="box"></div></div>
+<div id="adjust" hidden><label>Breite <input type="range" min="10" max="100" value="78" id="size"></label><label>Höhe <input type="range" min="65" max="145" value="100" id="height"></label></div>
+</section>
+<section>
+<p id="msg" role="status">Bitte scanne den QR-Code am Mac, um die Kamera zu koppeln.</p>
+<div id="source" hidden>
+<button id="cam">Kamera öffnen</button>
+<button class="alt" id="choose">Video vom Handy wählen</button><input id="file" type="file" accept="video/*" hidden>
+</div>
+<small id="label">Im goldenen Rahmen liegt das LED-Feld mit 64 × 16 Punkten.</small>
+<canvas id="crop" width="128" height="32"></canvas>
+<progress id="progress" value="0" max="90" hidden></progress>
+<button id="start" hidden>Messung starten</button>
+<button id="stop" hidden>Aufnahme beenden</button>
+<button class="alt" id="cancel" hidden>Kamera schließen</button>
+<a id="fallback" hidden>Video über die WLAN-Seite auswählen</a>
+<small id="privacy">Die Vorschau bleibt auf dem Handy. Erst beim Start gehen der Ausschnitt mit 128 × 32 Pixeln und die Bildzeiten per HTTP an den Mac im WLAN. Ton wird nicht übertragen. Nur in einem vertrauten Netz verwenden.</small>
+</section>
+</main>
+<script>
+'use strict'
+const el=id=>document.getElementById(id), v=document.querySelector('video'), c=el('crop').getContext('2d',{willReadFrequently:true,alpha:false})
+const match=location.hash.match(/^#((?:\d{1,3}\.){3}\d{1,3})\/([0-9a-f]{32})$/)
+function localIP(ip){
+ const bits=ip.split('.').map(Number),[a,b]=bits
+ return bits.join('.')===ip&&bits.every(x=>x>=0&&x<=255)&&(a===10||a===192&&b===168||a===172&&b>=16&&b<=31)
+}
+const paired=match&&localIP(match[1]), base=paired?'http://'+match[1]+':8741/':''
+const live=!!navigator.mediaDevices?.getUserMedia
+const say=s=>{el('msg').textContent=s}, show=(name,on=true)=>el(name).hidden=!on
+const info=el('help').textContent
+let stream,url,wake,mode='idle',cb,seq,id,queue,buffer,count,frames,first,last,sent,failure,timer
+let x=.5,y=.5,area,preview=0
+function idle(){
+ show('source',!!paired);show('cam',live);show('screen',false);show('adjust',false)
+ for(const i of ['start','stop','cancel','progress'])show(i,false)
+ el('title').textContent='Schild im Fokus';el('help').textContent=info
+ el('label').textContent='LED-Feld im Format 64 × 16'
+ c.fillStyle='#100d18';c.fillRect(0,0,128,32)
+ for(let i=0;i<64;i++)for(let j=0;j<16;j++){
+  const h=7+4*Math.sin(i/9)+2*Math.cos(i/3)
+  c.fillStyle=j===Math.round(h)?'#fff5dc':Math.abs(j-h)<1.9?'#eeb977':'#39333f'
+  c.fillRect(i*2,j*2,1.4,1.4)
+ }
+ mode='idle'
+}
+idle()
+if(paired){
+ const same=location.origin===base.slice(0,-1)
+ el('fallback').href=base+location.hash
+ say('Dein Mac im WLAN · '+match[1])
+ if(!live)el('help').textContent='Nimm die Premiere mit deiner Kamera 90 Sekunden lang stabil auf. Wähle das Video hier aus und markiere das Schild im ersten Bild.'
+ if(!same&&!live)show('fallback')
+}
+async function post(path,body=null){
+ const r=await fetch(base+match[2]+'/'+path,{method:'POST',body,credentials:'omit',cache:'no-store',redirect:'error',referrerPolicy:location.origin===base.slice(0,-1)?'same-origin':'no-referrer',signal:AbortSignal.timeout(path==='ping'?45000:14000)})
+ if(!r.ok)throw Error('HTTP '+r.status)
+ return (await r.text()).trim()
+}
+function adjust(){
+ if(!v.videoWidth||!v.videoHeight)return
+ const ratio=v.videoWidth/v.videoHeight
+ el('screen').style.maxWidth=(Math.min(460,innerHeight*.49)*ratio)+'px'
+ const w=el('size').value/100,h=Math.min(1,w*ratio/4*el('height').value/100)
+ x=Math.min(1-w/2,Math.max(w/2,x));y=Math.min(1-h/2,Math.max(h/2,y))
+ area=[(x-w/2)*v.videoWidth,(y-h/2)*v.videoHeight,w*v.videoWidth,h*v.videoHeight]
+ Object.assign(el('box').style,{left:(x-w/2)*100+'%',top:(y-h/2)*100+'%',width:w*100+'%',height:h*100+'%'})
+ draw()
+}
+function draw(){if(area&&v.readyState>=2)c.drawImage(v,...area,0,0,128,32)}
+function move(e){
+ if(mode!=='preview')return
+ const b=el('screen').getBoundingClientRect()
+ x=(e.clientX-b.left)/b.width;y=(e.clientY-b.top)/b.height;adjust()
+}
+el('screen').onpointerdown=e=>{e.currentTarget.setPointerCapture(e.pointerId);move(e)}
+el('screen').onpointermove=e=>{if(e.buttons)move(e)}
+el('size').oninput=el('height').oninput=adjust
+window.addEventListener('resize',()=>{if(mode==='preview')adjust()})
+v.onresize=()=>{if(mode==='preview')adjust();else if(mode==='record'&&area&&(v.videoWidth!==recordW||v.videoHeight!==recordH))finish('Bildformat geändert.')}
+let recordW,recordH
+function close(){
+ clearTimeout(timer);cancelAnimationFrame(preview)
+ if(cb!=null)v.cancelVideoFrameCallback?v.cancelVideoFrameCallback(cb):cancelAnimationFrame(cb)
+ cb=null
+ if(wake)wake.release().catch(()=>{});wake=null
+ stream?.getTracks().forEach(t=>t.stop());stream=null
+ v.pause();v.srcObject=null;v.removeAttribute('src');v.load()
+ if(url)URL.revokeObjectURL(url);url=null;area=null
+}
+el('cancel').onclick=()=>{close();idle();say('Vorschau beendet.')}
+async function openSource(file){
+ if(mode!=='idle')return
+ mode='connecting';show('source',false);show('fallback',false)
+ say('Gib den Zugriff auf das lokale Netzwerk frei. Verbinde mit '+match[1]+' …')
+ let connected=false
+ try{
+  if(await post('ping')!=='ok')throw Error('Verbindung')
+  connected=true
+  if(file){
+   url=URL.createObjectURL(file)
+   await new Promise((ok,no)=>{v.onloadeddata=ok;v.onerror=no;v.src=url})
+   v.onloadeddata=v.onerror=null
+  }else{
+   say('Gib die Rückkamera frei. Das Mikrofon bleibt aus.')
+   stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'},width:{ideal:1280},height:{ideal:720},frameRate:{ideal:60,max:60}},audio:false})
+   v.srcObject=stream;await v.play()
+  }
+  if(document.hidden)throw Error('Tab verlassen')
+  mode='preview';show('adjust');show('screen');show('cancel');show('start')
+  el('cancel').textContent=file?'Video schließen':'Kamera schließen'
+  el('help').textContent='Zieh den goldenen Rahmen genau über die leuchtende Fläche. Passe die Breite und Höhe an. Lass das Handy danach ruhig stehen.'
+  el('label').textContent='Dieser Ausschnitt geht bei der Messung an den Mac.'
+  say('Verbunden mit '+match[1]+' · '+v.videoWidth+' × '+v.videoHeight)
+  x=y=.5;adjust()
+  if(stream){
+   const paint=()=>{if(mode==='preview'){draw();preview=requestAnimationFrame(paint)}}
+   paint()
+  }
+ }catch(e){
+  close();idle()
+  say(connected?'Kein Kamerabild. Prüfe die Kamerafreigabe oder wähle ein Video.':'Mac nicht erreichbar. Prüfe WLAN, Netzwerkfreigabe und den aktuellen QR-Code.')
+  show('fallback',!connected&&location.protocol==='https:')
+ }
+}
+el('cam').onclick=()=>openSource(null)
+el('choose').onclick=()=>el('file').click()
+el('file').onchange=e=>{const file=e.target.files[0];e.target.value='';if(file)openSource(file)}
+const stride=8+128*32*3
+function flush(){
+ if(!count||failure)return
+ const data=buffer.slice(0,count*stride),path=id+'/'+seq++,n=count
+ count=0
+ queue=queue.then(async()=>{
+  if(failure)return
+  try{await post(path,data)}catch{await post(path,data)}
+  sent+=n
+ }).catch(()=>{failure=true;finish('Übertragung unterbrochen.')})
+}
+function frame(t,meta){
+ if(mode!=='record')return
+ const ms=meta?meta.mediaTime*1000:v.currentTime*1000
+ if(v.readyState>=2&&Number.isFinite(ms)&&ms>last){
+  if(first==null)first=ms
+  last=ms;draw()
+  const rgb=c.getImageData(0,0,128,32).data
+  let at=count*stride
+  new DataView(buffer.buffer).setFloat64(at,ms-first,true);at+=8
+  for(let i=0;i<rgb.length;i+=4){buffer[at++]=rgb[i];buffer[at++]=rgb[i+1];buffer[at++]=rgb[i+2]}
+  frames++;count++
+  if(count===30)flush()
+  if(frames%5===1){
+   el('progress').value=(ms-first)/1000
+   el('stat').textContent='● '+Math.floor((ms-first)/1000)+' s · '+(ms>first?Math.round((frames-1)*1000/(ms-first)):'–')+' Bilder/s'
+   say('Messung läuft · '+sent+' Bilder am Mac')
+  }
+  if(ms-first>=90000||frames>=7500)return finish()
+  if(frames-sent>1200)return finish('WLAN zu langsam.')
+ }
+ cb=v.requestVideoFrameCallback?v.requestVideoFrameCallback(frame):requestAnimationFrame(t=>frame(t))
+}
+async function endSession(session){
+ try{await post(session+'/ende')}catch{await post(session+'/ende')}
+}
+async function finish(reason=''){
+ if(mode!=='record')return
+ mode='stopping';show('stop',false);show('screen',false);close();flush()
+ document.body.classList.remove('on');say('Übertrage letzte Bilder …')
+ await queue
+ try{await endSession(id)}catch{failure=true}
+ const msg=(reason?reason+' ':'')+(failure?'Unvollständig. ':'')+sent+' von '+frames+' Bildern am Mac · '+((first==null?0:last-first)/1000).toFixed(1)+' s'
+ idle();el('stat').textContent='Kamera aus';say(msg)
+}
+v.onended=()=>finish()
+el('stop').onclick=()=>finish('Gestoppt.')
+document.addEventListener('visibilitychange',()=>{
+ if(!document.hidden)return
+ if(mode==='record')finish('Tab verlassen.')
+ else if(mode==='preview'){close();idle();say('Vorschau wegen Tabwechsel beendet.')}
+})
+el('start').onclick=async()=>{
+ if(mode!=='preview'||!area)return
+ recordW=v.videoWidth;recordH=v.videoHeight;id=null
+ mode='starting';show('adjust',false);show('start',false);show('cancel',false)
+ try{
+  id=await post('start')
+  if(!/^[a-f0-9]{12,32}$/.test(id))throw Error('Sitzung')
+  try{wake=await navigator.wakeLock?.request('screen')}catch{}
+  if(url){v.currentTime=0;await v.play()}
+  if(document.hidden||recordW!==v.videoWidth||recordH!==v.videoHeight)throw Error('Bildformat geändert')
+  queue=Promise.resolve();buffer=new Uint8Array(30*stride)
+  seq=count=frames=sent=0;first=null;last=-1;failure=false
+  mode='record';document.body.classList.add('on');show('stop');show('progress');el('progress').value=0
+  el('title').textContent='Messung läuft';el('help').textContent='Lass diesen Tab offen. Die Aufnahme endet nach 90 Sekunden automatisch.'
+  say('Erwarte erstes Bild …')
+  timer=setTimeout(()=>finish('Zeitlimit.'),97000)
+  if(stream)stream.getVideoTracks()[0].onended=()=>finish('Kamera getrennt.')
+  cb=v.requestVideoFrameCallback?v.requestVideoFrameCallback(frame):requestAnimationFrame(t=>frame(t))
+ }catch{close();if(/^[a-f0-9]{12,32}$/.test(id))endSession(id).catch(()=>{});idle();say('Start fehlgeschlagen. Prüfe die Verbindung und öffne die Vorschau erneut.')}
+}
+</script>
+</html>

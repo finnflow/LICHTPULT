@@ -37,6 +37,7 @@
   </div>
   <div id="cutRow" hidden>
    <span id="cutLength"></span>
+   <button id="quickOpen40" hidden aria-haspopup="dialog">Schnellstart <span aria-hidden="true">›</span></button>
    <button id="resetPremiere" hidden aria-label="Zurück zum Original mit 85 % Helligkeit und 120 BPM">Zurück zum Original</button>
   </div>
   <button id="insertOpen37" class="subtle" hidden>In Premiere einsetzen</button>
@@ -260,6 +261,30 @@
   <p id="tip" role="status"></p>
   <button class="primary wide" id="done">Fertig</button>
  </div>
+ <div id="quick40" hidden>
+  <div class="line"><h3>Premiere · 120 BPM · 85 %</h3><button class="subtle" id="pause40">Pause</button></div>
+  <div id="chapters40" class="pads40" role="group" aria-label="Kapitel der Premiere, je acht Sekunden"></div>
+  <h3 id="extraTitle40">Einzelmotive</h3>
+  <div id="extras40" class="pads40" role="group" aria-labelledby="extraTitle40"></div>
+  <div id="selection40">
+   <p class="hint" id="choice40"></p>
+   <div id="actions40">
+    <button class="primary" id="solo40">Solo senden</button>
+    <button class="quiet" id="rotate40">Film ab hier senden</button>
+   </div>
+   <button class="subtle wide" id="original40">Premiere ab Anfang senden · 72 s</button>
+  </div>
+  <details id="experiment40">
+   <summary>Test · 72 s + zwei Zugaben</summary>
+   <p class="hint">Die Premiere belegt sieben Plätze. Danach folgen Aurum und Zugabe mit je acht Sekunden. Die ganze Folge läuft ohne Handy in Schleife.</p>
+   <p class="hint">Die Testfassung kann beim weißen Schimmer kurz stocken. Auch der Rückweg zum Original kann einen vollständigen Upload erfordern.</p>
+   <button class="quiet wide" id="extended40">Testfolge senden · 88 s</button>
+  </details>
+  <div id="feedback40">
+   <progress id="progress40" hidden max="1" value="0" aria-label="Übertragung"></progress>
+   <p class="hint" id="result40" role="status"></p>
+  </div>
+ </div>
  <div id="direct38" hidden>
   <div id="kind38" role="group" aria-label="Direktanzeige">
    <button id="word38" aria-pressed="true">Schrift</button>
@@ -309,6 +334,7 @@
  </div>
  <div id="bluetooth" hidden>
   <p id="device"></p>
+  <p class="hint" id="setup40" hidden></p>
   <button class="quiet wide" id="reconnect36" hidden>Erneut verbinden</button>
   <details id="dimmer37" hidden>
    <summary>Schild direkt dimmen · <span id="dimmerValue37"></span></summary>
@@ -394,6 +420,7 @@
   <h3>Zurück zur Premiere</h3>
   <p>Der Film läuft 72 Sekunden bei 120 BPM und 85 % Helligkeit. Änderungen an der Premiere gelten nur bis zum Motivwechsel. „Zurück zum Original“ stellt die Vorschau wieder auf die getesteten Werte. Wähle „Film aufs Schild“ und warte, bis alle neun Teile bestätigt sind.</p>
   <button id="restoreFilm" class="quiet wide">Premiere vorbereiten</button>
+  <p>Mit „Schnellstart“ in der Original-Premiere wählst du ein Kapitel als Solo oder lässt den ganzen Film dort beginnen. Erst „Senden“ ändert die Anzeige. Das Schild fordert fehlende Teile nach.</p>
   <p id="helpLocked" class="hint" hidden>Beende zuerst die Bearbeitung, Show oder Übertragung, um eine andere Vorschau zu wählen.</p>
   <details><summary>Eigene Motive und KI</summary><p>Unter „Motive“ → „Motiv hinzufügen“ kannst du Namen eingeben, Bilder laden oder mit KI gestalten. Beschreibe die Idee, wähle den Stil und kopiere den fertigen Prompt in einen KI-Chat. Füge die Antwort in Schritt 3 ein. Unter „Format ändern“ in Schritt 2 findest du auch Filme für neun Plätze und Live-Abendshows. Speichern legt das Motiv in diesem Browser ab. Zum Mitnehmen kannst du eigene Text- und Formelmotive über „Kopieren“ sichern.</p></details>
   <details id="inboxGuide"><summary>Post von Finn</summary><p>Tippe auf den Briefumschlag und gib den Einmalcode von Finn ein. Nimm nur die Motive an, die du behalten möchtest. Mit „Mit KI ändern“ kannst du aus einem Text- oder Formelmotiv eine Variante machen.</p></details>
@@ -422,5 +449,5 @@
 <script src="gif.js"></script><script src="ux.js"></script><script src="native.js"></script><script src="codec21.js"></script>
 <script src="art.js"></script><script src="club24.js"></script><script src="kinetic24.js"></script><script src="time25.js"></script>
 <script src="event23.js"></script><script src="cathedral23.js"></script><script src="mercury23.js"></script>
-<script src="gemini.js"></script><script src="gemini-effects.js"></script><script src="toast.js"></script><script src="wedding.js"></script><script src="beats.js"></script><script src="voyage27.js"></script><script src="party27.js"></script><script src="winter27.js"></script><script src="hearth27.js"></script><script src="dinner29.js"></script><script src="wedding29.js"></script><script src="premiere29.js"></script><script src="cinema30.js"></script><script src="finale30.js"></script><script src="opus30.js"></script><script src="foil30.js"></script><script src="silk30.js"></script><script src="set.js"></script><script src="cuts30.js"></script><script src="custom.js"></script><script src="pixel.js"></script><script src="score32.js"></script><script src="studio32.js"></script><script src="library.js"></script><script src="instance.js"></script><script src="panel.js"></script><script src="show26.js"></script><script src="guide31.js"></script><script src="compact34.js"></script><script src="preload34.js"></script><script src="wizard34.js"></script><script src="transparent36.js"></script><script src="insert37.js"></script><script src="direct38.js"></script><script src="art39.js"></script><script src="app.js"></script><script src="post.js"></script>
+<script src="gemini.js"></script><script src="gemini-effects.js"></script><script src="toast.js"></script><script src="wedding.js"></script><script src="beats.js"></script><script src="voyage27.js"></script><script src="party27.js"></script><script src="winter27.js"></script><script src="hearth27.js"></script><script src="dinner29.js"></script><script src="wedding29.js"></script><script src="premiere29.js"></script><script src="cinema30.js"></script><script src="finale30.js"></script><script src="opus30.js"></script><script src="foil30.js"></script><script src="silk30.js"></script><script src="set.js"></script><script src="cuts30.js"></script><script src="custom.js"></script><script src="pixel.js"></script><script src="score32.js"></script><script src="studio32.js"></script><script src="library.js"></script><script src="instance.js"></script><script src="panel.js"></script><script src="show26.js"></script><script src="guide31.js"></script><script src="compact34.js"></script><script src="preload34.js"></script><script src="wizard34.js"></script><script src="transparent36.js"></script><script src="insert37.js"></script><script src="direct38.js"></script><script src="art39.js"></script><script src="reserve40.js"></script><script src="quick40.js"></script><script src="app.js"></script><script src="post.js"></script>
 </body></html>

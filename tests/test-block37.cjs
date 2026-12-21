@@ -115,7 +115,7 @@ function rig({agent=mac,capacity=9,tail=[16,0],fault='',faultSlot=0}={}){
   panel.disconnect()
   assert.equal(listeners.size+watchers.size,0)
  }
- return {run,panel,starts,progress,close,get connections(){return connections},
+ return {run,panel,starts,progress,close,lose:()=>gatt.disconnect(),get connections(){return connections},
   idleWithCapacity(slots){now+=50000;capacity=slots}}
 }
 
@@ -201,4 +201,46 @@ test('Loss of the final ACK can lead to a cache hit on retry, never a full data 
  assert.equal(p.confirmed,'')
  verify(t.starts[1],warp,result)
  t.close()
+})
+
+test('Fast Mac recall still asks for all nine parts, including a fresh middle part',async()=>{
+ const t=rig(),panel=t.panel,clips=Array(9).fill(warp)
+ const first=await t.run(panel.sendSequence(clips))
+ assert.equal(first.items.length,9)
+ assert.ok(first.waitMs>=400)
+ const again=await t.run(panel.sendSequence(clips))
+ assert.equal(again.waitMs,2000)
+ assert.equal(again.bytes,0)
+ const fast=await t.run(panel.sendSequence(clips))
+ assert.equal(fast.waitMs,50,'settle across calls, no idle gap inside a confirmed list')
+ assert.equal(fast.items.length,9)
+ assert.equal(fast.cached,true)
+ assert.match(panel.report,/Keine neuen Bilddaten/)
+ assert.doesNotMatch(panel.report,/kB\/s/)
+ const mix=clips.slice();mix[5]=other
+ const swap=await t.run(panel.sendSequence(mix))
+ assert.equal(swap.waitMs,100)
+ assert.deepEqual(swap.items.map(c=>Number(c.cached)),[1,1,1,1,1,0,1,1,1])
+ assert.equal(t.starts.length,36)
+ assert.match(panel.report,/kB\/s/)
+ assert.equal(panel.setupMs,220+2*34.5)
+ t.lose()
+ await t.run(panel.connect())
+ assert.equal(panel.setupMs,30+2*34.5)
+ assert.equal(t.connections,2)
+ t.close()
+ assert.equal(panel.setupMs,null)
+})
+
+test('Unqualified 1024 and mobile links keep both original delays',async()=>{
+ for(const profile of [{tail:[4,0]},{agent:'Android Chrome'},{agent:'iPhone Mobile Mac OS X'}]){
+  const t=rig(profile),panel=t.panel,clips=[warp,other]
+  await t.run(panel.sendSequence(clips))
+  const again=await t.run(panel.sendSequence(clips))
+  assert.equal(again.waitMs,2050)
+  t.lose()
+  await t.run(panel.connect())
+  assert.equal(panel.setupMs,220+2*34.5)
+  t.close()
+ }
 })
