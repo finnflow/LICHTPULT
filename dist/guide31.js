@@ -34,11 +34,11 @@ function tour31(index){
  const gift=instance26.post==='receiver'
  const pages=[
   [gift?'Für dich, Papa.':'Dein Lichtpult',
-   gift?'Schließ das Schild per USB an den Strom an. Die Premiere startet von allein, auch ohne Handy. Viel Spaß beim Auflegen! – Finn':'Wähle ein Motiv und schau dir die Schleife an. Dafür brauchst du weder ein Schild noch eine Bluetooth-Verbindung.',
-   'Die Vorschau lässt das Schild unverändert. Die Premiere findest du direkt unter „Motive“.'],
+   gift?'Schließ das Schild per USB an den Strom an. Der gespeicherte Film läuft auch ohne Handy. Falls das Schild dunkel bleibt, tippe auf „Verbinden“ und „Anzeige einschalten“. Viel Spaß beim Auflegen! – Finn':'Wähle ein Motiv und schau dir die Schleife an. Dafür brauchst du weder ein Schild noch eine Bluetooth-Verbindung.',
+   'Das Geschenk-Opening, Techno und weitere Filme findest du unter „?“ → „Opening & Shows“. Eine Vorschau verändert das Schild nicht.'],
   ['Dein erster Wechsel',
    'Öffne Lichtpult am iPhone in Bluefy oder am Computer in Chrome. Wähle dein Motiv, tippe auf „Aufs Schild“ oder „Film aufs Schild“ und wähle dein CoolLEDUX.',
-   'Warte auf die Bestätigung. Das neue Motiv ersetzt die Anzeige. Über das Fragezeichen holst du die Premiere zurück. Für eine Live-Abendshow bleibt dein Gerät verbunden und wach.'],
+   'Warte auf die Bestätigung. Das neue Motiv ersetzt die Anzeige. Unter „?“ → „Opening & Shows“ holst du den Geschenkfilm zurück. Für eine Live-Abendshow bleibt dein Gerät verbunden und wach.'],
   ['Dein eigenes Motiv',
    'Unter „Motiv hinzufügen“ kannst du mit KI ein Motiv, einen Film oder eine Abendshow gestalten. Beschreibe deine Idee, wähle den Stil und kopiere den fertigen Prompt in Gemini. Füge die Antwort hier ein.',
    'Deine Motive bleiben in diesem Browser. Für neue Funktionen findest du unter „?“ die Anleitung „App weiterentwickeln“.']
@@ -88,6 +88,7 @@ function setup31(){
  $('tourNext').onclick=()=>tourStep31===2?$('sheet').close():tour31(tourStep31+1)
  $('tourIdea').onclick=$('openIdeas').onclick=ideas31
  $('restoreFilm').onclick=prepare31
+ $('present44').onclick=()=>{if(!blocked31()&&!show.active)openQuick40('opening')}
  $('openWorkshop').onclick=()=>workshop31()
  $('devWish').oninput=()=>{say('devResult','');$('devManual').hidden=true}
  $('devCopy').onclick=async()=>{
@@ -133,6 +134,8 @@ function setup31(){
  else if(location.hash==='#premiere')prepare31()
  else if(location.hash==='#schnellstart')openQuick40()
  else if(['#gipfel','#szenen'].includes(location.hash))openQuick40(true)
+ else if(Object.hasOwn(shows44,location.hash.slice(1)))openQuick40(location.hash.slice(1))
+ else if(location.hash==='#lichtspiele'||location.hash==='#lichtschrift')openQuick40(location.hash==='#lichtschrift'?'linie':'welt')
  else if(location.hash==='#panorama')openDirect38('picture')
  else if(location.hash==='#start'||(instance26.post==='receiver'&&!pref('welcome31',false)))tour31(0)
 }

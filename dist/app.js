@@ -566,7 +566,7 @@ $('link').onclick=async()=>{
  }
  if(needsGuide())return help()
  connecting=true;controls()
- try{await panel.connect();status('Verbunden. Wähle dein Motiv und tippe auf „Aufs Schild“.')}
+ try{await panel.connect();status(panel.powerState===0?'Standby · Tippe auf „Anzeige einschalten“.':'Verbunden. Wähle dein Motiv und tippe auf „Aufs Schild“.')}
  catch(e){status(e.message,true)}
  finally{connecting=false;controls()}
 }
@@ -876,8 +876,54 @@ $('back39').onclick=async()=>{
  if(inPremiere36()&&!changed36()&&clip?.master?.pick===32)await $('send').onclick()
 }
 
+// Display power is independent of the stored programme and its brightness.
+// A connection only reads the current state. Waking always takes a separate tap.
+function powerControls45(){
+ const state=panel.powerState,known=panel.connected&&(state===0||state===1)
+ const off=known&&state===0,blocked=panel.busy||connecting||transfer||loading||!!activeShow||show.active
+ $('quickLink45').hidden=panel.connected||needsGuide()
+ $('quickLink45').disabled=blocked
+ $('power45').hidden=$('powerNote45').hidden=!known
+ $('wake45').hidden=$('quickPower45').hidden=!off
+ $('power45').dataset.off=String(off)
+ say('power45',off?'Anzeige einschalten':'Anzeige ausschalten')
+ for(const id of ['wake45','quickPower45','power45'])$(id).disabled=blocked||!known
+}
+$('quickLink45').onclick=async()=>{
+ if(!active42(quick40)||!$('sheet').open||$('quick40').hidden||panel.connected||needsGuide())return
+ connecting=true;controls()
+ progressQuick40('Verbinde das Schild …')
+ try{
+  await panel.connect()
+  if(quick40)progressQuick40(panel.powerState===0?'Standby · Der Film ist noch gespeichert.':'Verbunden · Die Anzeige bleibt unverändert.')
+ }catch(err){
+  if(quick40)progressQuick40(err.message,null,true)
+ }finally{connecting=false;controls()}
+}
+async function toggleDisplay45(id){
+ const quick=id==='quickPower45',device=id==='power45',sheet=$('sheet').open
+ if($(id).hidden||$(id).disabled||!panel.connected||blocked31()||show.active)return
+ if(quick?(!sheet||$('quick40').hidden):device?(!sheet||$('bluetooth').hidden):sheet)return
+ const enabled=panel.powerState===0
+ if(!enabled&&(!device||panel.powerState!==1))return
+ function feedback(message,error=false){
+  status(message,error)
+  if(quick)progressQuick40(message,null,error)
+  if(device){$('clearStatus').classList.toggle('error',error);say('clearStatus',message)}
+ }
+ transfer=true;controls()
+ feedback(enabled?'Schalte die Anzeige ein …':'Schalte die Anzeige aus …')
+ try{
+  await panel.setDisplayPower(enabled)
+  feedback(enabled?'Anzeige eingeschaltet · bestätigt':'Anzeige ausgeschaltet · Film gespeichert')
+ }catch(error){feedback(error.message,true)}
+ finally{transfer=false;controls();if(device)deviceInfo36()}
+}
+for(const id of ['wake45','quickPower45','power45'])$(id).onclick=()=>toggleDisplay45(id)
+
 // Device-level light is independent of the frame colours and the cache key.
 function dimmerControls37(){
+ powerControls45()
  const value=panel.brightness
  $('dimmer37').hidden=!panel.connected||value==null
  if(value==null)return

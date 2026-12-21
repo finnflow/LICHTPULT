@@ -1059,7 +1059,258 @@ async function glanzTest40(){
  assert.equal(submissions,3)
  console.log('Optional glanz finale, decoded reflection, busy and error guards, reports and original restore OK')
 }
+async function standby45(){
+ const gift=tab(new Map(),'receiver','#opening')
+ gift.simulate(9)
+ let awake=0,connected=false,connects=0
+ Object.defineProperties(gift.panel,{
+  connected:{configurable:true,get:()=>connected},
+  powerState:{configurable:true,get:()=>connected?awake:null}
+ })
+ gift.panel.connect=async()=>{connected=true;connects++}
+ gift.panel.setDisplayPower=async value=>{awake=Number(value)}
+ gift.$('reelPage41').click();gift.$('spiele42').click()
+ assert.equal(gift.$('typ42').value,'opening')
+ assert.equal(connects,0)
+ gift.$('quickLink45').hidden=false
+ await gift.$('quickLink45').click()
+ assert.equal(connects,1)
+ assert.equal(awake,0)
+ assert.equal(gift.$('quickPower45').hidden,false)
+ await gift.$('quickPower45').click()
+ assert.equal(awake,1)
+ assert.equal(gift.sent.length,0)
+ const a=tab(new Map(),'receiver','#premiere'),{$,panel}=a
+ assert.equal($('power45').hidden,true)
+ assert.equal($('wake45').hidden,true)
+ a.simulate(9)
+ let state=0,finish
+ const requests=[]
+ Object.defineProperty(panel,'powerState',{get:()=>state,configurable:true})
+ panel.setDisplayPower=async value=>{requests.push(value);await new Promise(r=>{finish=r});state=+value}
+ await $('link').click()
+ assert.deepEqual(requests,[])
+ assert.equal($('power45').textContent,'Anzeige einschalten')
+ $('close').click()
+ assert.equal($('wake45').hidden,false)
+ const p=$('wake45').click()
+ assert.deepEqual(requests,[true])
+ assert.equal($('power45').disabled,true)
+ await $('wake45').click()
+ finish();await p
+ assert.equal($('wake45').hidden,true)
+ await $('link').click()
+ assert.equal($('power45').textContent,'Anzeige ausschalten')
+ const off=$('power45').click()
+ finish();await off
+ assert.equal($('wake45').hidden,false)
+ $('close').click();$('quickOpen40').click()
+ assert.equal($('quickPower45').hidden,false)
+ assert.deepEqual(requests,[true,false])
+ const quick=$('quickPower45').click()
+ finish();await quick
+ assert.equal($('quickPower45').hidden,true)
+ assert.deepEqual(requests,[true,false,true])
+ assert.equal(a.sent.length,0)
+ $('close').click()
+ await $('link').click()
+ panel.setDisplayPower=async()=>{throw Error('Status fehlt')}
+ await $('power45').click()
+ assert.equal($('clearStatus').textContent,'Status fehlt')
+ assert.equal($('power45').disabled,false)
+ assert.equal($('power45').textContent,'Anzeige ausschalten')
+ state=null
+ $('close').click();await $('link').click()
+ assert.equal($('power45').hidden,true)
+ assert.equal($('wake45').hidden,true)
+ console.log('Standby uses deliberate clicks only, keeps the programme, recovers from faults and hides unsupported controls')
+}
+async function giftShows44(){
+ const {listReels42,readReel42,start44,tempos44,GifReader,frame44}=Function('exports','module',['gif.js','native.js','film42.js','lichtspiele42.js'].map(read).join('\n;')+';return {listReels42,readReel42,start44,tempos44,GifReader,frame44}')()
+ const ids=Array.from({length:9},(_,i)=>i)
+ for(const bad of ['constructor','__proto__','delete',1,null,'tech']){
+  assert.throws(()=>readReel42(0,bad))
+ }
+ for(const bad of [null,5,0,123,128.8,150,NaN])assert.throws(()=>readReel42(0,'techno',bad))
+ assert.throws(()=>readReel42(4,'hochzeit'))
+ assert.throws(()=>listReels42([0,2,2],'opening'))
+ for(const bpm of tempos44){
+  const clips=listReels42([8,3,7,5,6,0,1,2,4],'techno',bpm)
+  let time=0,count=0
+  const q={pen42:'techno',bpm44:bpm,cut42:0}
+  for(const c of clips){
+   const reader=new GifReader(c.data.gif)
+   for(let i=0;i<192;i++){
+    assert.equal(start44('techno',bpm,count),time)
+    assert.equal(frame44(q,time),count)
+    const d=reader.frameInfo(i).delay*10
+    assert.ok([30,40,50].includes(d))
+    assert.equal(d,c.d[i])
+    time+=d;count++
+    assert.ok(Math.abs(time-count*5000/bpm)<=5.001)
+   }
+  }
+  assert.equal(frame44(q,time),0)
+ }
+ for(const [name,n,size,ms] of [['opening',9,200,72000],['techno',9,192,67500],['persoenlich',6,200,48000],['hochzeit',4,200,32000]]){
+  const a=tab(new Map(),'receiver','#'+name),{$,panel,sent}=a
+  assert.equal($('typ42').value,name)
+  assert.equal($('bilder42').children.length,n)
+  assert.equal($('zeit42').max,''+(n*size-1))
+  assert.equal($('tempo42').hidden,true)
+  assert.equal($('bpm44').hidden,name!=='techno')
+  assert.equal($('paar44').hidden,n!==9)
+  assert.equal(sent.length,0)
+  a.simulate(n)
+  Object.defineProperty(panel,'canReadVersion',{value:true,configurable:true})
+  await $('senden42').click()
+  assert.equal(sent.length,1)
+  assert.equal(sent[0].length,n)
+  assert.equal(sent[0].reduce((z,c)=>z+c.data.duration,0),ms)
+  const names=sent[0].map(c=>c.shot.name)
+  for(const c of sent[0]){
+   assert.ok(c.data.bytes.length<=80000)
+   assert.equal(c.d.length,size)
+   assert.equal(c.d.reduce((v,k)=>v+k),c.shot.cycle)
+  }
+  if(name==='opening'){
+   assert.deepEqual(names,['Auftakt','Sternenflug','Aufbruch','Am Kibo','Uhuru Peak','Volleyball','Disc-Wurf','Einschlag','Für Papa'])
+   for(const [stamp,chapter] of [[400,'Aufbruch'],[1200,'Disc-Wurf'],[1400,'Einschlag'],[1600,'Für Papa']]){
+    $('zeit42').value=String(stamp);$('zeit42').oninput()
+    assert.ok($('now41').textContent.endsWith(chapter))
+   }
+  }
+  else assert.ok(!names.includes('Sternenflug'))
+  if(n===9){
+   $('paar44').click()
+   await $('senden42').click()
+   assert.deepEqual(sent[1].map(c=>c.shot.name),name==='techno'?['Disc-Wurf','Drop']:['Disc-Wurf','Einschlag'])
+  }
+  if(name==='techno'){
+   $('gesamt42').click()
+   $('zeit42').value='1152';$('zeit42').oninput()
+   assert.match($('now41').textContent,/Drop/)
+   assert.match($('lauf42').textContent,/0:45/)
+   $('bpm44').value='120';$('bpm44').onchange()
+   assert.match($('senden42').textContent,/72 s/)
+   assert.match($('now41').textContent,/Drop/)
+   const count=sent.length
+   $('opening44').click()
+   assert.equal($('typ42').value,'opening')
+   assert.equal(sent.length,count)
+  }
+ }
+ console.log('Gift routes, separate shows, disc into next chapter, tempo and cumulative timing OK')
+}
+
+async function projection42(){
+ const memory=new Map([['malodic-start','37']]),saved=new Map(memory)
+ const a=tab(memory,'receiver','#lichtspiele'),{$,panel,sent}=a
+ assert.equal($('welt42').hidden,false)
+ assert.equal($('scenes41').hidden,true)
+ assert.equal($('filmPage41').hidden,true)
+ assert.equal($('bilder42').children.length,9)
+ assert.match($('senden42').textContent,/144 s/)
+ assert.match($('lauf42').textContent,/2:24/)
+ const tiles=$('bilder42').children.slice()
+ tiles[4].click()
+ assert.match($('now41').textContent,/Kilimandscharo/)
+ $('zeit42').value='2879';$('zeit42').oninput()
+ assert.match($('now41').textContent,/Auf Band/)
+ assert.equal($('pause40').textContent,'Abspielen')
+ assert.equal($('lauf42').textContent,'2:23 / 2:24')
+ $('kurz42').click()
+ assert.match($('senden42').textContent,/48 s/)
+ $('mix42').click()
+ for(const id of ['senden42','zeit42','leeren42','pause40'])assert.equal($(id).disabled,true,id)
+ await $('senden42').onclick()
+ tiles[4].click();tiles[5].click();tiles[4].click()
+ assert.equal(tiles[5].children[2].textContent,'1')
+ assert.equal(tiles[4]['aria-pressed'],'false')
+ assert.match($('senden42').textContent,/Solo senden · 16 s/)
+ assert.equal(sent.length,0)
+ const set=(k,v)=>Object.defineProperty(panel,k,{value:v,configurable:true})
+ a.simulate(1)
+ set('canReadVersion',false)
+ await $('senden42').click()
+ assert.equal(sent.length,0)
+ assert.match($('result40').textContent,/4.096/)
+ set('canReadVersion',true)
+ await $('senden42').click()
+ assert.equal(sent.length,1)
+ assert.equal(sent[0][0].shot.name,'Mondwald')
+ tiles[4].click();tiles[8].click()
+ assert.equal(tiles[8].children[2].textContent,'3')
+ await $('senden42').click()
+ assert.match($('result40').textContent,/3 Plätze/)
+ assert.equal(sent.length,1)
+ a.simulate(9)
+ let unlock
+ const send=panel.sendSequence
+ panel.sendSequence=clips=>new Promise(resolve=>{unlock=()=>resolve(send(clips))})
+ const first=$('senden42').click()
+ for(const id of ['tempo42','typ42','gesamt42','mix42','pause40','leeren42','senden42','zurueck42','zeit42','spiele42','kurz42','premierePage41'])
+  assert.equal($(id).disabled,true,id)
+ assert(tiles.every(t=>t.disabled))
+ tiles[4].onclick();$('kurz42').onclick();await $('senden42').onclick()
+ unlock();await first
+ panel.sendSequence=send
+ assert.deepEqual(sent[1].map(x=>x.shot.name),['Mondwald','Kilimandscharo','Auf Band'])
+ assert.equal(sent[1][0],sent[0][0])
+ assert(!tiles.some(t=>t.disabled))
+ $('gesamt42').click()
+ const tempo=t=>{$('tempo42').value=String(t);$('tempo42').onchange()}
+ tempo(4)
+ assert.match($('senden42').textContent,/115,2 s/)
+ await $('senden42').click()
+ assert.equal(sent[2].length,9)
+ assert.ok(sent[2].every(c=>c.d.length===320&&c.d.every(t=>t===40)&&c.shot.cycle===12800))
+ const mode=m=>{$('typ42').value=m;$('typ42').onchange()}
+ mode('linie')
+ assert.equal($('zeit42').max,'5759')
+ assert.equal($('lauf42').textContent.slice(-4),'3:50')
+ $('mix42').click();tiles[1].onclick()
+ assert.equal($('senden42').disabled,true)
+ const next=$('bilder42').children
+ next[1].click();next[2].click()
+ $('leeren42').click()
+ assert.equal($('senden42').disabled,true)
+ tempo(3);$('kurz42').click()
+ assert.match($('senden42').textContent,/57,6 s/)
+ await $('senden42').click()
+ assert.deepEqual(sent[3].map(x=>x.shot.name),['Safari','Seewind','Zugabe'])
+ assert.ok(sent[3].every(c=>c.d.length===640&&c.d.every(t=>t===30)))
+ $('gesamt42').click();tempo(5)
+ assert.match($('senden42').textContent,/288 s/)
+ assert.match($('lauf42').textContent,/4:48/)
+ await $('senden42').click()
+ assert.equal(sent[4].length,9)
+ $('reelPage41').click()
+ assert.equal($('welt42').hidden,true)
+ await $('senden42').onclick();await $('zurueck42').onclick()
+ assert.equal(sent.length,5)
+ $('spiele42').click()
+ assert.equal($('welt42').hidden,false)
+ mode('film')
+ set('canReadVersion',false)
+ await $('zurueck42').click()
+ assert.equal(sent[5].length,9)
+ assert.equal(sent[5].reduce((n,c)=>n+c.data.bytes.length,0),668512)
+ $('close').click()
+ await $('senden42').onclick()
+ assert.equal(sent.length,6)
+ assert.deepEqual(memory,saved)
+ const direct=tab(new Map(),'receiver','#lichtschrift')
+ assert.equal(direct.$('typ42').value,'linie')
+ assert.equal(direct.$('welt42').hidden,false)
+ assert.equal(direct.sent.length,0)
+ console.log('Both programmes, custom order, speed, preview, locks and original fallback OK')
+}
+
 async function main(){
+ await standby45()
+ await giftShows44()
+ await projection42()
  await scenesAndCompact41()
  await glanzTest40()
  await quickStart40()

@@ -4,6 +4,22 @@ Der [Standard für neue Filme](FILME.md) verwendet eine durchgehende Zeitachse u
 
 Eine kurze Animation nutzt im Normalfall ein einziges Programm. Die [Original-Premiere](https://malodic.finnjona.chatgpt.site/#premiere) verwendet weiterhin `master30(32, .85, 120)`. Die [Reiseszenen](https://malodic.finnjona.chatgpt.site/#gipfel) und ein [eigener Film](https://malodic.finnjona.chatgpt.site/#film) können ebenfalls alle neun Plätze nutzen. [Einzelmotiv gestalten](https://malodic.finnjona.chatgpt.site/#ki) · [KI-Formate](KI-SHOWS.md)
 
+## Geschenkfilme und Standby
+
+Die sechs Programme im [Generator](film42/README.md) nutzen 46 Kapitel. Vier davon sind in zwei Filmen identisch. Die App speichert die Bilddaten dieser Kapitel jeweils einmal. Vor dem Senden prüft sie Maße, Bildanzahl, Verzögerungen und das 80.000-Byte-Limit je Programm. Beim getesteten CoolLEDUX meldete das Statusprofil neun Plätze und 4.096 Byte pro Block. Die Anzahl der Plätze beschreibt die aktive Folge. Welche früheren Programme noch abrufbar sind, erkennt die App an den einzelnen Antworten beim Senden.
+
+Beim letzten Austausch des dritten Opening-Kapitels akzeptierte das Testgerät acht der neun Programme direkt. Die bestätigte Folge umfasste 536.477 Byte Programmdaten. Mit dem neuen Übergang und Protokollaufwand wurden 83.450 Byte in 344 Schreibvorgängen übertragen. Nach 2,655 Sekunden war die Folge bestätigt. Die Datenphase dauerte 2,312 Sekunden, entsprechend 36,1 kB/s. Dieser Wert gilt für den getesteten Mac und genau diesen Transfer.
+
+Die Zeitbasis von Techno hat zwölf Bilder pro Viertelnote. Für Bildgrenze *i* ab Beginn der gewählten Folge ergibt sich die Zeit in Hundertstelsekunden als `round(500 × i / BPM)`. Die Differenz zweier Grenzen ist die GIF-Bildzeit. Das begrenzt den Rundungsfehler der Zeitachse auf 5 ms. Die tatsächliche Anzeigezeit hängt außerdem vom Gerät ab. Bei 128 BPM dauern 1.728 Bilder 67,5 Sekunden, der Drop beginnt mit Bild 1.152 ab Null. Der andere Film „Opening“ nutzt 1.800 Bilder mit je 40 ms und hat seinen Einschlag bei 56 s.
+
+Bei zwei Kameramessungen pro Film lag die Wiederkehr der damaligen Opening-Fassung bei 72,00 bis 72,01 s und die der Techno-Fassung bei 67,49 s. Die Kamera lieferte etwa zwölf Bilder pro Sekunde. Die Messung kann einzelne ausgelassene Frames oder sehr kurze Ruckler übersehen. Danach änderten sich die Kapitel des Openings, der Übergang zur Wanderung und der Warp im Techno-Drop. Für diese letzten Änderungen liegt keine neue optische Messung vor.
+
+### Anzeige schalten
+
+Für das bestätigte 21-Byte-Profil mit neun Programmplätzen und 4.096 Byte pro Block zeigt die App den Schalter nur bei einem bekannten Statuswert an. Sie schreibt `05 00` für Standby oder `05 01` zum Einschalten. Das Testgerät hat beim Ausschalten keine verwertbare Einzelbestätigung geliefert. Nach erneutem Verbinden meldete es im Status `1F` an Index 1 den Wert 0. Die aktuelle App wartet nach dem Schreiben 120 ms und prüft diesen Status mit einer neuen Anfrage. Bei fehlender Bestätigung lässt sich der Zustand über erneutes Verbinden abfragen. Die App schaltet beim Verbinden kein Licht an. Die geänderte Abfragelogik ist mit simulierten Antworten getestet.
+
+Ein schwarzes Bild über **Anzeige leeren** ersetzt hingegen die aktive Folge. Zum vorübergehenden Ausschalten eignet sich **Anzeige ausschalten**.
+
 ## Ein Motiv entwerfen
 
 1. **Zeichne für 16 Zeilen.** Ein Bild hat 1.024 Pixel. Lege für jedes Bild ein neues `Uint8ClampedArray(3072)` an. Der Index der roten Komponente ist `3 * (64 * y + x)`, Grün und Blau folgen. Oben links ist `(0, 0)`. Halte den Hintergrund schwarz und lass um eine Silhouette oder Schrift einen dunklen Rand.

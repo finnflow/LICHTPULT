@@ -37,12 +37,13 @@
   </div>
   <div id="cutRow" hidden>
    <span id="cutLength"></span>
-   <button id="quickOpen40" hidden aria-haspopup="dialog">Schnellstart <span aria-hidden="true">›</span></button>
+   <button id="quickOpen40" hidden aria-haspopup="dialog">Opening &amp; Shows <span aria-hidden="true">›</span></button>
    <button id="resetPremiere" hidden aria-label="Zurück zum Original mit 85 % Helligkeit und 120 BPM">Zurück zum Original</button>
   </div>
   <button id="insertOpen37" class="subtle" hidden>In Premiere einsetzen</button>
   <div id="actions">
    <div id="progressWrap" hidden><progress id="progress" max="1" value="0" aria-label="Übertragung"></progress></div>
+   <button id="wake45" hidden class="quiet wide">Anzeige einschalten</button>
    <div id="primaryRow" class="line">
     <button class="primary" id="saveItem" hidden>Motiv speichern</button>
     <button class="quiet" id="preview" hidden>Vorschau</button>
@@ -264,9 +265,66 @@
  <div id="quick40" hidden>
   <div id="pages41" role="group" aria-label="Schnellstart">
    <button id="premierePage41" aria-controls="filmPage41" aria-pressed="true">Premiere</button>
-   <button id="reelPage41" aria-controls="scenes41" aria-pressed="false">Neue Szenen</button>
+   <button id="reelPage41" aria-controls="scenes41" aria-pressed="false">Reise</button>
+   <button id="spiele42" aria-controls="welt42" aria-pressed="false">Shows</button>
   </div>
   <div class="line"><h3 id="now41">Premiere · 120 BPM · 85 %</h3><button class="subtle" id="pause40">Pause</button></div>
+  <div id="welt42" hidden>
+   <div id="preview45">
+   <div class="glass"><canvas id="leinwand42" width="896" height="224" aria-label="Vorschau der Lichtspiele"></canvas></div>
+   <div id="spur42">
+    <input id="zeit42" type="range" min="0" max="2879" value="0" step="1" aria-label="Film durchsuchen">
+    <output id="lauf42" for="zeit42" aria-live="off"></output>
+   </div>
+   <div id="profil42">
+    <select id="typ42" aria-label="Programm">
+     <option value="opening">Opening · MALODIC</option>
+     <option value="techno">Techno · DJ-Set</option>
+     <option value="persoenlich">Zu zweit · Für Papa</option>
+     <option value="hochzeit">Hochzeit · Gold &amp; Rosé</option>
+     <option value="film">Kino · 18 Szenen</option>
+     <option value="linie">Lichtschrift · 36 Motive</option>
+    </select>
+    <span id="fest44" hidden></span>
+    <select id="bpm44" hidden aria-label="Techno-Tempo">
+     <option value="120">120 BPM</option>
+     <option value="124">124 BPM</option>
+     <option value="126">126 BPM</option>
+     <option value="128">128 BPM</option>
+     <option value="130">130 BPM</option>
+     <option value="132">132 BPM</option>
+     <option value="136">136 BPM</option>
+     <option value="140">140 BPM</option>
+    </select>
+    <select id="tempo42" aria-label="Abspieltempo">
+     <option value="5">1× Tempo</option>
+     <option value="4">1,25× Tempo</option>
+     <option value="3">1,67× Tempo</option>
+    </select>
+   </div>
+   </div>
+   <div id="chapters45">
+   <div id="wahl42" role="group" aria-label="Abspielreihenfolge">
+    <button id="gesamt42" aria-pressed="true">Alle neun</button>
+    <button id="kurz42" aria-pressed="false">Highlights</button>
+    <button id="mix42" aria-pressed="false">Eigene Folge</button>
+   </div>
+   <div id="bilder42" role="group" aria-label="Kapitel der Lichtspiele"></div>
+   <div class="line" id="zeile42">
+    <p id="folge42" class="hint"></p>
+    <button class="quiet" id="paar44" hidden>Wurf + Drop</button>
+    <button class="subtle" id="leeren42" hidden>Auswahl leeren</button>
+   </div>
+   </div>
+   <div id="tools45">
+   <div id="sendRow45">
+    <button id="quickLink45" class="quiet" hidden>Verbinden</button>
+    <button id="senden42" class="primary wide">Film senden · 144 s</button>
+   </div>
+   <button id="opening44" class="subtle wide" hidden>Zum Opening fürs Geschenk</button>
+   <button id="zurueck42" class="subtle wide">Original-Premiere senden · 72 s</button>
+   </div>
+  </div>
   <div id="scenes41" hidden>
    <div class="glass"><canvas id="screen41" width="896" height="224" aria-label="Vorschau der Szene"></canvas></div>
    <div id="scrub41">
@@ -314,6 +372,7 @@
   </details>
   </div>
   <div id="feedback40">
+   <button class="quiet wide" id="quickPower45" hidden>Anzeige einschalten</button>
    <progress id="progress40" hidden max="1" value="0" aria-label="Übertragung"></progress>
    <p class="hint" id="result40" role="status"></p>
   </div>
@@ -369,6 +428,8 @@
   <p id="device"></p>
   <p class="hint" id="setup40" hidden></p>
   <button class="quiet wide" id="reconnect36" hidden>Erneut verbinden</button>
+  <button class="quiet wide" id="power45" hidden>Anzeige ausschalten</button>
+  <p id="powerNote45" class="hint" hidden>Der Film bleibt gespeichert. Im Standby braucht das Schild weiter Strom.</p>
   <details id="dimmer37" hidden>
    <summary>Schild direkt dimmen · <span id="dimmerValue37"></span></summary>
    <p>Wirkt sofort auf alle Motive am Schild. Die Helligkeit im Film bleibt unverändert. Mit 100 % hebst du die Dimmung auf.</p>
@@ -450,10 +511,14 @@
    <p>Falls das nicht klappt, kopiere die Adresse und füge sie oben in Bluefy ein.</p>
    <div class="copyLine"><span>malodic.finnjona.chatgpt.site</span><button class="subtle" id="copy">Kopieren</button></div>
   </details>
-  <h3>Zurück zur Premiere</h3>
+  <h3>Die Geschenkshows</h3>
+  <p>Im Opening führt der Sternenflug durch das O von MALODIC zur Wanderung. Nach dem Volleyball fliegt die Platte vom DJ-Pult auf dich zu. Zum Schluss leuchtet DANKE PAPA. Wähle im Menü auch Techno, Zu zweit, Hochzeit, Kino oder Lichtschrift.</p>
+  <button id="present44" class="quiet wide">Opening &amp; Shows</button>
+  <p>Erst Senden ändert das Schild. Es spielt die zuletzt gesendete Folge selbstständig. Bleibt das Schild dunkel, tippe auf „Verbinden“ und dann auf „Anzeige einschalten“. Für den Geschenkstart wähle im Opening „Alle neun“ und sende es noch einmal.</p>
+  <h3>Frühere Premiere</h3>
   <p>Der Film läuft 72 Sekunden bei 120 BPM und 85 % Helligkeit. Änderungen an der Premiere gelten nur bis zum Motivwechsel. „Zurück zum Original“ stellt die Vorschau wieder auf die getesteten Werte. Wähle „Film aufs Schild“ und warte, bis alle neun Teile bestätigt sind.</p>
   <button id="restoreFilm" class="quiet wide">Premiere vorbereiten</button>
-  <p>Mit „Schnellstart“ in der Original-Premiere wählst du ein Kapitel als Solo oder lässt den ganzen Film dort beginnen. Erst „Senden“ ändert die Anzeige. Das Schild fordert fehlende Teile nach.</p>
+  <p>Über „Opening &amp; Shows“ → „Premiere“ wählst du ein Kapitel als Solo oder lässt den ganzen Film dort beginnen. Erst „Senden“ ändert die Anzeige. Das Schild fordert fehlende Teile nach.</p>
   <p id="helpLocked" class="hint" hidden>Beende zuerst die Bearbeitung, Show oder Übertragung, um eine andere Vorschau zu wählen.</p>
   <details><summary>Eigene Motive und KI</summary><p>Unter „Motive“ → „Motiv hinzufügen“ kannst du Namen eingeben, Bilder laden oder mit KI gestalten. Beschreibe die Idee, wähle den Stil und kopiere den fertigen Prompt in einen KI-Chat. Füge die Antwort in Schritt 3 ein. Unter „Format ändern“ in Schritt 2 findest du auch Filme für neun Plätze und Live-Abendshows. Speichern legt das Motiv in diesem Browser ab. Zum Mitnehmen kannst du eigene Text- und Formelmotive über „Kopieren“ sichern.</p></details>
   <details id="inboxGuide"><summary>Post von Finn</summary><p>Tippe auf den Briefumschlag und gib den Einmalcode von Finn ein. Nimm nur die Motive an, die du behalten möchtest. Mit „Mit KI ändern“ kannst du aus einem Text- oder Formelmotiv eine Variante machen.</p></details>
@@ -482,5 +547,5 @@
 <script src="gif.js"></script><script src="ux.js"></script><script src="native.js"></script><script src="codec21.js"></script>
 <script src="art.js"></script><script src="club24.js"></script><script src="kinetic24.js"></script><script src="time25.js"></script>
 <script src="event23.js"></script><script src="cathedral23.js"></script><script src="mercury23.js"></script>
-<script src="gemini.js"></script><script src="gemini-effects.js"></script><script src="toast.js"></script><script src="wedding.js"></script><script src="beats.js"></script><script src="voyage27.js"></script><script src="party27.js"></script><script src="winter27.js"></script><script src="hearth27.js"></script><script src="dinner29.js"></script><script src="wedding29.js"></script><script src="premiere29.js"></script><script src="cinema30.js"></script><script src="finale30.js"></script><script src="opus30.js"></script><script src="foil30.js"></script><script src="silk30.js"></script><script src="set.js"></script><script src="cuts30.js"></script><script src="custom.js"></script><script src="pixel.js"></script><script src="score32.js"></script><script src="studio32.js"></script><script src="library.js"></script><script src="instance.js"></script><script src="panel.js"></script><script src="show26.js"></script><script src="guide31.js"></script><script src="compact34.js"></script><script src="preload34.js"></script><script src="wizard34.js"></script><script src="transparent36.js"></script><script src="insert37.js"></script><script src="direct38.js"></script><script src="art39.js"></script><script src="reserve40.js"></script><script src="reise41.js"></script><script src="quick40.js"></script><script src="app.js"></script><script src="post.js"></script>
+<script src="gemini.js"></script><script src="gemini-effects.js"></script><script src="toast.js"></script><script src="wedding.js"></script><script src="beats.js"></script><script src="voyage27.js"></script><script src="party27.js"></script><script src="winter27.js"></script><script src="hearth27.js"></script><script src="dinner29.js"></script><script src="wedding29.js"></script><script src="premiere29.js"></script><script src="cinema30.js"></script><script src="finale30.js"></script><script src="opus30.js"></script><script src="foil30.js"></script><script src="silk30.js"></script><script src="set.js"></script><script src="cuts30.js"></script><script src="custom.js"></script><script src="pixel.js"></script><script src="score32.js"></script><script src="studio32.js"></script><script src="library.js"></script><script src="instance.js"></script><script src="panel.js"></script><script src="show26.js"></script><script src="guide31.js"></script><script src="compact34.js"></script><script src="preload34.js"></script><script src="wizard34.js"></script><script src="transparent36.js"></script><script src="insert37.js"></script><script src="direct38.js"></script><script src="art39.js"></script><script src="reserve40.js"></script><script src="reise41.js"></script><script src="film42.js"></script><script src="lichtspiele42.js"></script><script src="quick40.js"></script><script src="app.js"></script><script src="post.js"></script>
 </body></html>

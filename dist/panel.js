@@ -200,6 +200,9 @@ function createPanel26(onChange=()=>{},testWindow=1){
    },
    async exchange(packet,cmd,width=packet.length,slot=0){
     if(closed||!device?.gatt.connected)throw dropped()
+    // A status frame started before this query cannot confirm a setting,
+    // even if its final fragment arrives during the new GATT write.
+    if(cmd===31){buf=null;escaped=false}
     const echo=packetBody(packet)
     const request={cmd,echo,slot}
     const response=new Promise(done=>{request.done=done;pending=request})
@@ -222,9 +225,9 @@ function createPanel26(onChange=()=>{},testWindow=1){
       }catch(e){throw request.error||e}finally{cancelWrite=null}
       if(request.error)throw request.error
      }
-     // Brightness commands can be silent or echoed. Only a separate
-     // device status read can establish the level actually applied.
-     if(cmd===4)return
+     // Brightness and power writes can be silent or echoed. Both settings
+     // are confirmed by a separate 1F query after the write completes.
+     if(cmd===4||cmd===5)return
      const reply=await deadline(response,cmd===31?750:cmd===253?1900:cmd===9?1800:cmd===3?4500:8000).catch(e=>{
       // Silence after a completed optional query can mean unsupported firmware.
       if(cmd===253&&!closed&&device?.gatt.connected)throw fault('Gerätekennung fehlt.')
@@ -267,6 +270,7 @@ function createPanel26(onChange=()=>{},testWindow=1){
   rx.direct38=profile37(info)
   rx.large=(initial||rx.large)&&rx.direct38&&rx.width===244&&limit36===1
   rx.brightness=level37(info)
+  rx.powerState=rx.direct38&&[0,1].includes(info[1])?info[1]:null
  }
  // Only query the current link on request. The two bytes preceding the
  // tag length are opaque and must not select features or transport limits.
@@ -291,6 +295,32 @@ function createPanel26(onChange=()=>{},testWindow=1){
   }catch(e){
    if(active===op&&link===rx&&e.retryable!==false)resetChannel()
    if(!connected())message='Gerätekennung nicht bestätigt. Bitte neu verbinden.'
+   throw fault(message)
+  }finally{
+   if(active===op){active=null;emit(message)}
+  }
+ }
+ async function setDisplayPower(enabled){
+  if(typeof enabled!=='boolean')throw fault('Unbekannter Schaltzustand.')
+  if(active)throw fault('Warte, bis die Übertragung abgeschlossen ist.')
+  if(!connected()||link.powerState==null)throw fault('Kein kompatibles Schild verbunden.')
+  const op=active={},rx=link,value=Number(enabled)
+  let message='Schaltzustand nicht bestätigt. Bitte neu verbinden.'
+  try{
+   emit(enabled?'Schalte die Anzeige ein …':'Schalte die Anzeige aus …')
+   await rx.exchange(envelope([5,value]),5)
+   check(op)
+   await sleep(120)
+   check(op)
+   const status=await rx.exchange(envelope([31]),31)
+   check(op)
+   if(!connected()||link!==rx)throw dropped()
+   updateProfile38(rx,status)
+   if(rx.powerState!==value)throw fault(message)
+   message=enabled?'Anzeige eingeschaltet · bestätigt':'Anzeige ausgeschaltet · bestätigt'
+   return enabled
+  }catch(e){
+   if(active===op&&link===rx)resetChannel()
    throw fault(message)
   }finally{
    if(active===op){active=null;emit(message)}
@@ -627,7 +657,8 @@ function createPanel26(onChange=()=>{},testWindow=1){
   }
  }
  return {
-  connect:()=>run(null),disconnect,setBrightness,readVersion,
+  connect:()=>run(null),disconnect,setBrightness,readVersion,setDisplayPower,
+  get powerState(){return connected()?link.powerState:null},
   get canReadVersion(){return !active&&connected()&&link.direct38},
   get version(){return connected()?link.version??null:null},
   sendGraphic:async(choice,theme,pace)=>{

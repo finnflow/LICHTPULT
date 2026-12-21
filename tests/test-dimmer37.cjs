@@ -6,6 +6,7 @@ const source=['ux.js','native.js','direct38.js','panel.js'].map(name=>fs.readFil
 const init=Function('navigator','window','performance','setTimeout','clearTimeout','Date','module',
  source+';return createPanel26()')
 const profile=level=>[31,1,level,0,1,0,4,0,9,1,...Array(9).fill(0),16,0]
+const powerProfile=state=>profile(204).with(1,state)
 const clip={shot:{name:'Gold'},data:{bytes:[0,1,2,3,7,9,12]}}
 const project='TESTPANEL_01_16x00064_SAMPLE1'
 const identity=(tag=project,code=30)=>[253,1,code>>8,code&255,tag.length,...Buffer.from(tag)]
@@ -17,10 +18,10 @@ function frame(bytes){
  return Buffer.from([1,...payload.flatMap(v=>v>=1&&v<=3?[2,v^4]:[v]),3])
 }
 
-// Virtual clock. A completed write, a 04 notification and a subsequent
+// Virtual clock. A completed write, a 04/05 notification and a subsequent
 // 1F status are independent events. None requires a real Bluetooth adapter.
 function rig({initial=profile(255),ack=null,readback=profile,fail='',clockAck=[9,0],cached=false,versionAck=null}={}){
- let now=0,chosen=0,setting=null,writing=false
+ let now=0,chosen=0,setting=null,writing=false,staleTail=null
  const queue=[],listeners=new Set(),watchers=new Set(),writes=[]
  function schedule(fn,ms){
   const task={fn,at:now+ms}
@@ -46,11 +47,14 @@ function rig({initial=profile(255),ack=null,readback=profile,fail='',clockAck=[9
   }
   return promise
  }
+ function fragment(part){
+  for(const f of listeners)f({target:{value:new DataView(part.buffer,part.byteOffset,part.length)}})
+ }
  function notify(payload){
   if(!payload)return
   const bytes=frame(payload),cut=bytes.indexOf(2)+1||1
-  for(const part of [bytes.subarray(0,cut),bytes.subarray(cut)])
-   for(const f of listeners)f({target:{value:new DataView(part.buffer,part.byteOffset,part.length)}})
+  fragment(bytes.subarray(0,cut))
+  fragment(bytes.subarray(cut))
  }
  function receive(bytes){
   const raw=[]
@@ -58,7 +62,7 @@ function rig({initial=profile(255),ack=null,readback=profile,fail='',clockAck=[9
   const p=raw.slice(2)
   assert.deepEqual(bytes,frame(p))
   writes.push({p,at:now})
-  const reply=payload=>schedule(()=>notify(payload),4)
+  const reply=payload=>payload&&schedule(()=>notify(payload),4)
   if(p[0]===13)return reply([13,0])
   if(p[0]===253){
    assert.deepEqual(p,[253])
@@ -70,13 +74,20 @@ function rig({initial=profile(255),ack=null,readback=profile,fail='',clockAck=[9
   if(p[0]===3)return reply([3,0,p[6],p[7],0])
   if(p[0]===31){
    if(setting===null)return reply(initial)
+   if(staleTail)fragment(staleTail)
    return reply(readback(setting))
   }
-  assert.equal(p[0],4)
+  assert.ok([4,5].includes(p[0]))
   setting=p[1]
   if(fail==='disconnect')return gatt.disconnect()
-  if(fail==='early')notify(profile(setting))
+  if(fail==='early')notify(p[0]===5?powerProfile(setting):profile(setting))
+  if(fail==='split'){
+   const bytes=frame(powerProfile(setting))
+   fragment(bytes.subarray(0,8))
+   staleTail=bytes.subarray(8)
+  }
   if(ack==='echo')return reply(p)
+  if(ack==='late')return schedule(()=>notify([5,0]),124)
   if(ack)return reply(ack)
  }
  const characteristic={
@@ -90,7 +101,7 @@ function rig({initial=profile(255),ack=null,readback=profile,fail='',clockAck=[9
     assert.ok(!overlap&&gatt.connected,'GATT writes must be serialized on an active connection')
     writing=false
     receive(Buffer.from(chunk))
-    if(fail==='write'&&writes.at(-1).p[0]===4)return reject(Error('GATT write failed'))
+    if(fail==='write'&&[4,5].includes(writes.at(-1).p[0]))return reject(Error('GATT write failed'))
     if(fail==='versionWrite'&&writes.at(-1).p[0]===253)return reject(Error('GATT write failed'))
     if(gatt.connected)resolve()
    },3))
@@ -110,8 +121,100 @@ function rig({initial=profile(255),ack=null,readback=profile,fail='',clockAck=[9
   constructor(...args){super(...(args.length?args:[WallClock.now()]))}
  }
  const panel=init(nav,{isSecureContext:true,addEventListener(){}},{now:()=>now},schedule,cancel,WallClock)
- return {panel,run,writes,schedule,drop:()=>gatt.disconnect(),get chosen(){return chosen},commands:()=>writes.map(w=>w.p)}
+ return {panel,run,writes,schedule,drop:()=>gatt.disconnect(),get chosen(){return chosen},commands:()=>writes.map(w=>w.p),
+  get timers(){return queue.length}}
 }
+
+for(const ack of [null,'echo',[5,0],'late'])test('Power is confirmed only by a fresh 1F, 05 reply '+ack,async()=>{
+ const t=rig({ack,readback:powerProfile}),p=t.panel
+ await t.run(p.send(clip))
+ const report=p.report
+ assert.equal(p.powerState,1)
+ for(const enabled of [false,true]){
+  const n=t.writes.length
+  const change=p.setDisplayPower(enabled)
+  await rejects(p.setDisplayPower(!enabled))
+  await rejects(p.setBrightness(100))
+  await rejects(p.send(clip))
+  assert.equal(await t.run(change),enabled)
+  assert.deepEqual(t.commands().slice(n),[[5,Number(enabled)],[31]])
+  const gap=t.writes[n+1].at-t.writes[n].at
+  assert.ok(gap>=120&&gap<500,'allow settling without waiting for a 05 ACK')
+  assert.equal(p.powerState,Number(enabled))
+  assert.equal(p.brightness,204)
+  assert.equal(p.capacity,9)
+  assert.equal(p.confirmed,'Gold')
+  assert.equal(p.report,report)
+  assert.equal(p.busy,false)
+  assert.equal(t.timers,0)
+ }
+})
+
+test('A connection or programme upload never turns the display on',async()=>{
+ const t=rig({initial:powerProfile(0)}),p=t.panel
+ assert.equal(p.powerState,null)
+ await rejects(p.setDisplayPower(true))
+ assert.equal(t.chosen,0)
+ await t.run(p.connect())
+ assert.equal(p.powerState,0)
+ for(const value of [0,1,null,undefined,'true'])await rejects(p.setDisplayPower(value))
+ const upload=p.send(clip)
+ await rejects(p.setDisplayPower(true))
+ await t.run(upload)
+ t.drop()
+ assert.equal(p.powerState,null)
+ await t.run(p.connect())
+ assert.equal(p.powerState,0)
+ assert.deepEqual(t.commands().map(p=>p[0]),[13,31,2,3,13,31])
+ assert.equal(t.timers,0)
+})
+
+test('Unknown switch state or unsupported profile disables power control',async()=>{
+ for(const initial of [null,powerProfile(2),powerProfile(0).with(8,8),powerProfile(1).slice(0,-1)]){
+  const t=rig({initial}),p=t.panel
+  await t.run(p.connect())
+  assert.equal(p.powerState,null)
+  await rejects(p.setDisplayPower(false))
+  assert.deepEqual(t.commands().map(p=>p[0]),[13,31])
+  assert.equal(t.timers,0)
+ }
+})
+
+for(const [fail,status] of [
+ ['early',null],['split',null],['missing',null],['mismatch',powerProfile(1)],
+ ['invalid',powerProfile(2)],['short',powerProfile(0).slice(0,-1)],['profile',powerProfile(0).with(19,8)]
+])test('Unconfirmed switch state closes the link without retry — '+fail,async()=>{
+ const t=rig({ack:[5,0],fail,readback:()=>status}),p=t.panel
+ await t.run(p.connect())
+ await assert.rejects(t.run(p.setDisplayPower(false)),/Schaltzustand nicht bestätigt/)
+ assert.deepEqual(t.commands().slice(2),[[5,0],[31]])
+ assert.equal(p.connected,false)
+ assert.equal(p.powerState,null)
+ assert.equal(p.busy,false)
+ assert.equal(t.timers,0)
+})
+
+for(const fail of ['write','disconnect'])test('Failed power write stops before the query — '+fail,async()=>{
+ const t=rig({fail,readback:powerProfile}),p=t.panel
+ await t.run(p.connect())
+ await assert.rejects(t.run(p.setDisplayPower(false)),/Schaltzustand nicht bestätigt/)
+ assert.deepEqual(t.commands().slice(2),[[5,0]])
+ assert.equal(p.powerState,null)
+ assert.equal(p.busy,false)
+ assert.equal(t.timers,0)
+})
+
+for(const duringQuery of [false,true])test('Disconnect cancels power confirmation, pending 1F='+duringQuery,async()=>{
+ const t=rig({readback:()=>null}),p=t.panel
+ await t.run(p.connect())
+ const change=p.setDisplayPower(false)
+ t.schedule(()=>p.disconnect(),duringQuery?150:60)
+ await assert.rejects(t.run(change),/Schaltzustand nicht bestätigt/)
+ assert.deepEqual(t.commands().slice(2),duringQuery?[[5,0],[31]]:[[5,0]])
+ assert.equal(p.powerState,null)
+ assert.equal(p.busy,false)
+ assert.equal(t.timers,0)
+})
 
 test('Read the project tag only on request, store it on the current link and leave the programme alone',async()=>{
  const t=rig({versionAck:identity()}),p=t.panel

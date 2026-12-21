@@ -4,17 +4,38 @@ Ein kleines DJ-Lichtpult für ein 64 × 16 Pixel großes CoolLEDUX-Panel. Es ber
 
 [App öffnen](https://malodic.finnjona.chatgpt.site/) · [Rundgang](https://malodic.finnjona.chatgpt.site/#start) · [Mit KI gestalten](https://malodic.finnjona.chatgpt.site/#ki) · [Eigene App mit GitHub und Gemini](WEITERENTWICKELN.md) · [KI-Anleitung](KI.md) · [Eigene Filme programmieren](FILME.md) · [Technik und Messwerte](TECHNIK.md)
 
-## Vom ersten Bild zur Premiere
+## Das Geschenk starten
+
+[Opening & Shows öffnen](https://malodic.finnjona.chatgpt.site/#opening). Der Programmwähler steht unter der LED-Vorschau. Wähle **Alle neun** und **Opening senden · 72 s**, um die komplette Geschenkfassung aufzuspielen. Nach der Bestätigung wiederholt das Schild die Folge ohne Handy. Nur die zuletzt gesendete Folge ist aktiv.
+
+Bleibt das Schild nach dem Anschließen dunkel, tippe auf **Verbinden**, wähle dein CoolLEDUX und tippe auf **Anzeige einschalten**. Unter **Verbunden → Anzeige ausschalten** versetzt du das Display wieder in Standby. Das Programm bleibt gespeichert. Die Schalter erscheinen nur bei passender Geräterückmeldung.
+
+| Programm | Dauer | Was auf dem Schild passiert |
+| --- | ---: | --- |
+| [Opening](https://malodic.finnjona.chatgpt.site/#opening) | 72 s | MALODIC, Sternenflug und Warp. Durch das O geht es auf die Wanderung. Nach dem Aufstieg zum Uhuru Peak folgen Volleyball, der DJ mit zwei Tellern, der Wurf und DANKE PAPA. |
+| [Techno](https://malodic.finnjona.chatgpt.site/#techno) | 67,5 s bei 128 BPM | 36 Takte mit kurzen Motiven. Die Platte trifft bei 45 s auf den Drop, die Buchstaben leuchten auf und der Warp setzt ein. Kein Raumschiff. |
+| [Hochzeit](https://malodic.finnjona.chatgpt.site/#hochzeit) | 32 s | Ringe, erster Tanz, zwei Schwäne und ein Feuerwerk in Gold und Rosé. |
+| [Zu zweit](https://malodic.finnjona.chatgpt.site/#persoenlich) | 48 s | Wandern, Kilimandscharo, Volleyball, DJ und ein Gruß an Papa. |
+| [Kino](https://malodic.finnjona.chatgpt.site/#lichtspiele) | 144 s | 18 Szenen auf neun Programmplätzen. |
+| [Lichtschrift](https://malodic.finnjona.chatgpt.site/#lichtschrift) | 288 s | 36 Motive auf neun Programmplätzen. |
+
+**Wurf + Drop** stellt in Opening und Techno die zwei passenden Kapitel zusammen. **Eigene Folge** spielt Kapitel in der Reihenfolge deiner Auswahl. Der Zeitregler pausiert die Vorschau. Die Anzeige am Gerät ändert sich erst beim Senden.
+
+Techno bietet acht feste Tempi von 120 bis 140 BPM. Jedes Kapitel dauert vier Takte. Das Schild hört keine Musik mit. Stimme den Track selbst auf den Film ab. Ein Tempowechsel verändert die Bildzeiten und kann eine neue Übertragung aller Kapitel auslösen.
+
+[Die sechs Filme aus dem Quellcode erzeugen](film42/README.md) · [Zeitmessung und Standby](TECHNIK.md#geschenkfilme-und-standby)
+
+## Die frühere Premiere und Einzelmotive
 
 - **Zum Ausprobieren** wähle unter **Motive** eine kurze Animation. Die Vorschau läuft ohne Schild. Beim ersten Senden wählst du dein CoolLEDUX in einem Browser mit Web Bluetooth aus, etwa Chrome am Mac oder Bluefy auf dem iPhone. Ein Upload ersetzt die laufende Anzeige.
-- **Für den Auftritt** öffne [Premiere](https://malodic.finnjona.chatgpt.site/#premiere). Der einzige mitgelieferte Film beginnt mit MALODIC in Gold. Über Warp und den roten Drop führt die Schleife zu Fanfare und Platin und wieder zurück zum Anfang. Der Link bereitet den getesteten Schnitt mit 120 BPM und 85 % Helligkeit vor. Erst **Film aufs Schild** überträgt ihn.
+- **Für den Auftritt** öffne [Premiere](https://malodic.finnjona.chatgpt.site/#premiere). Dieser frühere Film beginnt mit MALODIC in Gold. Über Warp und den roten Drop führt die Schleife zu Fanfare und Platin und wieder zurück zum Anfang. Der Link bereitet den getesteten Schnitt mit 120 BPM und 85 % Helligkeit vor. Erst **Film aufs Schild** überträgt ihn.
 - **Für den Betrieb ohne Handy** warte auf die Bestätigung aller neun Plätze. Trenne dann Bluetooth, ziehe das Stromkabel kurz ab und stecke es wieder ein. Prüfe, ob die ganze Runde von 72 Sekunden wieder läuft. Am getesteten Panel hat das funktioniert.
 
 ### Das Motiv wechseln
 
 1. **Motive → Einzelmotive → Aurum → Aufs Schild** ersetzt auch eine Folge mit neun Teilen. Am Testgerät brauchte der Wechsel 1,92 Sekunden. Du musst vorher keinen Platz freimachen.
 2. **Verbunden → Anzeige leeren → Schwarzes Bild senden** schaltet die Anzeige auf Schwarz. Das löscht weder die Bibliothek noch den gesamten Speicher des Schilds.
-3. Über **Premiere vorbereiten** in der Hilfe kommst du zurück zum Originaltempo und zur Helligkeit des Geschenkfilms. Die Einstellungen der anderen Motive bleiben erhalten. Zum Übertragen tippe auf **Film aufs Schild**.
+3. Über **Premiere vorbereiten** in der Hilfe kommst du zurück zum Originaltempo und zur Helligkeit der früheren Premiere. Die Einstellungen der anderen Motive bleiben erhalten. Zum Übertragen tippe auf **Film aufs Schild**.
 
 ### Direkt zu einem Kapitel
 
@@ -28,7 +49,7 @@ Unter **Kompakte Premiere** passen alle 1.440 Bilder in sieben Teile. Bei 72 Sek
 
 ### Kilimandscharo und drei weitere Szenen
 
-Im [Schnellstart unter Neue Szenen](https://malodic.finnjona.chatgpt.site/#gipfel) kannst du den Aufstieg mit Stirnlampen, den Sonnenaufgang und das Gipfelschild Bild für Bild ansehen. Zieh dazu den Regler unter der Vorschau. **Abspielen** setzt die Vorschau fort. Die drei weiteren Kacheln zeigen eine Nachtfahrt, einen springenden Buckelwal und einen Plattenspieler.
+Im [Schnellstart unter Reise](https://malodic.finnjona.chatgpt.site/#gipfel) kannst du den Aufstieg mit Stirnlampen, den Sonnenaufgang und das Gipfelschild Bild für Bild ansehen. Zieh dazu den Regler unter der Vorschau. **Abspielen** setzt die Vorschau fort. Die drei weiteren Kacheln zeigen eine Nachtfahrt, einen springenden Buckelwal und einen Plattenspieler.
 
 | Auswahl | Laufzeit | Programmplätze |
 | --- | ---: | ---: |

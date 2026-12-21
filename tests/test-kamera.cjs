@@ -70,10 +70,11 @@ function camera({studio=false,file=false,raf=false,changeHash,before,after,playE
  const mac=receiver(studio),location=new URL(file?mac.fallback:mac.online)
  if(changeHash)location.hash=changeHash
  const calls=[],timers=new Map(),callbacks=new Map(),events={},classes=new Set(),revoked=[],sent=[]
- const controls={};let counter=0,opens=0,released=0,read=0,constraints
+ const controls={},videoFrames=new Set(),writes=[]
+ let counter=0,opens=0,released=0,read=0,draws=0,wakes=0,constraints
  const pixels=new Uint8ClampedArray(128*32*4)
  for(let i=0;i<pixels.length;i+=4)pixels.set([23,42,99,255],i)
- const ctx={fillRect(){},drawImage(v,...args){this.rect=args},
+ const ctx={fillRect(){},drawImage(v,...args){this.rect=args;draws++},
   getImageData(){pixels[0]=++read%256;return {data:pixels}}}
  for(const [tag,id] of html.matchAll(/<[^>]+?\bid="([^"]+)"[^>]*>/g)){
   controls[id]={style:{},hidden:tag.includes(' hidden'),value:tag.match(/value="(\d+)"/)?.[1],getContext:()=>ctx,
@@ -82,20 +83,28 @@ function camera({studio=false,file=false,raf=false,changeHash,before,after,playE
  const listen=(k,f)=>{(events[k]??=[]).push(f)}
  const document={hidden:false,getElementById:id=>controls[id],querySelector:()=>video,addEventListener:listen,
   body:{classList:{add:k=>classes.add(k),remove:k=>classes.delete(k)}}}
- function postFrame(fn){callbacks.set(++counter,fn);return counter}
- const cancelFrame=handle=>callbacks.delete(handle)
+ function postFrame(fn,isVideo=false){
+  callbacks.set(++counter,fn)
+  if(isVideo)videoFrames.add(counter)
+  return counter
+ }
+ function cancelFrame(handle,isVideo=false){
+  if(callbacks.has(handle))assert.equal(videoFrames.has(handle),isVideo,'Falsche API zum Abmelden der Vorschau')
+  callbacks.delete(handle);videoFrames.delete(handle)
+ }
  const track={stopped:false,stop(){this.stopped=true}}
  const video={videoWidth:1280,videoHeight:720,readyState:2,currentTime:0,
   set src(x){queueMicrotask(()=>this.onloadeddata?.())},
   pause(){},load(){},removeAttribute(){},async play(){if(playError)throw Error('Wiedergabe verweigert')},
-  ...(!raf&&{requestVideoFrameCallback:postFrame,cancelVideoFrameCallback:cancelFrame})}
+  ...(!raf&&{requestVideoFrameCallback:fn=>postFrame(fn,true),cancelVideoFrameCallback:id=>cancelFrame(id,true)})}
  const navigator={
   mediaDevices:file?undefined:{async getUserMedia(opts){
    opens++;assert.equal(opts.audio,false);constraints=opts.video
    if(denied)throw Error('Keine Freigabe')
+   track.stopped=false
    return {getTracks:()=>[track],getVideoTracks:()=>[track]}
   }},
-  wakeLock:{async request(){return {async release(){released++}}}}
+  wakeLock:{async request(){wakes++;return {async release(){released++}}}}
  }
  async function fetch(url,options){
   const u=new URL(url),action=u.pathname.slice(mac.prefix.length)
@@ -119,20 +128,158 @@ function camera({studio=false,file=false,raf=false,changeHash,before,after,playE
  const source=script+'\n;({get mode(){return mode},get area(){return area},openSource})'
  const ui=vm.runInNewContext(source,{window:{addEventListener:listen},document,location,navigator,fetch,innerHeight:900,
   URL:{createObjectURL:()=> 'blob:fake',revokeObjectURL:u=>revoked.push(u)},AbortSignal:{timeout:ms=>({ms})},
+  localStorage:{getItem(){return null},setItem(key,value){writes.push([key,value])}},
   requestAnimationFrame:postFrame,cancelAnimationFrame:cancelFrame,
   setTimeout(fn,ms){timers.set(++counter,{fn,ms});return counter},clearTimeout:id=>timers.delete(id)
  },{filename:'kamera.html'})
  function tick(ms){
   video.currentTime=ms/1000
-  const batch=[...callbacks.values()];callbacks.clear()
+  const batch=[...callbacks.values()];callbacks.clear();videoFrames.clear()
   for(const fn of batch)fn(123456,{mediaTime:video.currentTime})
  }
  function hide(){document.hidden=true;for(const f of events.visibilitychange)f()}
  const preview=()=>file?ui.openSource({}):studio?controls.long.onclick():controls.cam.onclick()
  async function start(){await preview();await controls.start.onclick();assert.equal(ui.mode,'record')}
- return {mac,controls,ui,track,video,classes,calls,timers,callbacks,revoked,ctx,sent,preview,start,tick,hide,
+ return {mac,controls,ui,track,video,classes,calls,timers,callbacks,videoFrames,revoked,ctx,sent,preview,start,tick,hide,writes,
+  get draws(){return draws},get pixelReads(){return read},get wakes(){return wakes},
   get released(){return released},get opens(){return opens},get constraints(){return constraints}}
 }
+test('Vorschau zählt nur neue Kamerabilder pro Medienzeit und bleibt nach dem Ping vollständig lokal',async()=>{
+ for(const studio of [true,false]){
+  const c=camera({studio}),{hd,previewRate,previewHint,label,msg}=c.controls
+  hd.checked=true
+  c.video.videoWidth=1920;c.video.videoHeight=1080
+  await c.preview()
+  assert.match(msg.textContent,/1920 × 1080/)
+  assert.equal(previewRate.hidden,false)
+  assert.match(previewRate.textContent,/gemessen/)
+  assert.equal(c.constraints.frameRate.ideal,60)
+  const initial=c.draws
+  c.video.readyState=1;c.tick(0);c.video.readyState=2
+  for(let n=0;n<=25;n++){
+   const ms=5000+n*80
+   c.tick(ms);c.tick(ms);c.tick(NaN);c.tick(ms-1)
+  }
+  assert.equal(c.draws-initial,26)
+  assert.match(previewRate.textContent,/Vorschau 12,5 Bilder\/s/)
+  assert.equal(previewHint.hidden,false)
+  assert.match(previewHint.textContent,/ohne Full HD/)
+  assert.equal(hd.checked,true)
+  assert.equal(c.videoFrames.size,1)
+  assert.equal(c.callbacks.size,1)
+  for(let n=1;n<=40;n++)c.tick(7000+50*n)
+  assert.match(previewRate.textContent,/20,0 Bilder\/s/)
+  assert.equal(previewHint.hidden,true)
+  for(let n=1;n<=60;n++)c.tick(9000+1000*n/30)
+  assert.match(previewRate.textContent,/30,0 Bilder\/s/)
+  for(let n=1;n<=40;n++)c.tick(11000+n*50.1)
+  assert.match(previewRate.textContent,/< 20 Bilder\/s/)
+  assert.equal(previewHint.hidden,false)
+  assert.match(label.textContent,/Mac · 128 × 32 Pixel .*64 × 16 LEDs/)
+  assert.deepEqual(c.calls.map(call=>call.action),['ping'])
+  assert.equal(c.opens,1)
+  assert.equal(c.wakes+c.pixelReads+c.writes.length+c.mac.sessions.size,0)
+  assert.equal(c.timers.size,1)
+  c.controls.cancel.onclick()
+  assert.equal(c.callbacks.size+c.timers.size,0)
+  assert.equal(c.track.onended,null)
+  assert.equal(previewRate.hidden,true)
+  assert.equal(previewRate.textContent,'')
+ }
+})
+
+test('Beim Drehen, Umschalten und Neuöffnen beeinflussen alte Rückrufe die neue Vorschau nicht',async()=>{
+ const c=camera({studio:true}),{previewRate,previewHint,cancel,hd,msg}=c.controls
+ hd.checked=true
+ await c.preview()
+ for(let i=0;i<=20;i++)c.tick(i*100)
+ assert.match(previewRate.textContent,/10,0 Bilder/)
+ const [stale]=c.callbacks.values(),[oldTimer]=c.timers.values(),ended=c.track.onended
+ c.video.videoWidth=720;c.video.videoHeight=1280;c.video.onresize()
+ assert.match(msg.textContent,/720 × 1280/)
+ assert.match(previewRate.textContent,/gemessen/)
+ assert.equal(previewHint.hidden,true)
+ assert.equal(c.callbacks.size,1)
+ assert.equal(c.timers.size,0)
+ for(let i=0;i<=50;i++)c.tick(i*40)
+ assert.match(previewRate.textContent,/25,0 Bilder/)
+ c.video.videoWidth=1280;c.video.videoHeight=720;c.tick(2040)
+ assert.match(msg.textContent,/1280 × 720/)
+ assert.match(previewRate.textContent,/gemessen/)
+ cancel.onclick()
+ hd.checked=false
+ await c.preview()
+ for(let i=0;i<=20;i++)c.tick(i*100)
+ const draws=c.draws
+ stale(0,{mediaTime:20});oldTimer.fn();ended()
+ assert.equal(c.ui.mode,'preview')
+ assert.equal(c.draws,draws)
+ assert.equal(c.callbacks.size,1)
+ assert.match(previewRate.textContent,/10,0 Bilder/)
+ assert.doesNotMatch(previewHint.textContent,/Full HD/)
+ assert.equal(c.opens,2)
+ const [[id,alarm]]=c.timers
+ c.timers.delete(id);alarm.fn()
+ assert.match(previewRate.textContent,/Warte/)
+ assert.equal(previewHint.hidden,true)
+ for(let i=0;i<=50;i++)c.tick(10000+i*40)
+ assert.match(previewRate.textContent,/25,0 Bilder/)
+ c.track.onended()
+ assert.equal(c.ui.mode,'idle')
+ assert.equal(c.videoFrames.size+c.callbacks.size+c.timers.size,0)
+ assert.equal(previewRate.hidden,true)
+ assert.deepEqual(c.sent,['ping','ping'])
+})
+
+test('Beim Start und bei Mac-Freigabe endet die lokale Schleife vor der ersten Antwort',async()=>{
+ for(const studio of [false,true]){
+  const c=camera({studio}),{previewRate,previewHint,start,arm}=c.controls
+  await c.preview()
+  for(let i=0;i<=25;i++)c.tick(i*80)
+  const [stale]=c.callbacks.values()
+  const pending=(studio?arm:start).onclick()
+  assert.equal(c.timers.size+c.callbacks.size,0)
+  assert.equal(previewRate.hidden,true)
+  assert.equal(previewHint.hidden,true)
+  await pending;await settle()
+  if(studio){
+   assert.equal(c.ui.mode,'standby')
+   assert.equal(c.videoFrames.size,0)
+   assert.equal(c.callbacks.size,1)
+   assert.doesNotMatch(c.controls.sample.textContent,/Bilder\/s/)
+   assert.equal(c.mac.control('/control/start/10'),200)
+   await nextStudio(c)
+  }
+  assert.equal(c.ui.mode,'record')
+  stale(0,{mediaTime:30})
+  assert.equal(c.callbacks.size,1)
+  assert.equal(c.videoFrames.size,1)
+  c.tick(0);c.tick(50)
+  assert.equal(c.pixelReads,2)
+  if(studio)c.controls.revoke.onclick()
+  else await c.controls.stop.onclick()
+  await settle()
+  assert.equal((await c.mac.status()).frames,2)
+  assert.equal(c.callbacks.size+c.timers.size,0)
+ }
+})
+
+test('Eine Datei oder reine Bildschirmaktualisierungen liefern keine vorgetäuschte Kamerarate',async()=>{
+ for(const file of [false,true]){
+  const c=camera({file,raf:true})
+  await c.preview()
+  for(let i=0;i<180;i++)c.tick(i*17)
+  assert.equal(c.callbacks.size,file?0:1)
+  assert.equal(c.controls.previewRate.hidden,file)
+  if(!file)assert.match(c.controls.previewRate.textContent,/nicht verfügbar/)
+  assert.equal(c.timers.size+c.writes.length+c.pixelReads,0)
+  assert.deepEqual(c.sent,['ping'])
+  c.hide()
+  assert.equal(c.callbacks.size,0)
+  assert.equal(c.controls.previewRate.hidden,true)
+ }
+})
+
 test('Kamera meldet dem lokalen Mac die tatsächliche Auflösung erst nach Freigabe und vergisst sie beim Widerruf',async()=>{
  for(const [hd,w,h] of [[false,1280,720],[true,1280,720],[true,1920,1080],[true,1080,1920]]){
   const c=camera({studio:true})

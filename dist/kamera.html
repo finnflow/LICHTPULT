@@ -24,7 +24,8 @@ label{display:flex;align-items:center;gap:12px}input{flex:1;min-width:0;height:4
 #sample,#label{color:var(--gold);margin:3px 0 10px;font-variant-numeric:tabular-nums}
 canvas{display:block;width:100%;background:#09080d;image-rendering:pixelated;border-radius:6px;margin:9px auto 16px}
 small{display:block;color:var(--muted);font-size:.87rem}
-#msg{font-weight:550;color:var(--gold);overflow-wrap:anywhere}
+#msg,#previewRate{font-weight:550;color:var(--gold);overflow-wrap:anywhere}
+#previewRate{font-variant-numeric:tabular-nums}
 #stat{font-variant-numeric:tabular-nums;font-size:.92rem}
 .on #stat,.on #msg{color:#ffb4a1}
 #stop{background:#ffb4a1} a{color:var(--gold)}progress{width:100%;accent-color:var(--gold)}
@@ -40,7 +41,7 @@ small{display:block;color:var(--muted);font-size:.87rem}
 <small id="sample" hidden></small>
 </section>
 <section>
-<p id="msg" role="status">Bitte scanne den QR-Code am Mac, um die Kamera zu koppeln.</p>
+<p><span id="msg" role="status">Bitte scanne den QR-Code am Mac, um die Kamera zu koppeln.</span><span id="previewRate" hidden></span><small id="previewHint" hidden></small></p>
 <div id="source" hidden>
 <label id="quality" hidden><input type="checkbox" id="hd"><span>Mehr Details bei größerem Abstand<small>Full HD anfragen. Kann die Bildrate senken. Der Ausschnitt bleibt 128 × 32 Pixel groß.</small></span></label>
 <button id="long" hidden>Kamera für Mac-Steuerung öffnen</button>
@@ -78,7 +79,7 @@ const live=!!navigator.mediaDevices?.getUserMedia
 const say=s=>{el('msg').textContent=s}, show=(name,on=true)=>el(name).hidden=!on
 const info=el('help').textContent
 let stream,url,wake,mode='idle',cb,seq,id,queue,buffer,count,frames,first,last,sent,failure,timer
-let x=.5,y=.5,area,preview=0
+let x=.5,y=.5,area,preview,localPreview
 function idle(){
  // A legacy QR may still have the single-shot receiver. Return to its
  // original port when the studio attempt failed or the session ended.
@@ -140,9 +141,68 @@ el('screen').onpointermove=e=>{if(e.buttons)move(e)}
 el('size').oninput=el('height').oninput=adjust
 window.addEventListener('resize',()=>{if(mode==='preview')adjust()})
 let recordW,recordH
+function cancelPreview(){
+ const p=localPreview
+ localPreview=null
+ if(p)p.track.onended=null
+ if(p?.video)v.cancelVideoFrameCallback(preview)
+ else if(preview!=null)cancelAnimationFrame(preview)
+ preview=null
+ clearTimeout(p?.stale)
+ for(const name of ['previewRate','previewHint']){
+  show(name,false);el(name).textContent=''
+ }
+}
+// One callback paints the crop and counts delivered camera frames. A
+// display refresh or the requested track rate says nothing about new images.
+function startPreview(){
+ cancelPreview()
+ if(!stream||mode!=='preview')return
+ const video=!!(v.requestVideoFrameCallback&&v.cancelVideoFrameCallback)
+ const p=localPreview={video,w:v.videoWidth,h:v.videoHeight,track:stream.getVideoTracks()[0]}
+ p.track.onended=()=>{
+  if(p===localPreview&&mode==='preview'){close();idle();say('Kamera getrennt.')}
+ }
+ const rate=el('previewRate')
+ rate.textContent=video?' · Bildrate wird gemessen …':' · Bildrate in der Vorschau nicht verfügbar'
+ show('previewRate')
+ let from,lastTime=-Infinity,steps=0
+ function next(){preview=video?v.requestVideoFrameCallback(paint):requestAnimationFrame(paint)}
+ function paint(now,meta){
+  if(p!==localPreview||mode!=='preview')return
+  if(p.w!==v.videoWidth||p.h!==v.videoHeight)return showFormat()
+  const ms=Number.isFinite(meta?.mediaTime)?meta.mediaTime*1000:NaN
+  if(!video)draw()
+  else if(v.readyState>=2&&Number.isFinite(ms)&&ms>lastTime){
+   draw();lastTime=ms
+   if(from==null)from=ms
+   else steps++
+   if(ms-from>=2000){
+    const fps=steps*1000/(ms-from)
+    const value=fps<20&&fps>=19.95?'< 20':fps.toFixed(1).replace('.',',')
+    rate.textContent=' · Vorschau '+value+' Bilder/s'
+    el('previewHint').textContent=el('hd').checked?
+     'Für flüssigere Bewegung Kamera schließen und ohne Full HD neu öffnen.':
+     'Unter 20 Bildern/s können Bewegungsschritte fehlen.'
+    show('previewHint',fps<20)
+    from=ms;steps=0
+    clearTimeout(p.stale)
+    p.stale=setTimeout(()=>{
+     if(p!==localPreview)return
+     rate.textContent=' · Warte auf neue Kamerabilder …'
+     show('previewHint',false)
+     from=null;steps=0
+    },4000)
+   }
+  }
+  next()
+ }
+ next()
+}
 function showFormat(){
  say('Verbunden mit '+match[1]+' · '+v.videoWidth+' × '+v.videoHeight)
  adjust()
+ startPreview()
 }
 function changedFormat(){return recordW!==v.videoWidth||recordH!==v.videoHeight}
 v.onresize=()=>{
@@ -151,9 +211,7 @@ v.onresize=()=>{
  else if(mode==='record'&&changedFormat())finish('Bildformat geändert.')
 }
 function close(){
- clearTimeout(timer);cancelAnimationFrame(preview)
- if(cb!=null)v.cancelVideoFrameCallback?v.cancelVideoFrameCallback(cb):cancelAnimationFrame(cb)
- cb=null
+ cancelFrames()
  if(wake)wake.release().catch(()=>{});wake=null
  stream?.getTracks().forEach(t=>t.stop());stream=null
  v.pause();v.srcObject=null;v.removeAttribute('src');v.load()
@@ -192,10 +250,6 @@ async function openSource(file){
    }
   }catch{}
   showFormat()
-  if(stream){
-   const paint=()=>{if(mode==='preview'){draw();preview=requestAnimationFrame(paint)}}
-   paint()
-  }
  }catch(e){
   close();idle()
   say(connected?'Kein Kamerabild. Prüfe die Kamerafreigabe oder wähle ein Video.':'Mac nicht erreichbar. Prüfe WLAN, Netzwerkfreigabe und den aktuellen QR-Code.')
@@ -251,7 +305,7 @@ function standby(s,message){
  paint()
 }
 function cancelFrames(){
- clearTimeout(timer);cancelAnimationFrame(preview)
+ clearTimeout(timer);cancelPreview()
  if(cb!=null)v.cancelVideoFrameCallback?v.cancelVideoFrameCallback(cb):cancelAnimationFrame(cb)
  cb=null
 }
@@ -327,7 +381,7 @@ el('arm').onclick=async()=>{
  try{localStorage.setItem('lichtpult-ausschnitt',JSON.stringify({x,y,width:+el('size').value,height:+el('height').value,w:v.videoWidth,h:v.videoHeight}))}catch{}
  const s=studio={left:7200,version:-1,misses:0,w:v.videoWidth,h:v.videoHeight}
  s.format={width:s.w,height:s.h,cropWidth:Math.round(area[2]),cropHeight:Math.round(area[3]),hd:!!el('hd').checked}
- mode='arming';cancelAnimationFrame(preview)
+ mode='arming';cancelPreview()
  for(const name of ['arm','adjust','start','cancel','notice','sample'])show(name,false)
  show('revoke');say('Richte die Steuerung ein …')
  try{
@@ -434,7 +488,7 @@ async function startCapture(s){
  if(!area||(s?mode!=='standby'||s!==studio:mode!=='preview'||studioPage))return
  if(!s)limitMs=90000
  recordW=v.videoWidth;recordH=v.videoHeight;id=null
- cancelAnimationFrame(preview)
+ cancelPreview()
  mode='starting';show('adjust',false);show('sample',false);show('start',false);show('cancel',false)
  show('stopSeries',false)
  try{

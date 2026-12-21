@@ -488,3 +488,73 @@ body:has(.wizard34) header :is(#post,#link){display:none}
  #chapters40 .pad40{font-size:.75rem;letter-spacing:-.02em}
  #actions40 button,#glanz40,#original40,#summit40,#restore40{font-size:.825rem}
 }
+
+/* Lichtspiele • 18 Einstellungen auf neun Plätzen. */
+#pages41{grid-template-columns:repeat(3,minmax(0,1fr))}
+#pages41 button{font-size:.875rem;line-height:1.2;padding:4px;overflow-wrap:anywhere}
+#welt42 .glass{margin:0;padding:9px}
+#spur42{display:flex;gap:12px;align-items:center;font-size:.81rem;font-variant-numeric:tabular-nums;color:var(--muted)}
+#zeit42{min-width:0;width:0;flex:1;height:38px;cursor:ew-resize;margin:0}
+#wahl42{display:flex;gap:16px;margin-bottom:8px;border-bottom:1px solid var(--line)}
+#wahl42 button{font-size:.9rem;min-height:42px;padding:0 2px;color:var(--muted);border-radius:0;background:none;border:0;border-bottom:2px solid transparent}
+#wahl42 [aria-pressed=true]{color:var(--gold);border-color:var(--gold)}
+#bilder42{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}
+#bilder42 .pad40{position:relative;grid-template-columns:1fr;align-content:start;padding:5px 6px 6px;font-size:.82rem;line-height:1.15;overflow-wrap:anywhere;letter-spacing:-.012em}
+#bilder42 .pad40 span{padding-left:2px}
+#bilder42 .pad40 small{position:absolute;background:var(--gold);color:var(--bg);border-radius:8px;top:-3px;right:-2px;min-width:18px;padding:3px;font-weight:bold;text-align:center}
+#bilder42 .pad40[aria-current=true] canvas{outline:1px solid var(--gold)}
+#zeile42{gap:4px;min-height:48px}
+#welt42 #folge42{margin:8px 0;line-height:1.36;min-width:0}
+#leeren42{font-size:.81rem;max-width:106px;flex-shrink:0;padding-inline:0;text-align:right}
+#welt42 button.wide{font-size:.95rem;min-height:44px}
+#welt42 .quiet{margin-top:7px}
+#welt42 .primary{min-height:50px}
+@media(max-width:440px){
+ #bilder42{gap:5px}
+ #bilder42 .pad40{padding:4px 3px 6px;line-height:1.22;font-size:clamp(.68rem,3.05vw,.82rem);letter-spacing:-.015em}
+ #bilder42 .pad40 span{padding:0}
+ #pages41 button{font-size:.81rem;min-height:43px}
+}
+#profil42{display:grid;grid-template-columns:1.55fr 1fr;gap:7px;align-items:center}
+#profil42 select{font-size:.875rem;min-height:42px;width:100%;min-width:0;padding:6px;border-radius:9px}
+#wahl42{gap:clamp(10px,4vw,25px)}
+#wahl42 button{font-size:clamp(.75rem,3.55vw,.9rem)}
+@media(max-width:440px){
+ #profil42 select{font-size:clamp(.7rem,3.32vw,.875rem);padding:4px 1px}
+ #wahl42{gap:6px;justify-content:space-between}
+ #wahl42 button{min-height:44px}
+}
+
+#fest44{font-size:.875rem;text-align:right;font-variant-numeric:tabular-nums;color:var(--gold)}
+#paar44{font-size:.8rem;min-height:44px;white-space:nowrap;flex-shrink:0;padding:5px 9px}
+#zeile42{flex-wrap:wrap}
+#zeile42 #folge42{flex:1 1 155px}
+#bilder42:has(> :nth-child(4):last-child){grid-template-columns:repeat(2,minmax(0,1fr))}
+#profil42{margin-top:5px}
+#wake45,#power45,#quickPower45{min-height:44px;margin:0 0 7px;font-size:.94rem}
+#wake45,#quickPower45,#power45[data-off=true]{color:var(--gold);border:1px solid currentColor}
+@media(max-width:760px){main:has(#wake45:not([hidden])){padding-bottom:calc(244px + env(safe-area-inset-bottom))}}
+#sendRow45{display:flex;gap:8px;align-items:stretch}
+#sendRow45 .quiet{margin:0}
+#sendRow45 #senden42{flex:1;min-width:0}
+#preview45,#chapters45,#tools45{min-width:0}
+@media(min-width:820px){
+ #sheet:has(#quick40:not([hidden]) #welt42:not([hidden])){width:min(946px,95vw);padding:16px 22px 10px}
+ #welt42{display:grid;grid-template-columns:1.04fr 1fr;grid-template-rows:auto 1fr;column-gap:24px;row-gap:14px;align-items:start;padding-bottom:12px}
+ #chapters45{grid-column:2;grid-row:1/3}
+ #tools45{grid-column:1;grid-row:2}
+ #wahl42{margin-top:-6px}
+ #zeile42{padding-top:4px}
+ #quick40:has(#welt42:not([hidden]))>.line{width:calc(50.98% - 12px);margin:4px 0}
+ #sheet:has(#welt42:not([hidden])) #feedback40{position:static}
+}
+@media(max-width:819px){
+ #tools45{margin:4px 0 8px}
+ #quick40:has(#welt42:not([hidden])) #result40{font-size:.79rem}
+ #quick40:has(#welt42:not([hidden])) #feedback40{padding:7px 0}
+ #quick40:has(#welt42:not([hidden])) #feedback40:has(#progress40[hidden]):has(#quickPower45[hidden]){position:static}
+}
+@media(max-width:370px){
+ #sendRow45{gap:4px}
+ #sendRow45 button{padding-inline:6px;font-size:.81rem}
+}

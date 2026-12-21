@@ -108,12 +108,22 @@ function chooseScene41(q,index){
 function quickPage41(scenes){
  const q=quick40
  if(!q||blocked31()||show.active)return
+ const named=typeof scenes==='string'&&Object.hasOwn(shows44,scenes)
+ q.welt=named||scenes==='welt'||scenes==='linie'
+ if(named)q.pen42=scenes
+ if(scenes==='linie')q.pen42=true
+ if(scenes==='welt')q.pen42=false
+ scenes=scenes===true
  q.scenes=scenes
+ $('welt42').hidden=!q.welt
+ $('spiele42').setAttribute('aria-pressed',String(q.welt))
+ $('pause40').disabled=false
  $('scenes41').hidden=!scenes
- $('filmPage41').hidden=scenes
- $('premierePage41').setAttribute('aria-pressed',String(!scenes))
+ $('filmPage41').hidden=scenes||q.welt
+ $('premierePage41').setAttribute('aria-pressed',String(!scenes&&!q.welt))
  $('reelPage41').setAttribute('aria-pressed',String(scenes))
- if(scenes){
+ if(q.welt)open42(q)
+ else if(scenes){
   if(!q.tiles.length){
    $('gallery41').replaceChildren()
    for(const [i,m] of episodes41.entries()){
@@ -129,15 +139,16 @@ function quickPage41(scenes){
   say('now41','Premiere · 120 BPM · 85 %')
   q.start=performance.now();q.held=0;q.last=-Infinity
  }
- progressQuick40(scenes?'Vorschau · 85 % · 120 BPM. Erst Senden ersetzt die Anzeige.':
+ progressQuick40(q.welt?'Vorschau · Erst Senden wechselt den Film.':scenes?'Vorschau · 85 % · 120 BPM. Erst Senden ersetzt die Anzeige.':
   'Wählen zeigt die Vorschau. Senden ersetzt die Anzeige und lädt fehlende Teile nach.')
  $('sheet').scrollTop=0
 }
 
 function paintQuick40(now){
  const q=quick40
- if(!q||q.still||now-q.last<48||transfer)return
+ if(!q||q.still||(!q.welt&&now-q.last<48)||transfer)return
  q.last=now
+ if(q.welt)return draw42(q,Math.max(0,now-q.start))
  if(q.scenes)return drawScene41(q,Math.max(0,now-q.start))
  const pad=q.current
  draw(pad.canvas,pad.frame(Math.max(0,now-q.start)%pad.duration))
@@ -197,18 +208,23 @@ async function prepareJourney41(clips,progress){
 
 async function sendQuick40(mode){
  const q=quick40,pad=q?.current
- if(!quickModes40.includes(mode)||!pad||!$('sheet').open||$('quick40').hidden||blocked31()||show.active)return
+ const stage=mode==='welt'||mode==='zurueck'
+ if(!q||q.welt!==stage||stage&&$('welt42').hidden)return
+ const order=mode==='welt'?running42(q).slice():null
+ if(order&&!order.length)return
+ if((!stage&&!quickModes40.includes(mode))||!pad||!$('sheet').open||$('quick40').hidden||blocked31()||show.active)return
  if(q.scenes!==sceneModes41.includes(mode)||mode==='summit'&&q.selection!==0)return
  if(mode==='extended'&&!$('experiment40').open||mode==='rotate'&&pad.id!=null)return
  if(needsGuide())return help()
  const start=performance.now(),solo=mode==='solo'
  const calm=$('calm41').checked,seconds=q.seconds
  const scene=episodes41[q.selection]
- const name=({scene:scene.name,reel:'Vier Szenen',summit:'Premiere mit Kilimandscharo',journey:'Premiere mit allen vier Szenen',restore:'Premiere',
+ const name=({welt:order?.length===1?catalog42(q)[order[0]][0]:q.welt?info44(q.pen42).name:'Premiere',zurueck:'Premiere',scene:scene.name,reel:'Vier Szenen',summit:'Premiere mit Kilimandscharo',journey:'Premiere mit allen vier Szenen',restore:'Premiere',
   original:'Premiere',glanz:'Premiere mit ruhigem Glanz',solo:pad.name,rotate:'Film ab '+pad.time,
   extended:'Kompakt · '+seconds+' s'+(calm?' mit ruhigem Glanz':'')})[mode]
  const lock=busy=>{
   transfer=busy
+  controls42(q,busy)
   for(const p of q.pads)p.button.disabled=busy
   for(const tile of q.tiles)tile.disabled=busy
   for(const id of ['time41','premierePage41','reelPage41'])$(id).disabled=busy
@@ -226,12 +242,13 @@ async function sendQuick40(mode){
   // Keep the device picker in the explicit click. No BLE activity on open.
   if(!panel.connected)await panel.connect()
   const plan=mode==='reel'||mode==='journey'?scenePlan41([0,1,2,3]):mode==='scene'||mode==='summit'?scenePlan41([q.selection]):[]
-  const count=solo?1:mode==='scene'||mode==='reel'?plan.length:mode==='extended'&&seconds===72?7:9
+  const count=order?order.length:solo?1:mode==='scene'||mode==='reel'?plan.length:mode==='extended'&&seconds===72?7:9
   if(panel.capacity<count)throw Error('Für diese Auswahl braucht das Schild '+(count===1?'einen Platz':(count===9?'neun':count)+' Plätze')+'. Nichts gesendet.')
-  if((mode==='extended'||plan.length)&&!panel.canReadVersion)
-   throw Error((plan.length?'Diese Szene':'Kompakt')+' braucht ein Schild mit 4.096 Byte pro Block. Nichts gesendet.')
+  if((order||mode==='extended'||plan.length)&&!panel.canReadVersion)
+   throw Error((order?'Lichtspiele':plan.length?'Diese Szene':'Kompakt')+' braucht ein Schild mit 4.096 Byte pro Block. Nichts gesendet.')
   let parts=[]
-  if(solo&&pad.id!=null)parts=[compact34(pad.id,.85,120)]
+  if(order)parts=listReels42(order,q.pen42,tick44(q))
+  else if(solo&&pad.id!=null)parts=[compact34(pad.id,.85,120)]
   else if(!plan.length||mode==='summit'||mode==='journey'){
    // Reuse the original bytes even if compact encoding is active elsewhere.
    const originals=await prepare34(master30(32,.85,120),text=>feedback(text))
@@ -263,6 +280,7 @@ async function sendQuick40(mode){
 }
 
 function setupQuick40(){
+ setup42()
  $('premierePage41').onclick=()=>quickPage41(false)
  $('reelPage41').onclick=()=>quickPage41(true)
  $('time41').oninput=()=>{
@@ -274,10 +292,10 @@ function setupQuick40(){
   drawScene41(q,q.held)
  }
  for(const n of lengths41)$('length'+n).onclick=()=>chooseLength41(n)
- $('quickOpen40').onclick=()=>{if(!$('quickOpen40').hidden)openQuick40()}
+ $('quickOpen40').onclick=()=>{if(!$('quickOpen40').hidden)openQuick40('opening')}
  $('pause40').onclick=()=>{
   const q=quick40
-  if(!q)return
+  if(!q||transfer||q.welt&&!running42(q).length)return
   const now=performance.now()
   if(q.still)q.start=now-q.held
   else q.held=now-q.start
