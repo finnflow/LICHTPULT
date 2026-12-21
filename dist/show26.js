@@ -7,8 +7,8 @@ function createShow26(panel,onUpdate){
   if(message!==undefined)r.message=message
   const active=run===r
   const retrying=active&&!r.stopping&&r.failures>0
-  onUpdate({active,retrying,demo:r.demo,writing:active&&r.writing,stopping:active&&r.stopping,
-   clip:r.clip,modeId:r.mode.id,remaining:active?Math.max(0,(retrying?r.retryAt:r.due)-Date.now()):0,
+  onUpdate({active,retrying,frozen:active&&r.frozenAt!=null,demo:r.demo,offline:r.offline,writing:active&&r.writing,stopping:active&&r.stopping,
+   clip:r.clip,modeId:r.mode.id,remaining:active?Math.max(0,(retrying?r.retryAt:r.due)-(r.frozenAt??Date.now())):0,
    hold:retrying?waits[r.failures-1]:r.hold,count:r.count,message:r.message,wake:!!r.lock,error})
  }
  async function release(lock){try{await lock?.release()}catch{}}
@@ -39,6 +39,7 @@ function createShow26(panel,onUpdate){
  function schedule(r){
   clearTimeout(r.timer)
   if(run!==r||r.stopping)return
+  if(r.frozenAt!=null){report(r);return}
   const deadline=r.failures?r.retryAt:r.due
   r.timer=setTimeout(()=>step(r),Math.min(1000,Math.max(120,deadline-Date.now())))
   report(r)
@@ -58,7 +59,7 @@ function createShow26(panel,onUpdate){
  function show(r,clip,now){
   const shot=clip.shot
   r.current=shot;r.clip=clip;r.count++;r.failures=0
-  r.hold=r.demo?(shot.clock?3600:6000):shot.hold
+  r.hold=r.offline?clip.data.duration:r.demo?(shot.clock?3600:motif26(shot.pick)?.premiere?clip.data.duration:6000):shot.hold
   r.due=now+r.hold
   if(shot.clock){
    r.lastClock=Math.floor(now/60000);r.demoClock=r.index
@@ -89,8 +90,26 @@ function createShow26(panel,onUpdate){
   }
   return r.stopped
  }
+ // The sign loops its current program by itself. Freeze both show time and
+ // remaining dwell time. A clock must never be left on the sign by this control.
+ function toggleHold(){
+  const r=run
+  if(!r||r.stopping||r.writing||r.failures||!r.current||r.current.clock)return
+  const now=Date.now()
+  if(r.frozenAt==null){
+   clearTimeout(r.timer)
+   r.frozenAt=now
+   report(r,'Das Motiv läuft weiter. Uhr und Wechsel pausieren.')
+  }else{
+   const paused=Math.max(0,now-r.frozenAt)
+   r.frozenAt=null
+   r.due+=paused;r.start+=paused;r.lastArt+=paused
+   r.message=r.demo?'Vorschau läuft weiter.':'Show läuft weiter.'
+   schedule(r)
+  }
+ }
  async function step(r,action='timer'){
-  if(run!==r||r.stopping||r.writing)return
+  if(run!==r||r.stopping||r.writing||r.frozenAt!=null)return
   clearTimeout(r.timer)
   const now=Date.now(),first=action==='start'
   if(action==='next')r.due=now
@@ -135,10 +154,11 @@ function createShow26(panel,onUpdate){
    }
    // A previous connection attempt might have failed before the first frame.
    if(!r.count)awake(r)
-   report(r,r.demo?'Vorschau im Zeitraffer':'Motiv wird übertragen …')
+   report(r,r.offline?'Folge in Originaldauer':r.demo?'Vorschau im Zeitraffer':'Motiv wird übertragen …')
    const at=Date.now(),minute=Math.floor(at/60000)
    const shot=special||score25(r,at)
-   const clip=clip25(shot,r.power)
+   const clip=r.master?preview30(r.master):r.offline?slotClip29(r.mode,r.index%r.order.length,r.power,r.bpm):clip25(shot,r.power)
+   if(r.offline)clip.shot={...clip.shot,phase:r.master?'Film mit Übergängen':shot.phase}
    if(!r.demo){
     if(!panel.selected)throw Error('Schild getrennt. Bitte erneut verbinden.')
     const result=await panel.send({...clip,beforeStart:()=>run===r&&!r.stopping&&fresh(shot,minute)})
@@ -168,10 +188,12 @@ function createShow26(panel,onUpdate){
   if(run||panel.busy)return
   const mode=modeId==='playlist'?playlist26(opts.playlist):shows25.find(s=>s.id===modeId)
   if(!mode)return
+  const order=mode.picks||mode.sequence
+  const offline=!!(opts.demo&&opts.offline&&order?.length)
   const start=Date.now(),r=run={mode,start,due:start,hold:0,index:0,count:0,failures:0,retryAt:0,
    lastClock:null,recent:[],seed:Math.random(),clip:null,writing:false,stopping:false,
    power:Math.max(0,Math.min(1,opts.power ?? .85)),bpm:Math.max(96,Math.min(150,opts.bpm||120)),
-   demo:!!opts.demo,clock:opts.clock!==false}
+   demo:!!opts.demo,offline,order,master:offline?opts.master:null,clock:!offline&&opts.clock!==false}
   r.stopped=new Promise(resolve=>{r.done=resolve})
   await step(r,'start')
  }
@@ -183,5 +205,5 @@ function createShow26(panel,onUpdate){
   step(r)
  })
  window.addEventListener('pagehide',()=>{if(run)finish(run,'Show beendet.')})
- return {start,stop,next:async()=>{if(run&&!run.failures)await step(run,'next')},get active(){return !!run}}
+ return {start,stop,toggleHold,next:async()=>{if(run&&!run.failures)await step(run,'next')},get active(){return !!run}}
 }

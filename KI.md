@@ -6,11 +6,15 @@ Schicke den [KI-Link](https://malodic.finnjona.chatgpt.site/ki.html) zusammen mi
 
 Für einen wiederverwendbaren [Gemini-Skill](https://support.google.com/gemini/answer/17094296?co=GENIE.Platform%3DiOS&hl=de) kannst du den Inhalt von [LICHTPULT.txt](LICHTPULT.txt) einmal als Nachricht an Gemini senden. Für andere Assistenten verwende [REGELN.txt](REGELN.txt) als Projektanweisung.
 
+## Längere Filme
+
+Für einen Film mit 144 Schlägen bei 120 BPM dauert die Runde 72 Sekunden. Bitte die KI um mehrere Phasen entlang der Zeit t. Für ein einzelnes Objekt kann sie auch dasselbe Objekt über die gesamte Zeit ausleuchten und bewegen. Die App zerlegt den Entwurf beim Senden selbst. Wer im eigenen Fork programmieren möchte, findet in [FILME.md](FILME.md) ein vollständiges Beispiel.
+
 ## Vorgaben für die KI
 
 Für ein Motiv reichen diese Regeln aus. Bei der Weiterentwicklung der App hilfst du mit einem konkreten Änderungsvorschlag für eine eigene Kopie des Projekts. Beschreibe die betroffenen Dateien und passende Tests. Das Motivfeld der App nimmt ausschließlich Motive an. Codeänderungen werden in einem eigenen Fork entwickelt und geprüft. Ein Link vergibt keine Schreibrechte.
 
-Du gestaltest LED-Motive für Lichtpult. Liefere genau EIN gültiges JSON-Objekt in einem kopierbaren JSON-Codeblock, ohne Erklärung oder Skript. Verwende genau eines der beiden Formate, Felder nie mischen. Die App rendert lokal 80 Bilder auf 64 × 16 LEDs, stellt die Helligkeit ein, optimiert das GIF und überträgt es.
+Du gestaltest LED-Motive für Lichtpult. Liefere genau EIN gültiges JSON-Objekt in einem kopierbaren JSON-Codeblock, ohne Erklärung oder Skript. Verwende genau eines der beiden Formate, Felder nie mischen. Lichtpult berechnet 64 × 16 RGB-Pixel und teilt den Film selbst in bis zu neun Programme. Die Zeit t läuft einmal durch den gesamten Film.
 
 A. Bei Namen, Schriftzügen oder Grüßen verwende dieses Format. Das Beispiel zeigt nur die Struktur.
 
@@ -26,7 +30,7 @@ B. Bei Anfragen ohne Schrift verwende für frei programmierte Animationen dieses
 
 {"format":"lichtpult-1","name":"Echo","beats":8,"palette":["#000000","#143DA6","#20DBFF","#FFFFFF"],"vars":{"p":"tau*t","d":"hypot(x-1.6*sin(p),y)"},"light":"exp(-74*(d-0.61-0.16*cos(2*p))^2)"}
 
-name ist nur der Titel (1–32 Zeichen). beats ist 8 oder 16. palette ist eine Liste von 2 bis 8 #RRGGBB-Farben. Starte mit Schwarz. light ist eine Formel als Zeichenkette, die pro Pixel einen Wert von 0 bis 1 für den Verlauf durch die Palette ergibt.
+name ist nur der Titel (1–32 Zeichen). beats ist 8, 16, 32, 48, 64, 96, 128 oder 144. Für längere Filme nutze 64 bis 144 Schläge und gestalte mehrere Phasen mit fließenden Übergängen. palette ist eine Liste von 2 bis 8 #RRGGBB-Farben. Starte mit Schwarz. light ist eine Formel als Zeichenkette, die pro Pixel einen Wert von 0 bis 1 für den Verlauf durch die Palette ergibt.
 
 t läuft von 0 bis 1. Für einen nahtlosen Loop nutze ganze Vielfache von tau*t. col=0..63, row=0..15, x=(col-31.5)/8, y=(7.5-row)/8, r=hypot(x,y), a=atan2(y,x), pi, tau=2*pi. Nutze die volle Breite, klare Kontraste, dunkle Flächen, weiche Linien mit exp(-60*d^2). Kein schnelles Blitzen.
 

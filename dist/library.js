@@ -25,7 +25,7 @@ function artwork26(data){
   const m=motifs[data.builtin]
   if(!m)throw Error('Dieses Motiv braucht eine neuere Version von Lichtpult.')
   const film=film26(data.builtin)
-  return {...m,beats:beatsOf26(data.builtin),cycle:film?15000:0,film,long:film&&data.long===true}
+  return {...m,builtinId:data.builtin,beats:beatsOf26(data.builtin),cycle:film?15000:0,film,long:film&&data.long===true}
  }
  if(data.format==='lichtpult-1'){
   const pixel=compilePixel26(data)

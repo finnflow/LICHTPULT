@@ -1,6 +1,6 @@
 # Lichtpult entwickeln für 64 × 16 LEDs
 
-Lichtpult berechnet ein Motiv vollständig im Browser. Das Schild bekommt ein Programm mit einem wiederholbaren GIF. **Bei einer Abendshow plant der Browser die Wechsel** und lädt jeweils das nächste Programm hoch. Deshalb braucht die Show eine offene App und eine Bluetooth-Verbindung.
+Der [Standard für neue Filme](FILME.md) verwendet eine durchgehende Zeitachse und bis zu neun Programmplätze. Ein gespeicherter Film kann allein am Strom laufen. Für spontane Wechsel, Uhrzeit und eine über Stunden veränderliche Abendshow bleibt die App verbunden.
 
 ## Ein Motiv entwerfen
 
@@ -8,22 +8,24 @@ Lichtpult berechnet ein Motiv vollständig im Browser. Das Schild bekommt ein Pr
 2. **Plane den Übergang am Ende zuerst.** Nutze `t = i / n` für die Bilder `i = 0 … n − 1`. Ein umlaufendes Objekt mit Winkel `2 * Math.PI * t` steht bei `t = 1` wieder am Start. Lass dieses doppelte Bild weg. Auch die Geschwindigkeit sollte am Schnitt gleich bleiben.
 3. **Bewege feste Formen.** Zufallspunkte einmal beim Start erzeugen, dann entlang berechenbarer Bahnen bewegen. Neue Zufallswerte pro Bild erzeugen Flimmern und kosten Speicher. [Warp](dist/beats.js) führt mehrere Sterngruppen pro Schleife ganzzahlig oft durch das Sichtfeld. Je näher ein Stern kommt, desto länger wird seine Spur.
 4. **Zeichne Licht in Abstufungen.** Bei schrägen Linien bestimmt der Abstand eines Pixels zur Linie dessen Helligkeit. Im Überlappungsbereich hält ein Maximum die Spuren oft besser getrennt als eine Summe. [Lichtknoten](dist/beats.js) zeichnet auf 128 × 32 Punkten mit Tiefentest und fasst dann 2 × 2 Punkte zusammen. [Schrift mit Effekten](dist/gemini-effects.js) schützt die Buchstaben mit einer Maske.
-5. **Prüfe das dekodierte GIF.** [`previewFrames`](dist/set.js) liest genau die GIF-Daten, die in das Programm kommen. Die Vorschau zeigt Farbverluste durch die Kodierung. Helligkeit, Streuung und Wiedergabetempo am echten Schild können abweichen.
+5. **Prüfe das dekodierte GIF.** [`previewFrames`](dist/set.js) liest genau die GIF-Daten, die in das Programm kommen. Die laufende Filmvorschau zeichnet direkt aus der Zeitachse. Für eine Prüfung der tatsächlichen Farbverluste dekodiere jedes Teilprogramm mit dieser Funktion. Helligkeit, Streuung und Wiedergabetempo am echten Schild können abweichen.
 
 ### Timing und Speicher
 
-| Fall | Bilder | Dauer | Mittlere Bildzeit |
+| Variante | Bilder | Dauer | Mittlere Bildzeit |
 | --- | ---: | ---: | ---: |
-| 8 Schläge bei 120 BPM | 80 | 4 s | 50 ms |
-| 8 Schläge bei 150 BPM | 80 | 3,2 s | 40 ms |
-| Warp · NCC-1701 bei 120 BPM | 80 | 6 s | 75 ms, variabel |
-| 16 Schläge bei 120 BPM | 80 | 8 s | 100 ms |
-| Film, kurz | 80 | 15 s | 187,5 ms |
-| Film, lang | 320 | 60 s | 187,5 ms |
+| Kompakt, 8 Schläge bei 120 BPM | 80 | 4 s | 50 ms |
+| Kompakt, 8 Schläge bei 150 BPM | 80 | 3,2 s | 40 ms |
+| Kompakt, Warp · NCC-1701 bei 120 BPM | 80 | 6 s | 75 ms, variabel |
+| Kompakt, 16 Schläge bei 120 BPM | 80 | 8 s | 100 ms |
+| Kompakt, Premiere bei 120 BPM | 240 | 18 s | 75 ms, variabel |
+| Premiere, neun Programme bei 120 BPM und 85 % | 1.440 | 72 s | 50 ms |
+| Kompakt, Film kurz | 80 | 15 s | 187,5 ms |
+| Kompakt, Film lang | 320 | 60 s | 187,5 ms |
 
 Die Schleifenzeit in Millisekunden ist `Schläge × 60000 / BPM`. [`sample26`](dist/set.js) rundet die Zeitpunkte auf volle GIF-Ticks von 10 ms und bildet die Differenz benachbarter Zeitpunkte. Bei 187,5 ms im Mittel wechseln so 180 und 190 ms. Das verhindert aufsummierte Rundungsfehler innerhalb einer Schleife. BPM ist ein Solltempo. Das Panel erhält weder ein Audiosignal noch eine gemeinsame Zeitbasis mit dem DJ-Pult.
 
-**Lichtpult begrenzt das gesamte Programm auf 80.000 Byte.** Die [Verpackung](dist/native.js) mit dem [GIF-Inhalt](dist/codec21.js) belegt 36 Byte zusätzlich zum GIF. Damit bleiben höchstens 79.964 Byte für die GIF-Datei. Dies ist ein Softwarebudget. Die tatsächliche Kapazität und mögliche zusätzliche Bildgrenzen hängen vom Gerät ab. Mit der Kurzfassung beginnen.
+**Lichtpult begrenzt jedes einzelne Programm einschließlich Verpackung auf 80.000 Byte.** Die [Verpackung](dist/native.js) mit dem [GIF-Inhalt](dist/codec21.js) belegt 36 Byte zusätzlich zum GIF. Damit bleiben höchstens 79.964 Byte für die GIF-Datei. Dies ist ein Softwarebudget. Die tatsächliche Kapazität und mögliche zusätzliche Bildgrenzen hängen vom Gerät ab. Mit der Kurzfassung beginnen.
 
 - Der Renderer verarbeitet 8 Bit pro RGB-Kanal. [`movieGif`](dist/codec21.js) nutzt eine gemeinsame Palette mit bis zu 256 Einträgen inklusive Schwarz. Passen alle Farben und die Dateigröße ins Budget, bleibt jede Farbe im GIF exakt erhalten. Die physische Farbtiefe des Panels lässt sich daraus nicht ableiten.
 - Bei Platzmangel bildet der Encoder Farbgruppen und verkleinert die Palette schrittweise. Schwarz bleibt separat. Der übliche Pfad über `encode26` sendet vollständige Bilder mit `crop: false`. Bei zu großen Motiven zuerst Rauschen und feine Verläufe reduzieren, dann die Bildzahl prüfen.
@@ -79,6 +81,20 @@ Diese Fassung von Warp ergibt 80 unterschiedliche Bilder, 94 Farben, 60.165 Byte
 | `02 00` oder `02 03` | Daten ab Block null senden. |
 | `02 01` | Als bereits gespeichert behandelt. Keine Datenblöcke senden. Sichtprüfung am Panel vornehmen. |
 | `03 00 00 20 00` | Erfolgreiche Antwort für Slot 0 und Block 32, also den 33. Block. Der Empfänger prüft die Nummer gegen das ausstehende Paket. |
+
+### Mehrere Programme und der schnelle zweite Upload
+
+Der 21 Byte lange Gerätestatus enthält bei diesem Profil in Byte 8 (ab null) die gemeldete Höchstzahl der Programme. Eine fehlende oder unplausible Auskunft sperrt den Mehrfachversand. Lichtpult begrenzt eine Folge auf neun Plätze und prüft vor dem ersten Start das Größenbudget jedes Programms. Die Zahl der Plätze ist keine Angabe in Byte.
+
+Der Start enthält nach Befehl, Prüfsumme und Programmlänge den nullbasierten Platz, die Zahl der Programme und eine Wiederholung. Die Datenblöcke beginnen für jedes Programm wieder bei null. Nur wenn das Panel mit `02 01` antwortet, entfallen für dieses Programm die Bilddaten. Es gibt keine lokale Liste, die einen Treffer vorhersagt. Bei geänderten Bildern, Farben, Helligkeiten oder Zeitangaben kann das Panel neue Daten verlangen. Die App füllt die gewählten Plätze und sendet keinen Löschbefehl. Ein Abbruch kann eine unvollständige Folge hinterlassen. Zur Wiederherstellung die vollständige Folge erneut senden.
+
+[Der Filmschnitt](dist/cuts30.js) berechnet die Bewegungen und Übergänge für jede Szene vor dem Versand. Die letzte Szene geht in die erste über. Jedes Bild ist ein vollständiges RGB-Raster. Die Vorschau berechnet nur die aktuell sichtbaren Bilder. Die tatsächliche Bildrate und eine mögliche Umschaltpause hängen zusätzlich von der Firmware ab. Die Uhr und die zeitabhängigen Phasen der verbundenen Show brauchen fortlaufend neue Daten.
+
+### Messung am CoolLEDUX mit neun Programmplätzen
+
+In Chrome am Mac bestätigte ein 64 × 16-Panel die 72-sekündige Premiere mit 668.512 Byte vor Transportkompression. Ein Durchlauf mit neun neuen Teilen dauerte 39,20 Sekunden ab Verbindungsbereitschaft. Das Panel bestätigte 686 Blöcke nach 3.409 Schreibvorgängen für Bilddaten. Ein anderer, kürzerer Schnitt von 66 Sekunden brauchte beim Laden von acht Teilen 28,31 Sekunden. Mit neun Treffern blieben bei derselben Folge 2,28 Sekunden für Startpakete, Antworten und Abstände. Diese ältere Messung verwendete 250 ms Abstand zwischen Treffern. Der aktuelle Wert dafür ist 50 ms.
+
+Eine frühere Fassung mit 1.360 Bildern auf neun Plätzen lief nach dem Aus- und Einschalten vollständig durch. Die Zeiten aus den GIFs beschreiben das gewünschte Tempo. Sie sind keine Messung der sichtbaren Bildrate und keine Kapazitätsgarantie für andere Controller.
 
 ### Geschwindigkeit richtig messen
 

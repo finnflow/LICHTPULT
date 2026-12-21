@@ -49,19 +49,30 @@ savedShows=(Array.isArray(savedShows)?savedShows:[]).filter(s=>Array.isArray(s?.
 let startPick=pref('start',0)
 if(!motif26(startPick))startPick=0
 let pick=startPick,tab='List',mode=shows25[0],long=!!motif26(startPick).long,paused=matchMedia('(prefers-reduced-motion: reduce)').matches
-function selectArt(id){pick=id;long=!!motif26(id)?.long}
+function selectArt(id){solo=false;pick=id;long=!!motif26(id)?.long}
 let power=Math.max(.2,Math.min(1,Number(pref('power',.85))||.85))
 let bpm=Math.max(96,Math.min(150,Math.round(Number(pref('tempo',120))||120)))
 let colors=tones[0].slice(1),speed=100,effect='shine',attachment=null,loading=false
 let clip=null,epoch=0,last=-1,view=[],activeShow=null,connecting=false,transfer=false
 let taps=[],adjusting='',pendingPaint=0
 const tiles=new Map(),modeButtons=new Map(),candidates=new Map()
-const baseGroups=[['Warp-Antrieb',[21,20]],['Weihnachten',[26,27,28,29,30]],['Party',[22,23,24,25]],['Empfang & Dinner',[0,2,1,4]],['Hochzeit',[14,15,16]],['Zum Beat',[17,18,19,3]],['Tanzfläche',[10,7,8,6,5,9]],['Filme',[11,12,13]]]
+const extras=[['Weitere DJ-Motive',[4,7,10,8,6,5,19,3,9]],['Hochzeitsgrüße',[15,16]],['Party',[22,23,24,25]],
+ ['Filme',[11,12,13,20]],['Weihnachten',[26,27,28,29,30]],['Archiv',[1,2]]]
+const welcome=['MALODIC',[0,32]],dinner=['Empfang & Dinner',[34,35]],wedding=['Hochzeit',[14,31]]
+const studies=['Lichtstudien',[36,37]]
+const beat=['Zum Beat',[17,18]],floor=['Tanzfläche',[33,21]]
+const personal=instance26.post==='sender'
+const baseGroups=personal?[floor,welcome,studies,beat,dinner,wedding,...extras]:[welcome,studies,dinner,wedding,beat,floor,...extras]
+let solo=false
+function visualFrame(i){return clip.master?still30(clip,i):view[i]}
+function activeMaster(){
+ return tab==='Shows'&&$('cinema').checked&&!$('cinemaRow').hidden?fixedMaster30(mode,power,bpm):null
+}
 function groups(){
  const own=savedArt.map(item=>item.id)
  const result=baseGroups.slice()
  if(additions.length)result.unshift(['Für '+instance26.label,additions.map(item=>item.id)])
- if(own.length)result.unshift(['Meine Motive',own])
+ if(own.length)result.splice(personal?0:4,0,['Meine Motive',own])
  return result
 }
 const hasShow=()=>tab==='Shows'||tab==='Plan'
@@ -74,7 +85,11 @@ function status(msg,bad=false){
 function defaultHint(){
  if(tab==='Plan')return status(plan.picks.length<2?'Wähle mindestens zwei Motive.':'Start mit „'+motif26(plan.picks[0]).name+'“')
  if(!clip)return
- if(tab==='Custom')status('Das Motiv wird nur in diesem Browser gespeichert.')
+ if(clip.master&&motif26(pick).continuous)return status(motif26(pick).detail)
+ if(clip.master)return status(clip.master.feature?'Der Film läuft nach dem Speichern ohne Handy.':'Das Schild wiederholt die Animation selbstständig.')
+ if(tab==='List'&&motif26(pick)?.premiere)status('Aurum, Warp und Lasershow in einer Schleife · '+(clip.data.duration/1000).toLocaleString('de-DE',{maximumFractionDigits:1})+' s')
+ else if(tab==='List'&&motif26(pick)?.encore)status('Der rote Beat-Drop der Premiere · vier Takte in Dauerschleife')
+ else if(tab==='Custom')status('Das Motiv wird nur in diesem Browser gespeichert.')
  else if(tab==='Shows')status('Lichtpult während der Show geöffnet lassen.')
  else if(iOS&&needsGuide())status('Zum Senden brauchst du Bluefy auf deinem iPhone.')
  else if(film26(pick)&&long)status('Langfassung · Bei Problemen die Kurzfassung wählen.')
@@ -87,7 +102,7 @@ function paint(now){
  if(!clip)return
  let t=Math.max(0,now-epoch)%clip.data.duration,i=0
  while(i<clip.d.length-1&&t>=clip.d[i])t-=clip.d[i++]
- if(last!==i){draw($('screen'),view[i]);last=i}
+ if(last!==i){draw($('screen'),visualFrame(i));last=i}
 }
 function playback(now){
  if(adjusting)drawSample(now)
@@ -104,9 +119,9 @@ $('pause').onclick=()=>{
  pauseLabel()
 }
 function display(c){
- clip=c;view=previewFrames(c);last=-1;epoch=performance.now()
+ clip=c;view=c.master?c.f:previewFrames(c);last=-1;epoch=performance.now()
  say('title',c.shot.name)
- if(paused&&motif26(c.shot.pick)?.phase){last=25;draw($('screen'),view[last])}
+ if(paused&&motif26(c.shot.pick)?.phase){last=Math.min(25,c.f.length-1);draw($('screen'),visualFrame(last))}
  else paint(epoch)
 }
 function controls(){
@@ -117,6 +132,28 @@ function controls(){
  $('link').disabled=$('post').disabled=on||locked
  $('shareArt').hidden=instance26.post!=='sender'||location.protocol==='file:'||tab!=='List'
  $('shareArt').disabled=locked||!clip
+ const master=!on&&tab==='List'&&clip?.master
+ $('cutRow').hidden=!master
+ if(master){
+  const sec=(clip.data.duration/1000).toLocaleString('de-DE',{maximumFractionDigits:1})
+  say('cutLength',(master.feature?'Film':'Motiv')+' · '+sec+' s · '+master.slots+(master.slots===1?' Platz':' Plätze'))
+  $('solo').hidden=!features30.has(motif26(pick).builtinId??pick)
+  $('solo').disabled=locked
+  say('solo',solo?'Ganzer Film':'Nur Motiv')
+ }
+ const order=mode.picks||mode.sequence
+ $('memory').hidden=tab!=='Shows'||!order
+ if(tab==='Shows'&&order){
+  const max=panel.capacity||9
+  $('cinemaRow').hidden=order.length>9||!fixedMaster30(mode,power,bpm)
+  const film=$('cinemaRow').hidden?null:activeMaster(),count=film?film.slots:order.length
+  $('viewList').disabled=locked
+  $('writeList').disabled=locked||count>max
+  const ms=film?60000*film.beats/film.bpm:order.reduce((n,id,i)=>n+slotDuration29(mode,i,bpm),0)
+  say('memoryCount',max<2?'Das Schild meldet keine weiteren Plätze. Nutze „Show starten“ oder verbinde es erneut.':
+   count>max?'Das Schild bietet '+max+' Plätze. Wähle eine kürzere Folge oder starte die verbundene Show.':
+   (film?'Film mit Übergängen':order.length+' Motive')+' · '+count+' Plätze · ca. '+Math.round(ms/1000)+' s pro Runde.')
+ }
  const needsPicks=tab==='Plan'&&plan.picks.length<2
  $('send').disabled=$('preview').disabled=locked||!clip||needsPicks
  $('saveItem').disabled=locked||!clip||needsPicks||(tab==='Custom'&&invalidRecipe)
@@ -134,7 +171,7 @@ function controls(){
  say('rate',film?(long?'60 s':'15 s'):bpm+' BPM')
  $('tempo').setAttribute('aria-label',film?'Filmlänge wählen, '+(long?60:15)+' Sekunden':'Tempo einstellen, '+bpm+' BPM')
  $('light').setAttribute('aria-label','Helligkeit einstellen, '+Math.round(power*100)+' Prozent')
- say('sendLabel',iOS&&needsGuide()?guideLabel():hasShow()?'Show starten':'Aufs Schild')
+ say('sendLabel',iOS&&needsGuide()?guideLabel():hasShow()?'Show starten':master?.feature?'Film aufs Schild':'Aufs Schild')
  for(const [i,tile] of tiles)tile.setAttribute('aria-pressed',String(i===pick))
  for(const [m,el] of modeButtons)el.setAttribute('aria-pressed',String(m===mode))
  $('myArtTools').hidden=!savedArt.some(r=>r.id===pick)
@@ -150,7 +187,11 @@ function render(){
  cancelAnimationFrame(pendingPaint)
  if(activeShow)return
  try{
-  if(tab==='List')display(manual26(pick,power,bpm,long))
+  if(tab==='List'){
+   const master=master30(pick,power,bpm,solo,long)
+   if(master&&!film26(pick))display(preview30(master))
+   else display(manual26(pick,power,bpm,long))
+  }
   if(tab==='Plan'){
    if(plan.picks.length)display(manual26(inspect,power,bpm))
    else clearPreview('Neue Show')
@@ -199,6 +240,10 @@ function item(name,img,kind){
 }
 function catalog(){
  tiles.clear();candidates.clear()
+ const bonus=document.createElement('details'),label=document.createElement('summary')
+ bonus.className='bonus';label.textContent='Weitere Motive und Archiv'
+ bonus.open=!!$('artTiles').querySelector?.('.bonus')?.open||extras.some(([,ids])=>ids.includes(pick))
+ bonus.append(label)
  $('artTiles').replaceChildren();$('pickTiles').replaceChildren()
  for(const [group,ids] of groups()){
   const section=document.createElement('div'),h=document.createElement('h2'),grid=document.createElement('div')
@@ -211,15 +256,18 @@ function catalog(){
    }
    grid.append(button);tiles.set(id,button)
   }
-  section.append(h,grid);$('artTiles').append(section)
+  section.append(h,grid)
+  if(extras.some(([,list])=>list===ids))bonus.append(section)
+  else $('artTiles').append(section)
  }
+ $('artTiles').append(bonus)
  showCatalog()
 }
 function showCatalog(){
  modeButtons.clear();$('modes').replaceChildren()
  for(const s of [...savedShows,...shows25]){
   const m=motif26(s.picks?.[0]??s.intro),button=item(s.name,m.draw(m.poster),'mode')
-  button.onclick=()=>{mode=s;$('clock').checked=pref('clock-'+s.id,!['hochzeit','weihnachten'].includes(s.id));render()}
+  button.onclick=()=>{$('memory').open=false;mode=s;$('clock').checked=pref('clock-'+s.id,!['hochzeit','weihnachten','malodic'].includes(s.id));render()}
   modeButtons.set(s,button);$('modes').append(button)
  }
 }
@@ -240,7 +288,7 @@ $('pin').onclick=()=>{
 }
 function startPlan(from){
  editingShow=from?.id==='playlist'?from:null
- const defaults={hochzeit:[14,0,15,16,2,17],lounge:[2,0,4,1],club:[10,7,20,18,19,17]}
+ const defaults={hochzeit:[14,0,15,16,35,31,17],lounge:[0,35,4,34],club:[10,7,20,18,19,17]}
  plan=editingShow?{...editingShow,picks:editingShow.picks.slice()}:{
   id:'playlist',name:from?from.name+' · Mix':'',picks:from?(from.sequence||defaults[from.id]).slice():[],seconds:from?.seconds||60,clock:from&&$('clock').checked?from.clock:0}
  $('showName').value=plan.name
@@ -440,17 +488,67 @@ function showUpdate(s){
  }
  if(s.clip&&s.clip!==clip)display(s.clip)
  controls()
- $('stop').disabled=s.stopping;$('next').disabled=s.writing||s.stopping||s.retrying
+ $('stop').disabled=s.stopping;$('next').disabled=s.writing||s.stopping||s.retrying||s.frozen
+ $('hold').disabled=!s.clip||!!s.clip.shot.clock||s.writing||s.stopping||s.retrying
+ $('hold').setAttribute('aria-pressed',String(s.frozen))
+ say('hold',s.frozen?'Show fortsetzen':'Motiv halten')
  say('stop',s.demo?'Vorschau beenden':'Show stoppen')
  say('showTitle',(selectedShow().name||'Meine Show')+(s.demo?' · Vorschau':' · Abendshow'))
  say('phase',s.clip?.shot.phase||'Vorbereitung')
  const left=Math.ceil(s.remaining/1000)
- say('timer',s.retrying?(s.writing?'Verbinde erneut …':'Neuer Versuch in '+left+' s'):s.writing?'Wechsel läuft …':'Wechsel in '+Math.floor(left/60)+':'+String(left%60).padStart(2,'0'))
+ say('timer',s.frozen?'Gehalten':s.retrying?(s.writing?'Verbinde erneut …':'Neuer Versuch in '+left+' s'):s.writing?'Wechsel läuft …':'Wechsel in '+Math.floor(left/60)+':'+String(left%60).padStart(2,'0'))
  $('elapsed').value=1-Math.min(1,s.remaining/Math.max(1,s.hold))
- say('wake',s.demo?'Zeitraffer im Browser. Dein Schild bleibt unverändert.':s.wake?'Lichtpult geöffnet lassen. Der Bildschirm bleibt an.':'Lichtpult im Vordergrund lassen und den Bildschirm wach halten.')
+ say('wake',s.offline?'Vorschau der gespeicherten Folge in Originaldauer. Dein Schild bleibt unverändert.':s.demo?'Zeitraffer im Browser. Dein Schild bleibt unverändert.':s.wake?'Lichtpult geöffnet lassen. Der Bildschirm bleibt an.':'Lichtpult im Vordergrund lassen und den Bildschirm wach halten.')
  if(!panel.busy)status(s.message,s.error)
 }
+$('solo').onclick=()=>{solo=!solo;render()}
+$('cinema').onchange=controls
+async function prepareMaster30(master){
+ const clips=[]
+ const parts=cinemaParts30(master)
+ for(let i=0;i<master.slots;i++){
+  status('Film wird berechnet · '+(i+1)+' von '+master.slots)
+  await new Promise(resolve=>setTimeout(resolve,0))
+  clips.push(parts.next().value)
+ }
+ return clips
+}
+function sequenceDone30(r){
+ const seconds=(r.totalMs/1000).toLocaleString('de-DE',{maximumFractionDigits:1})
+ const hits=r.items.filter(i=>i.cached).length
+ status(r.items.length+' Plätze bestätigt in '+seconds+' s · '+hits+' schon gespeichert. Bitte Wiedergabe prüfen.')
+}
+
+$('viewList').onclick=()=>{
+ if(tab!=='Shows'||show.active||panel.busy||loading||transfer)return
+ moveUp()
+ show.start(mode.id,{demo:true,offline:true,master:$('cinemaRow').hidden?null:activeMaster(),power,bpm,playlist:mode,clock:false})
+}
+$('writeList').onclick=async()=>{
+ if(tab!=='Shows'||show.active||panel.busy||loading||transfer)return
+ const order=mode.picks||mode.sequence
+ if(!order||order.length<2||order.length>9)return
+ if(needsGuide())return help()
+ transfer=true;controls()
+ try{
+  // Preserve the click for the chooser and validate all clips before slot 0.
+  if(!panel.connected)await panel.connect()
+  const film=$('cinemaRow').hidden?null:activeMaster()
+  if((film?.slots||order.length)>panel.capacity)throw Error('Das Schild meldet zu wenige Programmplätze.')
+  status('Folge wird vorbereitet …')
+  const clips=film?await prepareMaster30(film):[]
+  if(!film)for(let i=0;i<order.length;i++){
+   status('Bereite Motiv '+(i+1)+' von '+order.length+' vor …')
+   await new Promise(resolve=>setTimeout(resolve,0))
+   clips.push(slotClip29(mode,i,power,bpm))
+  }
+  if(!panel.selected)throw Error('Schild getrennt.')
+  sequenceDone30(await panel.sendSequence(clips))
+ }catch(err){status(err.message,true)}
+ finally{transfer=false;controls()}
+}
 $('preview').onclick=()=>runShow(true)
+$('hold').onclick=()=>show.toggleHold()
 $('stop').onclick=()=>show.stop()
 $('next').onclick=()=>show.next()
 $('send').onclick=async()=>{
@@ -459,7 +557,21 @@ $('send').onclick=async()=>{
  if(needsGuide())return help()
  transfer=true;controls()
  try{
-  const result=await panel.send(clip)
+  const master=clip.master||(film26(pick)?master30(pick,power,bpm,false,long):null)
+  let program=clip,compact=false
+  if(master){
+   if(!panel.connected)await panel.connect()
+   if(panel.capacity<master.slots){
+    compact=true;program=manual26(pick,power,bpm,long)
+   }else{
+    const clips=await prepareMaster30(master)
+    if(!panel.selected)throw Error('Schild getrennt.')
+    if(clips.length>1)return sequenceDone30(await panel.sendSequence(clips))
+    program=clips[0]
+   }
+  }
+  const result=await panel.send(program)
+  if(compact)return status('Einzelmotiv bestätigt. Das Schild meldet zu wenige Plätze für die Filmfassung.')
   status(result.cached?'Schon gespeichert. Bitte schau kurz aufs Schild.':'Bestätigt in '+(result.totalMs/1000).toFixed(1).replace('.',',')+' s · '+result.blocks+' Blöcke'+(result.attempts>1?' · '+result.attempts+' Versuche':''))
  }catch(err){status(err.message,true)}
  finally{transfer=false;controls()}
@@ -487,7 +599,8 @@ function drawSample(now){
  if(i===dialLast)return
  dialLast=i
  const gain=adjusting==='light'?dialValue/(100*power):1
- draw($('sample'),gain===1?view[i]:view[i].map(v=>v*gain))
+ const frame=visualFrame(i)
+ draw($('sample'),gain===1?frame:frame.map(v=>v*gain))
 }
 function setDial(value,typing=false){
  const v=dialValue=Math.min(hi,Math.max(lo,Math.round(value)))
@@ -565,13 +678,13 @@ for(const b of $('powerPads').children)b.onclick=()=>setDial(+b.dataset.power)
 $('tap').onclick=()=>{
  const now=performance.now(),dt=now-taps[taps.length-1]
  if(dt<250)return
- if(dt>950)taps=[]
+ if(dt>1350)taps=[]
  taps.push(now);if(taps.length>9)taps.shift()
  dialStart=now
  if(taps.length===1){say('tip','Im Takt weitertippen.');return}
- const rate=Math.round(60000*(taps.length-1)/(now-taps[0]))
+ const rate=tapTempo29(taps)
  setDial(rate)
- say('tip',rate===dialValue?'Tempo übernommen. Bei Bedarf weitertippen.':'Das Schild unterstützt hier 96 bis 150 BPM.')
+ say('tip',rate===dialValue?(taps.length<5?'Weiter im Takt tippen.':rate+' BPM · Mit „Fertig“ übernehmen.'):'Wähle ein Tempo von 96 bis 150 BPM.')
 }
 $('done').onclick=()=>{
  if(adjusting==='light'){power=dialValue/100;save('power',power)}

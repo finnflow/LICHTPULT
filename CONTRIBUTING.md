@@ -27,7 +27,7 @@ Verwende dauerhaft eindeutige IDs mit dem Präfix `m-`, Kleinbuchstaben, Ziffern
 ## Eine Änderung am Programm
 
 1. Erstelle einen Fork und einen Arbeitszweig. Beschreibe der KI den gewünschten Effekt und gib ihr die betreffenden Quelldateien. Wenn sie keinen Repository-Zugriff hat, bitte um einen Patch mit Tests.
-2. Prüfe die Änderung lokal. Die Formelsprache liegt in [pixel.js](dist/pixel.js), das Programmformat in [set.js](dist/set.js), der GIF-Encoder in [codec21.js](dist/codec21.js). Die Zugriffsgrenzen für Formeln müssen erhalten bleiben. Eine neue Animation braucht normalerweise keine Änderung an Bluetooth.
+2. Prüfe die Änderung lokal. Die Formelsprache liegt in [pixel.js](dist/pixel.js), der [Filmstandard](FILME.md) in [cinema30.js](dist/cinema30.js), die Filmauswahl in [cuts30.js](dist/cuts30.js), der GIF-Encoder in [codec21.js](dist/codec21.js). Die Zugriffsgrenzen für Formeln müssen erhalten bleiben. Eine neue Animation braucht normalerweise keine Änderung an Bluetooth.
 3. Teste die beiden Ansichten auf einem kleinen Display und am Desktop. Prüfe Startmotiv, Vorschau, mindestens zwei Motive in einer Show, erneutes Laden und bei Bedarf dein eigenes Gerät. Führe die Tests in der [README](README.md) aus.
 4. Veröffentliche deine Installation über deinen eigenen Host oder schlage die Änderung als Pull Request vor. Beschreibe die sichtbare Wirkung und trenne simulierte Ergebnisse von Messungen am Panel. Bestehende numerische Motiv-IDs müssen stabil bleiben, weil gespeicherte Shows auf sie verweisen.
 

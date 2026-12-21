@@ -35,6 +35,7 @@
     <button id="tempo"><svg aria-hidden="true"><use href="#metronome"/></svg><span id="rate">120 BPM</span></button>
    </div>
   </div>
+  <div id="cutRow" hidden><span id="cutLength"></span><button id="solo" class="subtle">Nur Motiv</button></div>
   <div id="actions">
    <div id="progressWrap" hidden><progress id="progress" max="1" value="0" aria-label="Übertragung"></progress></div>
    <div id="primaryRow" class="line">
@@ -63,7 +64,16 @@
    <div class="line"><h2 id="selectedShow"></h2><button class="quiet" id="configure">Konfigurieren</button></div>
    <p id="mood"></p>
    <label class="check" id="clockRow"><input type="checkbox" id="clock"><span id="clockLabel">Uhrzeit einblenden</span></label>
-   <p class="hint">Die Show wechselt die Motive automatisch. Lass Lichtpult dafür geöffnet. Die Vorschau läuft ohne Schild im Zeitraffer.</p>
+   <p class="hint">„Show starten“ wechselt die Motive automatisch. Lass Lichtpult geöffnet. Die Vorschau läuft ohne Schild im Zeitraffer.</p>
+   <details id="memory" hidden>
+    <summary>Folge ohne Handy</summary>
+    <label class="check" id="cinemaRow"><input type="checkbox" id="cinema" checked>Filmschnitt mit Übergängen</label>
+    <p id="memoryCount"></p>
+    <p class="hint">Die Folge ersetzt die Anzeige auf dem Schild. Prüfe nach dem Speichern den Neustart ohne Handy.</p>
+    <p class="hint">Warte, bis alle Plätze bestätigt sind. Während des Ladens kann sich ein einzelnes Motiv wiederholen. Danach läuft jedes Motiv einmal pro Runde. Die Uhr und die eingestellte Anzeigedauer gelten für „Show starten“.</p>
+    <div class="line"><button id="viewList" class="quiet">Folge ansehen</button>
+     <button id="writeList" class="quiet">Folge aufs Schild</button></div>
+   </details>
   </div>
   <div id="plan" hidden>
    <div class="line"><h2 id="planTitle">Show hinzufügen</h2><button class="subtle" id="cancelShow">Abbrechen</button></div>
@@ -117,6 +127,7 @@
    <h2 id="showTitle"></h2>
    <div class="line"><strong id="phase"></strong><span id="timer"></span></div>
    <progress id="elapsed" aria-label="Zeit im Motiv" value="0" max="1"></progress>
+   <button id="hold" class="quiet wide" aria-pressed="false">Motiv halten</button>
    <p id="wake"></p>
  </section>
 </main>
@@ -191,7 +202,10 @@
   <p>Schalte nur dein eigenes Schild ein. Schließe CoolLED1248 und andere Lichtpult-Tabs. Trenne andere Geräte vom Schild. Erlaube Bluefy in den iPhone-Einstellungen Bluetooth.</p>
   <p>Wenn nichts mehr läuft, trenne das Schild kurz vom Strom. Öffne Lichtpult erneut und sende „Aurum“. Prüfe bei langen Filmen zuerst die kurze Fassung.</p>
   </details>
-  <details><summary>Vor dem Auftritt</summary><p>Markiere dein Lieblingsmotiv mit dem Herz. Es erscheint beim Öffnen als Erstes. Sende es und prüfe nach einem Neustart, ob dein Schild es wieder abspielt. Für eine Abendshow muss dieses Gerät verbunden und wach bleiben.</p>
+  <details><summary>Musik und Motivwechsel</summary>
+  <p>Tippe auf die BPM-Zahl und gib das Tempo ein oder tippe mehrmals im Takt. Das Tempo gilt beim nächsten Senden. Das Schild folgt der Musik nicht automatisch.</p>
+  <p>Mit „Motiv halten“ läuft die Animation in der Abendshow weiter. Die Uhr und der nächste Wechsel warten, bis du „Show fortsetzen“ wählst.</p></details>
+  <details><summary>Vor dem Auftritt</summary><p>Beim ersten Öffnen ist „Aurum“ ausgewählt. Mit dem Herz legst du ein anderes Startmotiv für diesen Browser fest. Es erscheint beim Öffnen als Erstes. Sende es und prüfe nach einem Neustart, ob dein Schild es wieder abspielt. Für die laufende Abendshow muss dieses Gerät verbunden und wach bleiben. Eine feste Folge kannst du bei kompatiblen Schildern mit „Folge aufs Schild“ speichern und anschließend ohne Handy testen.</p>
   <p>Die Uhr zeigt die lokale Zeit beim Senden an. Bei einer Unterbrechung kann die Uhrzeit stehen bleiben. Sende dann ein einzelnes Motiv.</p></details>
  </div>
 </dialog>
@@ -199,5 +213,5 @@
 <script src="gif.js"></script><script src="ux.js"></script><script src="native.js"></script><script src="codec21.js"></script>
 <script src="art.js"></script><script src="club24.js"></script><script src="kinetic24.js"></script><script src="time25.js"></script>
 <script src="event23.js"></script><script src="cathedral23.js"></script><script src="mercury23.js"></script>
-<script src="gemini.js"></script><script src="gemini-effects.js"></script><script src="toast.js"></script><script src="wedding.js"></script><script src="beats.js"></script><script src="voyage27.js"></script><script src="party27.js"></script><script src="winter27.js"></script><script src="hearth27.js"></script><script src="set.js"></script><script src="custom.js"></script><script src="pixel.js"></script><script src="library.js"></script><script src="instance.js"></script><script src="panel.js"></script><script src="show26.js"></script><script src="app.js"></script><script src="post.js"></script>
+<script src="gemini.js"></script><script src="gemini-effects.js"></script><script src="toast.js"></script><script src="wedding.js"></script><script src="beats.js"></script><script src="voyage27.js"></script><script src="party27.js"></script><script src="winter27.js"></script><script src="hearth27.js"></script><script src="dinner29.js"></script><script src="wedding29.js"></script><script src="premiere29.js"></script><script src="cinema30.js"></script><script src="finale30.js"></script><script src="opus30.js"></script><script src="foil30.js"></script><script src="silk30.js"></script><script src="set.js"></script><script src="cuts30.js"></script><script src="custom.js"></script><script src="pixel.js"></script><script src="library.js"></script><script src="instance.js"></script><script src="panel.js"></script><script src="show26.js"></script><script src="app.js"></script><script src="post.js"></script>
 </body></html>

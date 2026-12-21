@@ -80,6 +80,22 @@ function length(app,seconds){
 }
 function conflict({$}){assert.match($('status').textContent,/neu laden/)}
 async function main(){
+ const filmTab=tab(new Map(),'receiver')
+ assert.equal(filmTab.state.pick,0)
+ assert.equal(filmTab.state.clip.master.slots,9)
+ filmTab.tiles.get(32).click()
+ assert.equal(filmTab.state.clip.data.duration,72000)
+ assert.equal(filmTab.$('sendLabel').textContent,'Film aufs Schild')
+ filmTab.$('solo').click()
+ assert.equal(filmTab.state.clip.data.duration,18000)
+ filmTab.$('solo').click()
+ assert.equal(filmTab.state.clip.data.duration,72000)
+ for(const id of [36,37]){
+  filmTab.tiles.get(id).click()
+  assert.equal(filmTab.state.clip.data.duration,32000)
+  assert.equal(filmTab.state.clip.master.slots,9)
+  assert.equal(filmTab.$('solo').hidden,true)
+ }
  const memory=new Map(),a=tab(memory),b=tab(memory)
  text(a,'HELLO');text(a,'PARTY')
  const id=a.savedArt[0].id

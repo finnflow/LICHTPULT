@@ -108,7 +108,7 @@ function createPanel26(onChange=()=>{}){
      if(body.length===3&&pending.cmd!==13)continue
      // A repeated ACK for an earlier block must not consume this reply.
      // Accept only the expected ACK below, even if stale traffic continues.
-     if(pending.cmd===3&&body.length===7&&body[3]===0&&body[6]===0&&
+     if(pending.cmd===3&&body.length===7&&(body[3]===0||body[3]===pending.slot)&&body[6]===0&&
         256*body[4]+body[5]<256*pending.echo[8]+pending.echo[9]){
       pending.stale=true
       continue
@@ -126,10 +126,10 @@ function createPanel26(onChange=()=>{}){
     closed=true;cancelWrite?.(dropped());pending?.done(null);pending=null
     c.removeEventListener('characteristicvaluechanged',onData)
    },
-   async exchange(packet,cmd,width=packet.length){
+   async exchange(packet,cmd,width=packet.length,slot=0){
     if(closed||!device?.gatt.connected)throw dropped()
     const echo=packetBody(packet)
-    const response=new Promise(done=>{pending={cmd,done,echo}})
+    const response=new Promise(done=>{pending={cmd,done,echo,slot}})
     try{
      const started=performance.now()
      for(let off=0;off<packet.length;off+=width){
@@ -156,7 +156,7 @@ function createPanel26(onChange=()=>{}){
      this.lastSeen=performance.now()
      if(cmd===31||cmd===13)return reply
      if(cmd===2&&[0,1,3].includes(reply[1]))return reply[1]
-     if(cmd===3&&reply.length===5&&reply[1]===0&&reply[2]===echo[8]&&reply[3]===echo[9]&&reply[4]===0)return 0
+     if(cmd===3&&reply.length===5&&(reply[1]===0||reply[1]===slot)&&reply[2]===echo[8]&&reply[3]===echo[9]&&reply[4]===0)return 0
      throw fault('Das Schild hat die Übertragung nicht bestätigt. Bitte Motiv erneut senden.')
     }finally{pending=null}
    }
@@ -215,6 +215,8 @@ function createPanel26(onChange=()=>{}){
   check(op)
   if(rx!==link||!target.gatt.connected)throw dropped()
   rx.info=info?.length>=10&&info[0]===31
+  // This is the program count reported by the sign, not free memory.
+  rx.capacity=rx.info&&info.length===21&&info[8]>0?Math.min(info[8],9):1
   // 1F is optional. A named CoolLEDUX on the expected write/notify
   // channel can try 180-byte fragments even if that query times out.
   // Non-matching or unnamed hardware still needs a valid profile.
@@ -245,9 +247,10 @@ function createPanel26(onChange=()=>{}){
   }
   else reserve=true
  }
- async function transmit(op,rx,clip){
+ async function transmit(op,rx,clip,slot=0,count=1){
+  const progress=value=>emit(count===1?'Motiv wird gesendet …':'Motiv '+(slot+1)+' von '+count+' wird gesendet …',(slot+value)/count)
   const {bundle,width,size}=settings(rx,op)
-  const prepared=op.prepared??=uxPrepare(clip.data.bytes)
+  const prepared=op.prepared[slot]??=uxPrepare(clip.data.bytes,true,slot,count)
   const waitStart=performance.now(),rest=readyAfter-waitStart
   if(rest>0){
    emit('Das Schild übernimmt das letzte Motiv …');await sleep(rest)
@@ -258,7 +261,7 @@ function createPanel26(onChange=()=>{}){
   if(clip.beforeStart?.()===false)
    throw Object.assign(fault('Wechsel übersprungen.'),{skipped:true})
   const start=performance.now()
-  emit('Motiv wird gesendet …',0)
+  progress(0)
   op.phase='Programmstart'
   const state=await rx.exchange(prepared.start,2)
   const details={bundle,width,info:rx.info,withoutResponse:rx.withoutResponse}
@@ -274,19 +277,19 @@ function createPanel26(onChange=()=>{}){
   for(let j=1;j<=total;j++){
    check(op)
    op.phase='Block '+j+' von '+total+' · '+width+' B'
-   try{await rx.exchange(packets[j],3,bundle?width:packets[j].length)}
+   try{await rx.exchange(packets[j],3,bundle?width:packets[j].length,slot)}
    catch(e){
     if(op===active&&e.retryable!==false&&!permission(e)&&connected())downgrade(op,{bundle,width})
     throw e
    }
    bytes+=packets[j].length
    writes+=bundle?Math.ceil(packets[j].length/width):1
-   if(Math.floor(j*40/total)!==Math.floor((j-1)*40/total))emit('Motiv wird gesendet …',j/total)
+   if(Math.floor(j*40/total)!==Math.floor((j-1)*40/total))progress(j/total)
    if(reserve&&j<total)await sleep(30)
   }
   check(op)
   const end=performance.now()
-  readyAfter=end+2000
+  readyAfter=end+(slot+1<count?250:2000)
   if(!connected())throw dropped()
   // Use timings only within this connection. The first upload on a new
   // link stays conservative. Smooth radio jitter across subsequent clips.
@@ -304,22 +307,46 @@ function createPanel26(onChange=()=>{}){
   reserve=false
   return {...details,cached:false,blocks:total,bytes,writes,dataMs:end-dataStart,durationMs:end-start}
  }
+ // One operation owns the whole list. A retry restarts at index zero,
+ // keeping the order and allowing the sign to recognise previously sent data.
+ async function sequence(op,rx,clips){
+  if(clips.length>rx.capacity)throw fault('Das Schild meldet zu wenige Programmplätze. Bitte weniger Motive wählen oder die Abendshow starten.')
+  const items=[]
+  for(let slot=0;slot<clips.length;slot++){
+   check(op)
+   op.slot=slot
+   const item=await transmit(op,rx,clips[slot],slot,clips.length)
+   items.push(item)
+   // The sign just acknowledged the header. No payload to persist on a hit.
+   if(item.cached&&slot+1<clips.length)readyAfter=performance.now()+50
+  }
+  readyAfter=performance.now()+2000
+  const sum=key=>items.reduce((n,r)=>n+r[key],0)
+  return {items,cached:items.every(item=>item.cached),blocks:sum('blocks'),writes:sum('writes'),
+   bytes:sum('bytes'),dataMs:sum('dataMs'),durationMs:sum('durationMs')}
+ }
  function seconds(ms){return (ms/1000).toFixed(2).replace('.',',')+' s'}
  function report(result,clip){
   const r=result
+  if(r.items)return ['Lichtpult · Programmfolge · '+r.items.length+' Plätze',
+   'Gesamt '+seconds(r.totalMs)+' · Versuche '+r.attempts+' · '+r.blocks+' Blöcke · '+r.writes+' Schreibvorgänge für Bilddaten',
+   ...r.interruptions,
+   ...r.items.map((item,i)=>'Platz '+(i+1)+' · '+(item.cached?'bereits gespeichert':item.blocks+' Blöcke · '+seconds(item.dataMs)))].join('\n')
   return ['Lichtpult · BLE 28 · '+(mac?'Mac':android?'Android':'Mobil / PC'),
    (clip.d?.length?clip.d.length+' Bilder · ':'')+clip.data.bytes.length+' B Programm',
    'Gesamt '+seconds(r.totalMs)+' · davon Wartezeit '+seconds(r.waitMs)+' · Versuche '+r.attempts,
    r.cached?'Bereits gespeichert · keine neuen Bilddaten':
-    'Datenphase '+seconds(r.dataMs)+' · '+r.bytes+' B · '+r.blocks+' Blöcke · '+r.writes+' Schreibvorgänge',
+    'Datenphase '+seconds(r.dataMs)+' · '+r.bytes+' B · '+r.blocks+' Blöcke · '+r.writes+' Schreibvorgänge für Bilddaten',
    ...r.interruptions,
    (r.bundle?'Gebündelt':'Einzelpakete')+' · bis '+r.width+' B · '+(r.withoutResponse?'direkt':'mit Schreibantwort')+' · Geräteinfo '+(r.info?'erhalten':'fehlt')
   ].join('\n')
  }
  async function run(clip){
   if(active)throw fault('Bitte warte, bis die Übertragung abgeschlossen ist.')
-  if(clip&&(!clip.data?.bytes?.length||clip.data.bytes.length>80000))throw fault('Dieses Motiv passt nicht auf das Schild.')
-  const op=active={interruptions:[]}
+  const list=Array.isArray(clip)
+  if(list&&(clip.length<2||clip.length>9))throw fault('Wähle zwei bis neun Motive.')
+  if(clip&&Array.from(list?clip:[clip]).some(c=>!c?.data?.bytes?.length||c.data.bytes.length>80000))throw fault('Dieses Motiv passt nicht auf das Schild.')
+  const op=active={interruptions:[],prepared:[]}
   let message='Verbunden.',result
   try{
    // Keep requestDevice in the initiating click, ahead of any unrelated await.
@@ -336,19 +363,24 @@ function createPanel26(onChange=()=>{}){
      const rx=await establish(op)
      check(op)
      if(!clip)return device.name||'CoolLEDUX'
-     result=await transmit(op,rx,clip)
+     result=list?await sequence(op,rx,clip):await transmit(op,rx,clip)
      check(op)
      result.totalMs=performance.now()-started
      result.attempts=attempt+1
      result.waitMs=op.waitMs
      result.interruptions=op.interruptions
      lastReport=report(result,clip)
-     confirmed=result.cached?'':clip.shot?.name||''
-     message=result.cached?'Dieses Motiv ist schon gespeichert.':'Motiv übertragen.'
+     confirmed=list||result.cached?'':clip.shot?.name||''
+     message=list?'Folge bestätigt. Bitte am Schild prüfen.':result.cached?'Dieses Motiv ist schon gespeichert.':'Motiv übertragen.'
      return result
     }catch(e){
      check(op)
      if(e.skipped)throw e
+     if(list&&op.slot!=null){
+      readyAfter=Math.max(readyAfter,performance.now()+2000)
+      op.phase='Platz '+(op.slot+1)+' · '+op.phase
+      op.slot=null
+     }
      op.interruptions.push('Versuch '+(attempt+1)+' · '+op.phase+' · unterbrochen nach '+seconds(performance.now()-since))
      resetChannel()
      if((!attempt||attempt===1&&op.reductions===2)&&e.retryable!==false&&!permission(e)){
@@ -379,6 +411,8 @@ function createPanel26(onChange=()=>{}){
  return {
   connect:()=>run(null),disconnect,
   send:clip=>clip?run(clip):Promise.reject(fault('Wähle ein Motiv aus.')),
+  sendSequence:clips=>Array.isArray(clips)?run(clips.slice()):Promise.reject(fault('Wähle eine Motivfolge.')),
+  get capacity(){return connected()?link.capacity:0},
   get connected(){return connected()},
   get selected(){return !!device},
   get report(){return lastReport},

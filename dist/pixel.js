@@ -9,7 +9,7 @@ function compilePixel26(obj){
   fail('Nutze nur format, name, beats, palette, vars und light.')
  const {beats,palette,vars={}}=obj,name=typeof obj.name==='string'?obj.name.trim():''
  if(!name||name.length>32||/[<>\u0000-\u001f]/.test(name))fail('Gib dem Motiv einen kurzen Namen mit bis zu 32 Zeichen.')
- if(beats!==8&&beats!==16)fail('Wähle für beats die Zahl 8 oder 16.')
+ if(![8,16,32,48,64,96,128,144].includes(beats))fail('Mögliche Taktlängen in Schlägen sind 8, 16, 32, 48, 64, 96, 128 und 144.')
  if(!Array.isArray(palette)||palette.length<2||palette.length>8)fail('Die Palette braucht 2 bis 8 Farben.')
  const colors=Array.from(palette,hex=>{
   if(typeof hex!=='string'||!/^#[0-9a-f]{6}$/i.test(hex))fail('Schreibe jede Farbe als #RRGGBB.')

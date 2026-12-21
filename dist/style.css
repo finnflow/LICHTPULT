@@ -227,3 +227,19 @@ nav button[aria-pressed=true] svg{color:var(--gold)}
 #myArtTools button{padding-inline:7px}
 @media(max-width:450px){header .brand{font-size:1.07rem;white-space:nowrap;letter-spacing:-.045em}header .brand svg{display:none}header #link{font-size:.87rem;padding-inline:8px}header{gap:0}header #help,header #post{width:40px;min-width:40px}}
 @media(max-width:365px){header #link svg,#actions #send svg{display:none}#actions #shareArt{padding-inline:9px}#actions .primary{font-size:.98rem}.brand{font-size:1rem!important}}
+
+.bonus{margin-top:28px;border-top:1px solid var(--line);padding-top:10px}
+.bonus summary{color:var(--muted);font-size:1rem;padding:12px 0}
+.bonus[open] summary{margin-bottom:10px}
+#hold{margin:12px 0;font-size:1rem}
+#hold[aria-pressed=true]{color:var(--gold);border-color:var(--gold);background:var(--active)}
+#memory{margin-top:16px}
+#memory p{margin:8px 0 12px}
+#memory button{color:var(--gold)}
+#memory .line{display:flex;gap:8px;flex-wrap:wrap}
+#memory .line button{flex:auto}
+#memory #writeList{color:var(--bg);background:var(--gold)}
+#cinemaRow{margin-top:12px}
+#cutRow{display:flex;align-items:center;justify-content:space-between;gap:6px;border-top:1px solid var(--line);font-size:.87rem;color:var(--muted);font-variant-numeric:tabular-nums}
+#cutRow button{padding-inline:6px;color:var(--gold);flex:none;font-size:inherit}
+#cutRow:not([hidden])+#actions{margin-top:5px}
