@@ -63,7 +63,8 @@ function tab(memory,post='',hash=''){
    panel.send=async c=>{sent.push([c]);return {totalMs:3210,blocks:24}}
    panel.sendSequence=async clips=>{sent.push(clips);return {totalMs:18000,items:clips}}
   }
-  return {$,savedArt,tiles,candidates,modeButtons,sent,simulate,panel,show,GifReader,get state(){return {pick,clip,savedShows,tab}}}
+  const stepQuick=ms=>playback(quick40.start+quick40.held+ms)
+  return {$,savedArt,tiles,candidates,modeButtons,sent,simulate,panel,show,GifReader,stepQuick,get state(){return {pick,clip,savedShows,tab}}}
  `)(...Object.values(globals))
 }
 function text({$},word){
@@ -761,6 +762,205 @@ async function quickStart40(){
  assert.equal(offline.sent.length,0)
  console.log('Schnellstart with 9 original cues, rotated lists, singles, guarded 88 s cut, restore, cache and failures OK')
 }
+async function scenesAndCompact41(){
+ const memory=new Map([['malodic-start','37'],['malodic-power','0.37'],['malodic-tempo','107']])
+ const saved=new Map(memory)
+ const a=tab(memory,'receiver','#gipfel'),{$,panel,sent}=a
+ const gallery=$('gallery41').children,slider=$('time41')
+ const sceneActions=['scene40','reel40','summit40','journey40','restore40']
+ const filmActions=['solo40','rotate40','original40','glanz40','extended40']
+ const pages=['premierePage41','reelPage41'],lengths=['length72','length88','length96']
+ const press=(buttons,i)=>assert.deepEqual(buttons.map(b=>b['aria-pressed']),buttons.map((_,j)=>String(i===j)))
+ const set=(key,value,obj=panel)=>Object.defineProperty(obj,key,{value,configurable:true})
+ const assertLocked=busy=>{
+  for(const id of [...pages,...lengths,...sceneActions,...filmActions,'calm41','time41'])
+   assert.equal($(id).disabled,busy,id)
+  for(const tile of [...gallery,...$('chapters40').children,...$('extras40').children])assert.equal(tile.disabled,busy)
+ }
+ const send=async(id,count,seconds)=>{
+  const before=sent.length
+  await $(id).click()
+  assert.equal(sent.length,before+1,id+' · '+$('result40').textContent)
+  const parts=sent.at(-1)
+  assert.equal(parts.length,count)
+  assert.equal(parts.reduce((n,c)=>n+c.data.duration,0),seconds*1000)
+  assert.ok(parts.every(c=>c.data.bytes.length<=80000))
+  return parts
+ }
+ const blocked=async(...actions)=>{
+  const before=sent.length
+  for(const id of actions)await $(id).onclick()
+  assert.equal(sent.length,before)
+ }
+ assert.equal($('sheet').open,true)
+ assert.equal($('quick40').hidden,false)
+ assert.equal($('tour').hidden,true)
+ assert.equal($('scenes41').hidden,false)
+ assert.equal($('filmPage41').hidden,true)
+ assert.equal(gallery.length,4)
+ press(pages.map($),1);press(gallery,0)
+ assert.equal(slider.max,'319')
+ assert.equal(slider.value,'0')
+ assert.equal(a.state.pick,32)
+ a.simulate(9)
+ let connects=0
+ set('connected',false)
+ panel.connect=async()=>{connects++;set('connected',true)}
+ // Capture what was actually painted while scrubbing across the two programmes.
+ let dots=[]
+ const screen=$('screen41'),ctx=screen.getContext()
+ ctx.fill=()=>dots.push(ctx.fillStyle)
+ screen.getContext=()=>ctx
+ function scrub(i){
+  dots=[]
+  slider.value=String(i);slider.oninput()
+  assert.equal(slider['aria-valuetext'],$('seconds41').textContent)
+  assert.equal(dots.length,1024)
+  return dots
+ }
+ const left=scrub(159),right=scrub(160)
+ assert.notDeepEqual(left,right)
+ a.stepQuick(250)
+ assert.equal(slider.value,'160')
+ scrub(319);$('pause40').click();a.stepQuick(110)
+ assert.equal(slider.value,'1')
+ for(const [i,tile] of gallery.entries()){
+  tile.click();press(gallery,i)
+  assert.equal($('summit40').hidden,i!==0)
+  assert.equal(slider.max,i?'159':'319')
+  assert.equal(slider.value,'0')
+  assert.ok($('about41').textContent)
+ }
+ await blocked('summit40',...filmActions)
+ $('premierePage41').click()
+ press(pages.map($),0)
+ assert.equal($('filmPage41').hidden,false)
+ await blocked(...sceneActions,'extended40')
+ $('reelPage41').click()
+ press(gallery,3)
+ gallery[0].click()
+ set('busy',true);await blocked(...sceneActions);set('busy',false)
+ set('active',true,a.show);await blocked(...sceneActions);set('active',false,a.show)
+ assert.equal(connects,0)
+ assert.equal(sent.length,0)
+ assert.deepEqual(memory,saved)
+
+ // A legacy device may still receive the original on explicit request.
+ set('canReadVersion',false)
+ await blocked('scene40','reel40','summit40','journey40')
+ assert.equal(connects,1)
+ assertLocked(false)
+ const original=await send('restore40',9,72)
+ assert.equal(original.reduce((sum,c)=>sum+c.data.bytes.length,0),668512)
+ set('canReadVersion',true)
+ set('capacity',1);await blocked('scene40')
+ set('capacity',4);await blocked('reel40')
+ set('capacity',8);await blocked('summit40','journey40','restore40')
+ set('capacity',2)
+ const pending=send('scene40',2,16)
+ assertLocked(true)
+ gallery[2].onclick();$('premierePage41').onclick()
+ press(gallery,0);press(pages.map($),1)
+ await blocked(...sceneActions)
+ const summit=await pending
+ assertLocked(false)
+ set('capacity',5)
+ const reel=await send('reel40',5,40)
+ assert.equal(new Set(reel).size,5)
+ assert.ok(reel.every(c=>c.data.frames===160&&c.d.every(t=>t===50)))
+ summit.forEach((c,i)=>assert.equal(c,reel[i]))
+ // Cached preview frames must come from the encoded GIFs.
+ for(const i of [159,160]){
+  const clip=summit[Math.floor(i/160)],gif=new a.GifReader(clip.data.gif)
+  const rgba=new Uint8ClampedArray(4096),painted=scrub(i)
+  for(let j=0;j<=i%160;j++)gif.decodeAndBlitFrameRGBA(j,rgba)
+  for(let k=0;k<1024;k++){
+   const rgb=rgba.subarray(k*4,k*4+3)
+   if(rgb.some(Boolean))assert.equal(painted[k],'rgb('+rgb.join(',')+')')
+   else assert.doesNotMatch(painted[k],/^rgb\(/)
+  }
+ }
+ set('capacity',1)
+ for(let i=1;i<gallery.length;i++){
+  gallery[i].click()
+  const single=await send('scene40',1,8)
+  assert.equal(single[0],reel[i+1])
+ }
+ const sendOne=panel.send,sendMany=panel.sendSequence
+ set('selected',false)
+ await blocked('scene40');assertLocked(false)
+ set('selected',true)
+ panel.send=async()=>{throw Error('Signal verloren')}
+ await blocked('scene40');assertLocked(false)
+ assert.equal($('result40').textContent,'Signal verloren')
+ panel.send=sendOne
+ set('capacity',9)
+ gallery[0].click()
+ panel.sendSequence=async parts=>{
+  sent.push(parts)
+  return {attempts:2,items:parts.map(c=>({cached:summit.includes(c)}))}
+ }
+ const joined=await send('summit40',9,88)
+ assert.match($('result40').textContent,/2\/9/)
+ summit.forEach((c,i)=>assert.equal(joined[i+7],c))
+ panel.sendSequence=sendMany
+ const pending112=send('journey40',9,112)
+ assertLocked(true)
+ await blocked(...sceneActions)
+ const trip=await pending112
+ assertLocked(false)
+ assert.ok(trip.every(p=>p.data.reel41&&p.d.every(t=>t===50)))
+ const repeat=await send('journey40',9,112)
+ trip.forEach((c,i)=>assert.equal(repeat[i],c))
+ assert.equal(trip[6].d.length,320)
+ const afterTrip=await send('restore40',9,72)
+ original.forEach((c,i)=>assert.ok(Buffer.from(c.data.bytes).equals(Buffer.from(afterTrip[i].data.bytes))))
+
+ $('premierePage41').click()
+ $('experiment40').open=true
+ press(lengths.map($),1)
+ assert.equal($('calm41').checked,false)
+ $('length72').click();press(lengths.map($),0)
+ $('calm41').checked=true
+ set('capacity',6);await blocked('extended40')
+ set('capacity',7)
+ const short=await send('extended40',7,72)
+ short.forEach((c,i)=>{assert.ok(c.data.reserve40);assert.equal(c,joined[i])})
+ $('length96').click();press(lengths.map($),2)
+ set('capacity',8);await blocked('extended40')
+ set('capacity',9)
+ const more=send('extended40',9,96)
+ assertLocked(true)
+ $('length72').onclick();$('reelPage41').onclick()
+ press(lengths.map($),2);press(pages.map($),0)
+ await blocked('extended40')
+ const long=await more
+ assertLocked(false)
+ short.forEach((c,i)=>assert.equal(c,long[i]))
+ assert.ok(long.slice(7).every(c=>c.data.group41&&c.data.duration===12000&&c.data.frames===240))
+ $('calm41').checked=false
+ const regular=await send('extended40',9,96)
+ for(let i=0;i<6;i++)assert.deepEqual(regular[i].data.bytes,short[i].data.bytes)
+ assert.notDeepEqual(regular[6].data.bytes,short[6].data.bytes)
+ assert.equal(regular[7],long[7]);assert.equal(regular[8],long[8])
+ $('length88').click()
+ const pair=await send('extended40',9,88)
+ for(let i=0;i<7;i++)assert.equal(pair[i],regular[i])
+ assert.deepEqual(pair.slice(7).map(c=>c.shot.pick),[0,33])
+ $('reelPage41').click()
+ set('canReadVersion',false)
+ const restored=await send('restore40',9,72)
+ restored.forEach((c,i)=>assert.equal(c,original[i]))
+ $('close').click()
+ await blocked(...sceneActions)
+ assert.deepEqual(memory,saved)
+ const offline=tab(new Map(),'receiver','#szenen')
+ assert.equal(offline.$('scenes41').hidden,false)
+ await offline.$('scene40').click()
+ assert.equal(offline.$('instructions').hidden,false)
+ assert.equal(offline.sent.length,0)
+ console.log('Scene preview, scrub, five-part reel, two-part summit, compact cuts, caching, locking and original fallback OK')
+}
 async function glanzTest40(){
  const a=tab(new Map(),'receiver','#schnellstart'),{$,panel,GifReader}=a
  const button=$('glanz40'),originalButton=$('original40')
@@ -860,6 +1060,7 @@ async function glanzTest40(){
  console.log('Optional glanz finale, decoded reflection, busy and error guards, reports and original restore OK')
 }
 async function main(){
+ await scenesAndCompact41()
  await glanzTest40()
  await quickStart40()
  await panorama39()

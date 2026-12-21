@@ -24,11 +24,27 @@ Auf dem verbundenen Testgerät dauerte die Bestätigung eines gespeicherten Kapi
 
 Mit **Premiere mit ruhigem Glanz · 72 s** spielst du die Premiere mit einem weicheren Übergang von Platin zurück zum goldenen Schriftzug. Die ersten acht Kapitel bleiben unverändert. Das Schild muss im besten Fall nur das neue Finale laden.
 
-Unter **Test · 72 s + zwei Zugaben** passt die Premiere in sieben Teile. Aurum und Zugabe verlängern die Schleife auf 88 Sekunden. Beim Wechsel zwischen diesem Test und dem Original können alle neun Teile neu übertragen werden.
+Unter **Kompakte Premiere** passen alle 1.440 Bilder in sieben Teile. Bei 72 Sekunden bleiben zwei Plätze frei. Bei 88 Sekunden folgen Aurum und Zugabe, bei 96 Sekunden sechs kurze Motive. Der ruhigere Glanz lässt sich für jede Länge wählen. Beim Wechsel zum Original kann das Schild alle neun Teile neu anfordern.
+
+### Kilimandscharo und drei weitere Szenen
+
+Im [Schnellstart unter Neue Szenen](https://malodic.finnjona.chatgpt.site/#gipfel) kannst du den Aufstieg mit Stirnlampen, den Sonnenaufgang und das Gipfelschild Bild für Bild ansehen. Zieh dazu den Regler unter der Vorschau. **Abspielen** setzt die Vorschau fort. Die drei weiteren Kacheln zeigen eine Nachtfahrt, einen springenden Buckelwal und einen Plattenspieler.
+
+| Auswahl | Laufzeit | Programmplätze |
+| --- | ---: | ---: |
+| Kilimandscharo | 16 s | 2 |
+| Nachtfahrt, Tiefblau oder Side A einzeln | 8 s | 1 |
+| Alle vier | 40 s | 5 |
+| Premiere und Kilimandscharo | 88 s | 9 |
+| Premiere und alle vier | 112 s | 9 |
+
+Die beiden Kombinationen beginnen mit der Premiere mit ruhigem Glanz. Die längste Fassung fasst ähnliche Farben zusammen und hält alle 2.240 Bilder bei 20 Bildern pro Sekunde. Nach erfolgreicher Übertragung kann das Schild die Liste selbstständig wiederholen. **Original-Premiere senden** stellt die regulären 72 Sekunden wieder her. Die neuen Programme wurden mit dem CoolLEDUX-Profil für 4.096-Byte-Blöcke erprobt. Die App prüft die gemeldete Kapazität vor der Übertragung.
 
 ### Wiedergabe mit dem Handy messen
 
-Die [optionale Messkamera für Android und Mac](server/kamera/README.md) vergleicht eine 90-Sekunden-Aufnahme mit den 1.440 Originalbildern der Premiere. Das Handy überträgt nach dem Start nur den gewählten LED-Ausschnitt und die Bildzeiten über das eigene WLAN. Der lokale Empfänger prüft die Umlaufzeit, Kameralücken und den weißen Schimmer im Schriftzug. Die Messung funktioniert auch bei getrenntem Bluetooth. Für mehrere Durchläufe öffne am Mac **Steuerung.command**. Nach Freigabe am Handy kannst du zwei Stunden lang Messungen von jeweils bis zu 90 Sekunden starten und pausieren. Während der Pause zeigt das Handy weiter die Vorschau. Es sendet dann keine Bilder.
+Die [optionale Messkamera für Android und Mac](server/kamera/README.md) prüft den weißen Schimmer im Schriftzug, die Bildzeiten und die erkennbaren Szenen. Bei größerem Abstand kannst du vor dem Öffnen der Kamera Full HD anfragen. Der Bildausschnitt für die Messung bleibt bei 128 × 32 Pixeln. Das vollständige Kamerabild bleibt auf dem Handy. Die Messung funktioniert auch bei getrenntem Bluetooth.
+
+Für mehrere Durchläufe öffne am Mac **Steuerung.command**. Nach Freigabe am Handy kannst du zwei Stunden lang Messungen von jeweils bis zu 90 Sekunden starten und pausieren. Alternativ startet das Studio auf Wunsch drei Messungen von je 45 Sekunden im Abstand von zehn Minuten. Während der Pause zeigt das Handy weiter die Vorschau und sendet keine Bilder.
 
 ### Ein laufendes Panorama
 

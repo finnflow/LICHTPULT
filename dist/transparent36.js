@@ -3,10 +3,16 @@
 // A programme must stand alone after a power cycle. Never carry a predecessor
 // across slots or use the pre-quantisation RGB source to infer equal pixels.
 function transparent36(clip){
+ return repackGif36(clip,80000)
+}
+
+// Generated scenes can start with a larger, finer source palette. That
+// intermediate never goes to the panel. Keep the final 80 kB limit.
+function repackGif36(clip,sourceLimit){
  try{
   const {data,d}=clip,{gif,bytes}=data
   if(data.transparent36||data.delta||!gif||gif.length+36!==bytes.length||
-     bytes.length>80000||bytes[14]!==12||gif[gif.length-1]!==0x3b)return clip
+     bytes.length>sourceLimit||bytes[14]!==12||gif[gif.length-1]!==0x3b)return clip
   const source=new GifReader(gif),count=source.numFrames()
   if(source.width!==64||source.height!==16||count<2||count>1000||count!==d.length)return clip
   const first=source.frameInfo(0),start=first.palette_offset,colors=first.palette_size
@@ -63,7 +69,7 @@ function transparent36(clip){
   const n=writer.end()
   // Marginal GIF savings can disappear in LZSS and escaping, and changing
   // the programme signature would forfeit an existing panel cache hit.
-  if(!changes||duration!==data.duration||n>gif.length*.98)return clip
+  if(!changes||duration!==data.duration||n>gif.length*.98||n+36>80000)return clip
   const encoded=out.slice(0,n),decoded=new GifReader(encoded)
   if(decoded.numFrames()!==count||decoded.frameInfo(0).transparent_index!==null)return clip
   // Compare both decoded streams with a fresh canvas per programme. The

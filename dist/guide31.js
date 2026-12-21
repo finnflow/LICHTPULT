@@ -132,6 +132,7 @@ function setup31(){
  else if(location.hash==='#werkstatt')workshop31()
  else if(location.hash==='#premiere')prepare31()
  else if(location.hash==='#schnellstart')openQuick40()
+ else if(['#gipfel','#szenen'].includes(location.hash))openQuick40(true)
  else if(location.hash==='#panorama')openDirect38('picture')
  else if(location.hash==='#start'||(instance26.post==='receiver'&&!pref('welcome31',false)))tour31(0)
 }

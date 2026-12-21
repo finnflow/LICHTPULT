@@ -140,6 +140,18 @@ function cycle(frames){
  if(agree.length<6||agree.length<.65*dur.length)return null
  return {dauerMs:ms(median(agree)),referenzSekunden:agree.length}
 }
+// Use the original elapsed times, including gaps. There are n-1 intervals,
+// and the empirical 95th percentile is the smallest observed upper bound.
+function cadence(times){
+ const dt=times.slice(1).map((t,i)=>t-times[i]).sort((a,b)=>a-b)
+ const long=dt.filter(v=>v>STEP).length
+ return {
+  kameraFpsMittel:+(1000*dt.length/(times.at(-1)-times[0])).toFixed(2),
+  bildabstandP95Ms:+dt[Math.ceil(.95*dt.length)-1].toFixed(2),
+  abstaendeUeber50Ms:long,
+  anteilUeber50MsProzent:+(100*long/dt.length).toFixed(2)
+ }
+}
 function analyse(folder,transform){
  const ref=original().map(f=>describe(f,64)),f=readCapture(folder,ref,transform)
  const n=f.length,dt=median(f.slice(1).map((a,i)=>a.time-f[i].time))
@@ -252,11 +264,13 @@ function analyse(folder,transform){
  }
  return {bilder:n,dauerMs:ms(f[n-1].time),kameraFps:+(1000/dt).toFixed(2),
   umlauf:matched?cycle(linked):null,referenzErkannt:matched,zugeordneteBilderProzent:Math.round(100*ratio),ruhigeAbschnitte:calm,unklareAbschnitte:ambiguous,
-  aufnahmeluecken:gaps,stillstaende:holds.sort((x,y)=>x.vonMs-y.vonMs),spruenge:jumps}
+  aufnahmeluecken:gaps,stillstaende:holds.sort((x,y)=>x.vonMs-y.vonMs),spruenge:jumps,
+  ...cadence(f.map(v=>v.time))}
 }
 function report(r){
  const at=e=>e.teil?' · Teil '+e.teil+' bei ca. '+sec(e.filmMs)+' im Film':''
  const count=(n,s,p)=>n+' '+(n===1?s:p)
+ const de=x=>String(x).replace('.',',')
  const events=[
   ...r.aufnahmeluecken.map(e=>[e.vonMs,'Aufnahmelücke von '+sec(e.vonMs)+' bis '+sec(e.bisMs)+' ('+e.abstandMs+' ms Bildabstand).']),
   ...r.stillstaende.map(e=>[e.vonMs,sec(e.vonMs)+' bis '+sec(e.bisMs)+' · '+e.kategorie+' · '+e.dauerMs+' ms'+at(e)]),
@@ -264,6 +278,9 @@ function report(r){
  events.sort((a,b)=>a[0]-b[0])
  return ['# Premiere · Auswertung der Aufnahme','',
   r.bilder+' Kamerabilder über '+sec(r.dauerMs)+' · ca. '+String(r.kameraFps).replace('.',',')+' Bilder/s aus dem mittleren Zeitabstand (Median).','',
+  ...(r.kameraFpsMittel==null?[]:[
+   'Die Aufnahme enthält im Mittel '+de(r.kameraFpsMittel)+' Bilder/s. Das 95. Perzentil der Bildabstände beträgt '+de(r.bildabstandP95Ms)+' ms. '+
+   r.abstaendeUeber50Ms+' von '+(r.bilder-1)+' Abständen ('+de(r.anteilUeber50MsProzent)+' %) '+(r.abstaendeUeber50Ms===1?'war':'waren')+' länger als ein Filmbild von 50 ms.','']),
   r.referenzErkannt?'Die Zuordnung zur Premiere ist plausibel. '+r.zugeordneteBilderProzent+' % der Kamerabilder passen lokal zur Referenz. '+'Zur Referenz passende ruhige Abschnitte wurden '+r.ruhigeAbschnitte+'-mal gezählt, unklare '+r.unklareAbschnitte+'-mal.':'Die Premiere ließ sich nicht verlässlich zuordnen. Ruhige Stellen allein belegen keinen Hänger.',
   ...(r.umlauf?['','Wiederkehrende Bilder ergeben eine geschätzte Umlaufzeit von '+sec(r.umlauf.dauerMs)+' (Soll 72 s, Abgleich an '+r.umlauf.referenzSekunden+' verschiedenen Filmsekunden).']:[]),
   '',[count(r.aufnahmeluecken.length,'Aufnahmelücke','Aufnahmelücken'),count(r.stillstaende.length,'auffällig ruhige Stelle','auffällig ruhige Stellen'),count(r.spruenge.length,'möglicher Sprung','mögliche Sprünge')].join(' · '),'',
@@ -285,4 +302,4 @@ if(require.main===module){
   process.stdout.write(md)
  }catch(e){console.error('Analyse abgebrochen. '+e.message);process.exitCode=1}
 }
-module.exports={analyse,report,original}
+module.exports={analyse,report,original,cadence}

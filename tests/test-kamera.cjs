@@ -70,7 +70,7 @@ function camera({studio=false,file=false,raf=false,changeHash,before,after,playE
  const mac=receiver(studio),location=new URL(file?mac.fallback:mac.online)
  if(changeHash)location.hash=changeHash
  const calls=[],timers=new Map(),callbacks=new Map(),events={},classes=new Set(),revoked=[],sent=[]
- const controls={};let counter=0,opens=0,released=0,read=0
+ const controls={};let counter=0,opens=0,released=0,read=0,constraints
  const pixels=new Uint8ClampedArray(128*32*4)
  for(let i=0;i<pixels.length;i+=4)pixels.set([23,42,99,255],i)
  const ctx={fillRect(){},drawImage(v,...args){this.rect=args},
@@ -91,7 +91,7 @@ function camera({studio=false,file=false,raf=false,changeHash,before,after,playE
   ...(!raf&&{requestVideoFrameCallback:postFrame,cancelVideoFrameCallback:cancelFrame})}
  const navigator={
   mediaDevices:file?undefined:{async getUserMedia(opts){
-   opens++;assert.equal(opts.audio,false)
+   opens++;assert.equal(opts.audio,false);constraints=opts.video
    if(denied)throw Error('Keine Freigabe')
    return {getTracks:()=>[track],getVideoTracks:()=>[track]}
   }},
@@ -131,9 +131,41 @@ function camera({studio=false,file=false,raf=false,changeHash,before,after,playE
  const preview=()=>file?ui.openSource({}):studio?controls.long.onclick():controls.cam.onclick()
  async function start(){await preview();await controls.start.onclick();assert.equal(ui.mode,'record')}
  return {mac,controls,ui,track,video,classes,calls,timers,callbacks,revoked,ctx,sent,preview,start,tick,hide,
-  get released(){return released},get opens(){return opens}}
+  get released(){return released},get opens(){return opens},get constraints(){return constraints}}
 }
+test('Kamera meldet dem lokalen Mac die tatsächliche Auflösung erst nach Freigabe und vergisst sie beim Widerruf',async()=>{
+ for(const [hd,w,h] of [[false,1280,720],[true,1280,720],[true,1920,1080],[true,1080,1920]]){
+  const c=camera({studio:true})
+  c.controls.hd.checked=hd
+  c.video.videoWidth=w;c.video.videoHeight=h
+  await c.preview()
+  assert.equal(c.constraints.width.ideal,hd?1920:1280)
+  assert.equal(c.constraints.height.ideal,hd?1080:720)
+  assert.equal((await c.mac.status()).format,null)
+  assert.ok(c.controls.msg.textContent.includes(w+' × '+h))
+  const [,,cw,ch]=c.ui.area
+  await c.controls.arm.onclick();await settle();await nextStudio(c);await nextStudio(c)
+  assert.deepEqual((await c.mac.status()).format,{width:w,height:h,cropWidth:Math.round(cw),cropHeight:Math.round(ch),hd})
+  assert.equal(c.calls.filter(x=>x.action==='poll41'&&x.length>0).length,1)
+  assert.equal((await c.mac.status()).frames,0)
+  await c.controls.revoke.onclick();await settle()
+  assert.equal((await c.mac.status()).format,null)
+ }
+})
 
+test('Formatwechsel in der Vorschau aktualisiert die Auflösung und den Ausschnitt vor der Freigabe',async()=>{
+ const c=camera({studio:true})
+ c.controls.hd.checked=true
+ await c.preview()
+ assert.match(c.controls.msg.textContent,/1280 × 720/)
+ c.video.videoWidth=1920;c.video.videoHeight=1080;c.video.onresize()
+ assert.match(c.controls.msg.textContent,/1920 × 1080/)
+ assert.match(c.controls.sample.textContent,/1498 × 374/)
+ assert.equal((await c.mac.status()).format,null)
+ await c.controls.arm.onclick();await settle();await nextStudio(c)
+ assert.deepEqual((await c.mac.status()).format,{width:1920,height:1080,cropWidth:1498,cropHeight:374,hd:true})
+ c.controls.revoke.onclick();await settle()
+})
 test('Ohne gültige private Kopplung keine Freigabe und kein Datenaustausch',()=>{
  for(const ip of ['203.0.113.1','172.32.0.0','192.168.01.4','192.168.0.256','127.0.0.1']){
   const c=camera({changeHash:ip+'/'+'0'.repeat(32)})
@@ -259,6 +291,25 @@ test('Bei Formatwechsel während der Startantwort kein alter Ausschnitt im neuen
   const [x,y,w,h]=c.ctx.rect
   await c.controls.stop.onclick()
   assert.ok(x+w<=720&&y+h<=1280,'Ausschnitt '+[x,y,w,h]+' bei 720 × 1280')
+ }
+})
+test('Ein Bild im neuen Format wird auch vor dem resize-Ereignis verworfen',async()=>{
+ for(const studio of [true,false]){
+  const c=camera({studio})
+  if(studio){
+   await c.preview();await c.controls.arm.onclick();await settle()
+   assert.equal(c.mac.control('/control/start/10'),200)
+   await nextStudio(c)
+  }else await c.start()
+  c.tick(0);c.tick(33)
+  const lastDraw=c.ctx.rect
+  c.video.videoWidth=720;c.video.videoHeight=1280
+  c.tick(66);c.video.onresize();await settle()
+  assert.equal(c.ctx.rect,lastDraw)
+  assert.equal((await c.mac.status()).frames,2)
+  assert.equal(c.ui.mode,'idle')
+  assert.equal(c.track.stopped,true)
+  assert.equal(c.callbacks.size+c.timers.size,0)
  }
 })
 test('Verlorene Antwort auf /ende wird ohne doppelte Auswertung wiederholt',async()=>{
@@ -405,5 +456,173 @@ test('Steuerung endet beim Tabwechsel, Widerruf oder Bildformatwechsel',async()=
   assert.equal((await c.mac.status()).armed,false)
   assert.equal((await c.mac.status()).frames,40)
   assert.equal(c.timers.size+c.callbacks.size,0)
+ }
+})
+
+test('Mac kann die Kamera trotz blockiertem Restpaket beenden',async()=>{
+ const barrier=Promise.withResolvers()
+ const c=camera({studio:true,before({action}){if(action.endsWith('/0'))return barrier.promise}})
+ await c.preview();await c.controls.arm.onclick();await settle()
+ assert.equal(c.mac.control('/control/start/10'),200)
+ await nextStudio(c)
+ for(let n=0;n<12;n++)c.tick(n*33)
+ assert.equal(c.mac.control('/control/pause'),200)
+ await nextStudio(c)
+ assert.equal(c.ui.mode,'stopping')
+ assert.equal(c.mac.control('/control/end'),200)
+ await nextStudio(c)
+ assert.equal(c.track.stopped,true)
+ assert.equal(c.callbacks.size,0)
+ assert.equal(c.ui.mode,'stopping')
+ barrier.resolve();await settle()
+ assert.equal(c.ui.mode,'idle')
+ assert.equal((await c.mac.status()).frames,12)
+ assert.equal((await c.mac.status()).reason,'revoked')
+ assert.equal(c.timers.size,0)
+})
+
+test('Unmittelbare Pause vor der Startantwort erhält die Freigabe und wartet auf neuen Start',async()=>{
+ let cancel=true
+ const c=camera({studio:true,before({action}){
+  if(action==='start'&&cancel){cancel=false;assert.equal(c.mac.control('/control/pause'),200)}
+ }})
+ await c.preview();await c.controls.arm.onclick();await settle()
+ assert.equal(c.mac.control('/control/start/10'),200)
+ await nextStudio(c);await nextStudio(c)
+ assert.equal(c.ui.mode,'standby')
+ assert.equal(c.track.stopped,false)
+ assert.equal((await c.mac.status()).armed,true)
+ assert.equal(c.mac.control('/control/start/10'),200)
+ await nextStudio(c)
+ assert.equal(c.ui.mode,'record')
+ c.controls.revoke.onclick();await settle()
+ assert.equal(c.track.stopped,true)
+})
+
+test('Mac stoppt nach Annahme des Starts, aber vor Eintreffen der Startantwort am Handy',async()=>{
+ for(const stop of ['pause','end']){
+  let first=true
+  const c=camera({studio:true,after({action}){
+   if(first&&action==='start'){first=false;assert.equal(c.mac.control('/control/'+stop),200)}
+  }})
+  await c.preview();await c.controls.arm.onclick();await settle()
+  assert.equal(c.mac.control('/control/start/15'),200)
+  await nextStudio(c)
+  for(let i=0;i<20;i++)c.tick(i*33)
+  await settle()
+  const status=await c.mac.status()
+  assert.equal(status.done,true)
+  assert.equal(status.frames,0)
+  assert.equal(status.expectedFrames,0)
+  assert.equal(status.reason,stop==='end'?'revoked':'paused')
+  assert.equal(status.armed,stop==='pause')
+  assert.equal(c.track.stopped,stop==='end')
+  assert.equal(c.ui.mode,stop==='pause'?'standby':'idle')
+  assert.ok(!c.sent.some(path=>path.endsWith('/0')))
+  if(stop==='pause'){
+   assert.equal(c.mac.control('/control/start/10'),200)
+   await nextStudio(c)
+   assert.equal(c.ui.mode,'record')
+   c.controls.revoke.onclick();await settle()
+  }
+  assert.equal(c.callbacks.size+c.timers.size,0)
+ }
+})
+test('Ohne bestätigten Start oder nach Widerruf während der Rückfrage bleibt das erste Bild gesperrt',async()=>{
+ for(const offline of [false,true]){
+  let accepted=false
+  const c=camera({studio:true,after({action}){
+   if(action==='start')accepted=true
+   if(accepted&&action==='poll41'){
+    if(offline)throw Error('Keine Antwort vom Mac')
+    c.controls.revoke.onclick()
+   }
+  }})
+  await c.preview();await c.controls.arm.onclick();await settle()
+  assert.equal(c.mac.control('/control/start/10'),200)
+  await nextStudio(c);c.tick(0);await settle()
+  const status=await c.mac.status()
+  assert.equal(status.armed,false)
+  assert.equal(status.done,true)
+  assert.equal(status.frames,0)
+  assert.equal(status.reason,'revoked')
+  assert.equal(c.track.stopped,true)
+  assert.equal(c.ui.mode,'idle')
+  assert.equal(c.callbacks.size+c.timers.size,0)
+ }
+})
+test('Abgelehnte zweite Freigabe beendet nicht die erste',async()=>{
+ const c=camera({studio:true})
+ const r=await c.mac.dispatch({url:c.mac.lan+c.mac.prefix+'arm',origin:new URL(c.mac.online).origin})
+ assert.equal(r.status,200)
+ await c.preview();await c.controls.arm.onclick();await settle()
+ assert.equal(c.ui.mode,'idle')
+ assert.ok(!c.sent.includes('disarm'))
+ assert.ok(c.track.stopped)
+ assert.equal((await c.mac.status()).armed,true)
+})
+
+test('Rückstau und Teilmenge werden auch auf dem Mac als unvollständig erkannt',async()=>{
+ const c=camera({studio:true,before({action}){if(action.endsWith('/1'))throw Object.assign(Error('Paket zu groß'),{status:413})}})
+ await c.preview();await c.controls.arm.onclick();await settle()
+ c.mac.control('/control/start/10');await nextStudio(c)
+ for(let n=0;n<95;n++)c.tick(n*33)
+ await settle()
+ assert.equal(c.ui.mode,'idle')
+ assert.equal(c.calls.filter(call=>call.action.endsWith('/1')).length,1)
+ const status=await c.mac.status()
+ assert.equal(status.frames,30)
+ assert.equal(status.incomplete,true)
+ assert.equal(status.expectedFrames,95)
+ assert.equal(status.reason,'error')
+ assert.equal(c.track.stopped,true)
+})
+
+test('Einzelmessung bleibt nach fehlender Mac-Steuerung auswählbar',async()=>{
+ const c=camera()
+ await c.controls.long.onclick()
+ assert.equal(c.ui.mode,'idle')
+ assert.equal(c.controls.cam.hidden,false)
+ await c.controls.cam.onclick()
+ assert.equal(c.ui.mode,'preview')
+ assert.match(c.controls.sample.textContent,/Quellbild/)
+ c.controls.cancel.onclick()
+ assert.equal(c.controls.sample.hidden,true)
+})
+test('Messreihe braucht einen neuen Tab mit Reihensteuerung und lässt sich am Handy stoppen',async()=>{
+ for(const during of [true,false]){
+  const c=camera({studio:true})
+  await c.preview();await c.controls.arm.onclick();await settle()
+  assert.equal(c.controls.series.hidden,true)
+  assert.notEqual(c.mac.control('/control/series'),200)
+  await nextStudio(c)
+  assert.equal(c.sent.at(-1),'poll41')
+  assert.equal(c.mac.control('/control/series'),200)
+  await nextStudio(c)
+  assert.equal(c.ui.mode,'record')
+  assert.equal(c.controls.series.hidden,false)
+  assert.ok(c.controls.stop.textContent.includes('Reihe'))
+  for(let i=0;i<32;i++)c.tick(i*33)
+  await settle()
+  if(during)await c.controls.stop.onclick()
+  else{
+   c.tick(45030);await settle();await nextStudio(c)
+   assert.equal(c.ui.mode,'standby')
+   assert.equal(c.controls.stopSeries.hidden,false)
+   assert.match(c.controls.series.textContent,/Noch 2/)
+   await c.controls.stopSeries.onclick()
+  }
+  await settle()
+  assert.equal((await c.mac.status()).series,null)
+  assert.equal(c.controls.series.hidden,true)
+  assert.equal(c.controls.stopSeries.hidden,true)
+  assert.equal(c.ui.mode,'standby')
+  assert.equal(c.track.stopped,false)
+  assert.equal(c.mac.control('/control/start/10'),200)
+  await nextStudio(c)
+  assert.equal(c.ui.mode,'record')
+  assert.equal(c.controls.stop.textContent,'Messung pausieren')
+  c.controls.revoke.onclick();await settle()
+  assert.equal(c.track.stopped,true)
  }
 })

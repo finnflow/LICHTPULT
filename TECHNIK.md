@@ -2,7 +2,7 @@
 
 Der [Standard für neue Filme](FILME.md) verwendet eine durchgehende Zeitachse und bis zu neun Programmplätze. Ein gespeicherter Film kann allein am Strom laufen. Eine einzelne Uhr kann das Schild selbst anzeigen. Für die automatischen Wechsel der Abendshow bleibt die App verbunden.
 
-Eine kurze Animation nutzt im Normalfall ein einziges Programm. Die [Premiere](https://malodic.finnjona.chatgpt.site/#premiere) bleibt als einziger mitgelieferter Film bei der getesteten Fassung `master30(32, .85, 120)`. Ein [eigener Film](https://malodic.finnjona.chatgpt.site/#film) kann ebenfalls alle neun Plätze nutzen. [Einzelmotiv gestalten](https://malodic.finnjona.chatgpt.site/#ki) · [KI-Formate](KI-SHOWS.md)
+Eine kurze Animation nutzt im Normalfall ein einziges Programm. Die [Original-Premiere](https://malodic.finnjona.chatgpt.site/#premiere) verwendet weiterhin `master30(32, .85, 120)`. Die [Reiseszenen](https://malodic.finnjona.chatgpt.site/#gipfel) und ein [eigener Film](https://malodic.finnjona.chatgpt.site/#film) können ebenfalls alle neun Plätze nutzen. [Einzelmotiv gestalten](https://malodic.finnjona.chatgpt.site/#ki) · [KI-Formate](KI-SHOWS.md)
 
 ## Ein Motiv entwerfen
 
@@ -176,6 +176,14 @@ Beim letzten Vergleich entfielen 21,015, 21,598, 21,268 und 20,923 Sekunden auf 
 **Verbindung.** Der erste Aufbau ab Gerätewahl dauerte in einem Versuch 1.129 ms. Beim erneuten Verbinden desselben ausgewählten Geräts lagen zwei Messungen mit 220 ms Anlaufpause bei 917 und 1.094 ms. Mit 30 ms Anlaufpause waren es 733, 733 und 823 ms. Die App kürzt die Pause nur nach bestätigtem schnellen Profil derselben Auswahl. Beim ersten Aufbau sowie nach einem Fehler gilt die längere Pause. Unter **Verbunden** stehen die Aufbauzeit und der Bericht zur letzten Übertragung getrennt. Bei reinen Treffern gibt es keine Datenrate für Bilddaten.
 
 **Sieben Teile und zwei Zugaben.** Die optionale [Neuverpackung](dist/reserve40.js) ordnet die Farbtabellen und Teilgrenzen neu. Nach dem Dekodieren stimmen alle 1.440 Bilder und die jeweiligen 50 ms mit dem Original überein. Sie benötigt 516.963 statt 668.512 Byte für den 72-Sekunden-Film. Die längeren Einzelprogramme und Transparenz sind ein Kompatibilitätstest. Im Versuch mit zwei goldenen Testvarianten bestätigte das Schild die gesamte Liste mit 595.094 Programmbytes in 19,382 Sekunden. Anschließend wurden die sieben Filmteile in 246 ms und die beiden Zusatzclips in 74 ms wiedererkannt. Die 88-Sekunden-Auswahl der App verwendet Aurum und Zugabe. Die 19,382 Sekunden gelten für die gemessene Versuchsliste. **Premiere ab Anfang senden** stellt die regulären neun Teile wieder her.
+
+### Mehrere Filme auf demselben Schild
+
+Für die Siebenerfassung wurden in zwei vollständigen Durchläufen je 542.239 Datenbytes in 131 Blöcken und 2.286 Schreibvorgängen bestätigt. Sie dauerten 16,410 und 17,761 Sekunden. Beim vollständigen Neuladen des Originals waren es in einem weiteren Lauf 719.607 Datenbytes in 175 Blöcken und 3.002 Schreibvorgängen in 25,190 Sekunden. Damit spart die Siebenerfassung rund 25 % des Datenvolumens. Das tatsächliche Tempo schwankt.
+
+Die 88-Sekunden-Fassung mit Aurum und Zugabe und die 96-Sekunden-Fassung mit ruhigem Glanz teilen sich sechs Programme. Nach dem ersten Laden beider Fassungen bestätigte das Schild den Rückwechsel in 338 ms und den nächsten Wechsel in 272 ms. Beide Listen hatten jeweils neun Treffer. Es wurden keine Bilddaten erneut angefordert. Das sind zwölf unterschiedliche wiederverwendbare Programme mit zusammen 820.384 Programmbytes. Die Beobachtung gilt für diese Sitzung und sagt nichts über die physische Flashgröße oder den Bestand nach Stromverlust aus.
+
+Die [Reisefassung](dist/reise41.js) mit 112 Sekunden teilt 14 Kapitel mit 2.240 Bildern auf neun Programme auf. Die Schnitte ergeben 288, 182, 190, 172, 320, 288, 320, 192 und 288 Bilder. Das erste Bild jedes Teils ist vollständig. Für diese Fassung werden ähnliche Farben zusammengelegt. Das Programm prüft jedes dekodierte Bild gegen die verkleinerte Palette, die Bildzeit von 50 ms und die Grenze von 80.000 Byte pro Programm. Das Gesamtpaket enthält 687.490 Programmbytes. Im Test mit einem bereits bekannten Teil dauerte das Senden der Liste 19,395 Sekunden. Acht neue Teile erforderten 662.878 Datenbytes. Die Bestätigung misst den Abschluss des Funkvorgangs. Die [Kameraauswertung](server/kamera/analyse/README.md) prüft separat die sichtbaren Motive.
 
 ### Ruhiger Glanz und Messkamera
 

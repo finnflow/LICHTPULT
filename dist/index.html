@@ -262,7 +262,28 @@
   <button class="primary wide" id="done">Fertig</button>
  </div>
  <div id="quick40" hidden>
-  <div class="line"><h3>Premiere · 120 BPM · 85 %</h3><button class="subtle" id="pause40">Pause</button></div>
+  <div id="pages41" role="group" aria-label="Schnellstart">
+   <button id="premierePage41" aria-controls="filmPage41" aria-pressed="true">Premiere</button>
+   <button id="reelPage41" aria-controls="scenes41" aria-pressed="false">Neue Szenen</button>
+  </div>
+  <div class="line"><h3 id="now41">Premiere · 120 BPM · 85 %</h3><button class="subtle" id="pause40">Pause</button></div>
+  <div id="scenes41" hidden>
+   <div class="glass"><canvas id="screen41" width="896" height="224" aria-label="Vorschau der Szene"></canvas></div>
+   <div id="scrub41">
+    <input type="range" min="0" max="319" step="1" value="0" id="time41" aria-label="Vorschau durchsuchen">
+    <output id="seconds41" for="time41" aria-live="off"></output>
+   </div>
+   <div id="gallery41" role="group" aria-label="Szene für die Vorschau wählen"></div>
+   <p id="about41" class="hint"></p>
+   <button class="primary wide" id="scene40">Szene senden</button>
+   <button class="quiet wide" id="reel40">Alle vier senden · 40 s</button>
+   <h3 id="combine41">Nach der Premiere mit ruhigem Glanz</h3>
+   <button class="quiet wide" id="summit40">Premiere + Kilimandscharo senden · 88 s</button>
+   <button class="quiet wide" id="journey40" aria-describedby="colour41">Premiere + alle vier senden · 112 s</button>
+   <p class="hint" id="colour41">Für 112 Sekunden werden ähnliche Farben zusammengefasst. Alle 2.240 Bilder bleiben im Takt.</p>
+   <button class="subtle wide" id="restore40">Original-Premiere senden · 72 s</button>
+  </div>
+  <div id="filmPage41">
   <div id="chapters40" class="pads40" role="group" aria-label="Kapitel der Premiere, je acht Sekunden"></div>
   <h3 id="extraTitle40">Einzelmotive</h3>
   <div id="extras40" class="pads40" role="group" aria-labelledby="extraTitle40"></div>
@@ -277,11 +298,21 @@
    <p class="hint" id="glanzHint40">Sendet den ganzen Film mit einem durchgehenden Reflex im Finale. Erkennt das Schild die ersten acht Teile, kann es allein Teil 9 nachladen.</p>
   </div>
   <details id="experiment40">
-   <summary>Test · 72 s + zwei Zugaben</summary>
-   <p class="hint">Die Premiere belegt sieben Plätze. Danach folgen Aurum und Zugabe mit je acht Sekunden. Die ganze Folge läuft ohne Handy in Schleife.</p>
-   <p class="hint">Die Testfassung kann beim weißen Schimmer kurz stocken. Auch der Rückweg zum Original kann einen vollständigen Upload erfordern.</p>
-   <button class="quiet wide" id="extended40">Testfolge senden · 88 s</button>
+   <summary>Kompakte Premiere · 72 bis 96 s</summary>
+   <div id="length41" role="group" aria-label="Gesamtdauer mit Zugaben">
+    <button id="length72" type="button" aria-pressed="false">72 s<small>Nur Film</small></button>
+    <button id="length88" type="button" aria-pressed="true">88 s<small>+ 2 Motive</small></button>
+    <button id="length96" type="button" aria-pressed="false">96 s<small>+ 6 Motive</small></button>
+   </div>
+   <div id="programme41" aria-live="polite">
+    <p id="space41"></p>
+    <p class="hint" id="guests41"></p>
+   </div>
+   <label id="finish41"><input type="checkbox" id="calm41">Ruhiger Glanz im Finale</label>
+   <button class="quiet wide" id="extended40" aria-describedby="guests41 compactHint41">Kompakt senden · 88 s</button>
+   <p class="hint" id="compactHint41">Läuft ohne Handy in Schleife. Der Wechsel zwischen Original und Kompakt kann den ganzen Film neu laden.</p>
   </details>
+  </div>
   <div id="feedback40">
    <progress id="progress40" hidden max="1" value="0" aria-label="Übertragung"></progress>
    <p class="hint" id="result40" role="status"></p>
@@ -451,5 +482,5 @@
 <script src="gif.js"></script><script src="ux.js"></script><script src="native.js"></script><script src="codec21.js"></script>
 <script src="art.js"></script><script src="club24.js"></script><script src="kinetic24.js"></script><script src="time25.js"></script>
 <script src="event23.js"></script><script src="cathedral23.js"></script><script src="mercury23.js"></script>
-<script src="gemini.js"></script><script src="gemini-effects.js"></script><script src="toast.js"></script><script src="wedding.js"></script><script src="beats.js"></script><script src="voyage27.js"></script><script src="party27.js"></script><script src="winter27.js"></script><script src="hearth27.js"></script><script src="dinner29.js"></script><script src="wedding29.js"></script><script src="premiere29.js"></script><script src="cinema30.js"></script><script src="finale30.js"></script><script src="opus30.js"></script><script src="foil30.js"></script><script src="silk30.js"></script><script src="set.js"></script><script src="cuts30.js"></script><script src="custom.js"></script><script src="pixel.js"></script><script src="score32.js"></script><script src="studio32.js"></script><script src="library.js"></script><script src="instance.js"></script><script src="panel.js"></script><script src="show26.js"></script><script src="guide31.js"></script><script src="compact34.js"></script><script src="preload34.js"></script><script src="wizard34.js"></script><script src="transparent36.js"></script><script src="insert37.js"></script><script src="direct38.js"></script><script src="art39.js"></script><script src="reserve40.js"></script><script src="quick40.js"></script><script src="app.js"></script><script src="post.js"></script>
+<script src="gemini.js"></script><script src="gemini-effects.js"></script><script src="toast.js"></script><script src="wedding.js"></script><script src="beats.js"></script><script src="voyage27.js"></script><script src="party27.js"></script><script src="winter27.js"></script><script src="hearth27.js"></script><script src="dinner29.js"></script><script src="wedding29.js"></script><script src="premiere29.js"></script><script src="cinema30.js"></script><script src="finale30.js"></script><script src="opus30.js"></script><script src="foil30.js"></script><script src="silk30.js"></script><script src="set.js"></script><script src="cuts30.js"></script><script src="custom.js"></script><script src="pixel.js"></script><script src="score32.js"></script><script src="studio32.js"></script><script src="library.js"></script><script src="instance.js"></script><script src="panel.js"></script><script src="show26.js"></script><script src="guide31.js"></script><script src="compact34.js"></script><script src="preload34.js"></script><script src="wizard34.js"></script><script src="transparent36.js"></script><script src="insert37.js"></script><script src="direct38.js"></script><script src="art39.js"></script><script src="reserve40.js"></script><script src="reise41.js"></script><script src="quick40.js"></script><script src="app.js"></script><script src="post.js"></script>
 </body></html>
