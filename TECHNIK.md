@@ -2,6 +2,8 @@
 
 Der [Standard für neue Filme](FILME.md) verwendet eine durchgehende Zeitachse und bis zu neun Programmplätze. Ein gespeicherter Film kann allein am Strom laufen. Für spontane Wechsel, Uhrzeit und eine über Stunden veränderliche Abendshow bleibt die App verbunden.
 
+Eine kurze Animation nutzt im Normalfall ein einziges Programm. Die [Premiere](https://malodic.finnjona.chatgpt.site/#premiere) bleibt als einziger mitgelieferter Film bei der getesteten Fassung `master30(32, .85, 120)`. Ein [eigener Film](https://malodic.finnjona.chatgpt.site/#film) kann ebenfalls alle neun Plätze nutzen. [Einzelmotiv gestalten](https://malodic.finnjona.chatgpt.site/#ki) · [KI-Formate](KI-SHOWS.md)
+
 ## Ein Motiv entwerfen
 
 1. **Zeichne für 16 Zeilen.** Ein Bild hat 1.024 Pixel. Lege für jedes Bild ein neues `Uint8ClampedArray(3072)` an. Der Index der roten Komponente ist `3 * (64 * y + x)`, Grün und Blau folgen. Oben links ist `(0, 0)`. Halte den Hintergrund schwarz und lass um eine Silhouette oder Schrift einen dunklen Rand.
@@ -17,13 +19,13 @@ Der [Standard für neue Filme](FILME.md) verwendet eine durchgehende Zeitachse u
 | Kompakt, 8 Schläge bei 120 BPM | 80 | 4 s | 50 ms |
 | Kompakt, 8 Schläge bei 150 BPM | 80 | 3,2 s | 40 ms |
 | Kompakt, Warp · NCC-1701 bei 120 BPM | 80 | 6 s | 75 ms, variabel |
-| Kompakt, 16 Schläge bei 120 BPM | 80 | 8 s | 100 ms |
-| Kompakt, Premiere bei 120 BPM | 240 | 18 s | 75 ms, variabel |
+| Einzelmotiv, 16 Schläge bei 120 BPM | bis 96 | 8 s | ab 83,3 ms im Mittel |
+| Einzelmotiv, 32 Schläge bei 120 BPM | bis 192, bei hoher Bilddichte 96 | 16 s | ab 83,3 ms im Mittel |
 | Premiere, neun Programme bei 120 BPM und 85 % | 1.440 | 72 s | 50 ms |
-| Kompakt, Film kurz | 80 | 15 s | 187,5 ms |
-| Kompakt, Film lang | 320 | 60 s | 187,5 ms |
 
-Die Schleifenzeit in Millisekunden ist `Schläge × 60000 / BPM`. [`sample26`](dist/set.js) rundet die Zeitpunkte auf volle GIF-Ticks von 10 ms und bildet die Differenz benachbarter Zeitpunkte. Bei 187,5 ms im Mittel wechseln so 180 und 190 ms. Das verhindert aufsummierte Rundungsfehler innerhalb einer Schleife. BPM ist ein Solltempo. Das Panel erhält weder ein Audiosignal noch eine gemeinsame Zeitbasis mit dem DJ-Pult.
+[`compact34`](dist/compact34.js) verteilt die Bewegung eines einzelnen gezeichneten Motivs auf 80, 96 oder 192 Zeitpunkte, abhängig von der Länge. Bei einer gleichmäßig abgetasteten Bewegung werden unmittelbar identische Bilder zu einem längeren Bild zusammengefasst. Für die Farbreduktion vergleicht der Encoder die rekonstruierten Bilder mit den Originalen und kann das Farbbudget erhöhen. Bei einem zu großen oder farblich ungenauen langen Motiv kann er die Abtastung von 192 auf 96 Zeitpunkte reduzieren, ohne die Loopdauer zu ändern. Das GIF enthält weiterhin vollständige 64 × 16-Bilder. Ein gespeicherter Filmschnitt wird gesondert berechnet.
+
+Die Schleifenzeit in Millisekunden ist `Schläge × 60000 / BPM`. Der Encoder rundet die Zeitpunkte auf volle GIF-Ticks von 10 ms und bildet die Differenz benachbarter Zeitpunkte. Bei 83,3 ms im Mittel wechseln so 80 und 90 ms. Das verhindert aufsummierte Rundungsfehler innerhalb einer Schleife. BPM ist ein Solltempo. Das Panel erhält weder ein Audiosignal noch eine gemeinsame Zeitbasis mit dem DJ-Pult.
 
 **Lichtpult begrenzt jedes einzelne Programm einschließlich Verpackung auf 80.000 Byte.** Die [Verpackung](dist/native.js) mit dem [GIF-Inhalt](dist/codec21.js) belegt 36 Byte zusätzlich zum GIF. Damit bleiben höchstens 79.964 Byte für die GIF-Datei. Dies ist ein Softwarebudget. Die tatsächliche Kapazität und mögliche zusätzliche Bildgrenzen hängen vom Gerät ab. Mit der Kurzfassung beginnen.
 
@@ -73,7 +75,7 @@ Diese Fassung von Warp ergibt 80 unterschiedliche Bilder, 94 Farben, 60.165 Byte
 2. **Vorbereitung.** `uxPrepare` berechnet die Prüfsumme über das vollständige Programm. Erst wenn das Schild Daten anfordert, komprimiert `packUX` das Programm mit LZSS. Die Kompression berücksichtigt die Maskierung reservierter Bytes. Bei einem bereits dichten GIF kann sie trotzdem mehr Daten erzeugen. Das Programmbudget wird vorher geprüft. Bei einer Wiederholung verwendet Lichtpult die komprimierten Daten erneut.
 3. **Blockgröße.** Bei passendem Gerätenamen oder bestätigtem Profil und Schreibmodus ohne Antwort nutzt die App Blöcke von höchstens 1.024 Byte. Jeder Block wird nach Prüfsumme und Maskierung auf Schreibvorgänge verteilt. Ein benanntes CoolLEDUX kann auch ohne Geräteauskunft mit 180 Byte pro Schreibvorgang starten. Das erkannte Mac-Profil beginnt mit 244 Byte.
 4. **Anpassung.** Zuerst wählt die App bei minimaler Blockzahl den Zuschnitt mit den wenigsten Schreibvorgängen. Nach einer erfolgreichen Übertragung mit mindestens fünf Blöcken und 15 nicht abschließenden Schreibvorgängen schätzt sie deren Zeitaufwand im Verhältnis zum Warten auf die Blockbestätigungen. Bei ausreichender Zeitauflösung kann das nächste Motiv in derselben Verbindung bis zu 14 % mehr Blöcke nutzen, wenn dadurch rechnerisch mindestens 2 % Zeit gespart werden. Die App verwendet pro Übertragung eine feste Blockgröße, der letzte Block darf kürzer sein. Der Inhalt bleibt unverändert.
-5. **Bestätigung.** Auch beim GATT-Schreiben ohne Antwort wartet Lichtpult auf die Bestätigung jedes vollständigen Blocks über Benachrichtigungen. Eine doppelte Erfolgsmeldung für einen früheren Block wird ignoriert. Für den aktuellen Block ist seine eigene Bestätigung erforderlich. Es ist immer höchstens ein Block offen. Nach vollständigem Upload bleiben zwei Sekunden Übernahmezeit vor dem nächsten Start.
+5. **Bestätigung.** Auch beim GATT-Schreiben ohne Antwort wartet Lichtpult auf die Bestätigung jedes vollständigen Blocks über Benachrichtigungen. Eine doppelte Erfolgsmeldung für einen früheren Block wird ignoriert. Für den aktuellen Block ist seine eigene Bestätigung erforderlich. Es ist immer höchstens ein Block offen. Innerhalb einer Folge beträgt der Mindestabstand zum nächsten Programm nach neuen Bilddaten 250 ms, nach einem Speichertreffer 50 ms. Vor dem nächsten eigenständigen Auftrag zählen die zwei Sekunden Übernahmezeit ab der letzten Bestätigung neuer Bilddaten. Ein späterer Speichertreffer startet diese Frist nicht erneut.
 6. **Erholung.** Bei Funkabbruch löst die App offene Schreibvorgänge lokal auf. Nach 45 Sekunden ohne Antwort prüft sie vor dem nächsten Senden eine bisher auskunftsfähige Verbindung mit `1F`. Ein vorübergehender Schreibfehler bei bestehender Verbindung führt zunächst zu einer neuen Verbindung mit kleineren Fragmenten von 180 bzw. 128 Byte. Erst bei zwei aufeinanderfolgenden Fehlern in der Datenphase folgt ein dritter Versuch mit Einzelpaketen. Eine erfolgreiche Reduktion von 244 auf 180 Byte merkt sich Lichtpult für künftige Verbindungen maximal einen Tag je Gerät. Berechtigungsfehler und negative Bestätigungen führen zum Abbruch. Die Abendshow trennt die Zeit bis zur Wiederverbindung von der Laufzeit des Motivs. Sie wählt im Hintergrund nie ein anderes Gerät aus.
 
 | Antwort in Hex | Bedeutung in dieser Implementierung |
@@ -86,17 +88,23 @@ Diese Fassung von Warp ergibt 80 unterschiedliche Bilder, 94 Farben, 60.165 Byte
 
 Der 21 Byte lange Gerätestatus enthält bei diesem Profil in Byte 8 (ab null) die gemeldete Höchstzahl der Programme. Eine fehlende oder unplausible Auskunft sperrt den Mehrfachversand. Lichtpult begrenzt eine Folge auf neun Plätze und prüft vor dem ersten Start das Größenbudget jedes Programms. Die Zahl der Plätze ist keine Angabe in Byte.
 
-Der Start enthält nach Befehl, Prüfsumme und Programmlänge den nullbasierten Platz, die Zahl der Programme und eine Wiederholung. Die Datenblöcke beginnen für jedes Programm wieder bei null. Nur wenn das Panel mit `02 01` antwortet, entfallen für dieses Programm die Bilddaten. Es gibt keine lokale Liste, die einen Treffer vorhersagt. Bei geänderten Bildern, Farben, Helligkeiten oder Zeitangaben kann das Panel neue Daten verlangen. Die App füllt die gewählten Plätze und sendet keinen Löschbefehl. Ein Abbruch kann eine unvollständige Folge hinterlassen. Zur Wiederherstellung die vollständige Folge erneut senden.
+**Vorberechnung im Browser.** Bei der originalen Premiere kann [`preload34`](dist/preload34.js) die neun GIF-Programme in freien Rechenzeiten vorbereiten. Der Browser behält die berechneten Teile im Arbeitsspeicher der Seite und kann sie beim Senden weiterverwenden. Fehlt diese Browserfunktion oder startet der Upload früher, berechnet Lichtpult noch fehlende Teile beim Senden. Das spart Rechenzeit vor der Übertragung, ändert aber weder die Programmdaten noch die Anzahl der vom Panel angeforderten Blöcke. Der Bericht zur Bluetooth-Übertragung enthält die vorherige Filmvorbereitung nicht.
+
+**Wiedererkennung im Schild.** Der Start enthält nach Befehl, Prüfsumme und Programmlänge den nullbasierten Platz, die Zahl der Programme und eine Wiederholung. Die Datenblöcke beginnen für jedes Programm wieder bei null. Nur wenn das Panel mit `02 01` antwortet, entfallen für dieses Programm die Bilddaten. Es gibt keine lokale Liste, die einen Treffer vorhersagt. Bei geänderten Bildern, Farben, Helligkeiten oder Zeitangaben kann das Panel neue Daten verlangen. Die App füllt die gewählten Plätze und sendet keinen Löschbefehl. Ein Abbruch kann eine unvollständige Folge hinterlassen. Zur Wiederherstellung die vollständige Folge erneut senden.
 
 [Der Filmschnitt](dist/cuts30.js) berechnet die Bewegungen und Übergänge für jede Szene vor dem Versand. Die letzte Szene geht in die erste über. Jedes Bild ist ein vollständiges RGB-Raster. Die Vorschau berechnet nur die aktuell sichtbaren Bilder. Die tatsächliche Bildrate und eine mögliche Umschaltpause hängen zusätzlich von der Firmware ab. Die Uhr und die zeitabhängigen Phasen der verbundenen Show brauchen fortlaufend neue Daten.
 
 ### Messung am CoolLEDUX mit neun Programmplätzen
 
-In Chrome am Mac bestätigte ein 64 × 16-Panel die 72-sekündige Premiere mit 668.512 Byte vor Transportkompression. Ein Durchlauf mit neun neuen Teilen dauerte 39,20 Sekunden ab Verbindungsbereitschaft. Das Panel bestätigte 686 Blöcke nach 3.409 Schreibvorgängen für Bilddaten. Ein anderer, kürzerer Schnitt von 66 Sekunden brauchte beim Laden von acht Teilen 28,31 Sekunden. Mit neun Treffern blieben bei derselben Folge 2,28 Sekunden für Startpakete, Antworten und Abstände. Diese ältere Messung verwendete 250 ms Abstand zwischen Treffern. Der aktuelle Wert dafür ist 50 ms.
+**Fünf Sekunden sind keine garantierte Obergrenze.** Ein erster Upload belastet die Verbindung mit allen noch fehlenden Bilddaten. Bei einer Wiederholung kann ein einzelner bestätigter Programmstart eine komplette Datenphase ersetzen. Zum Vergleichen sind deshalb neben der Gesamtdauer auch die Zahl der bereits gespeicherten Plätze und die Datenphase wichtig.
+
+In Chrome am Mac bestätigte ein 64 × 16-Panel die 72-sekündige Premiere mit 668.512 Byte vor Transportkompression. Ein Durchlauf mit neun neuen Teilen dauerte 39,20 Sekunden ab Verbindungsbereitschaft. Das Panel bestätigte 686 Blöcke nach 3.409 Schreibvorgängen für Bilddaten. Ein anderer, kürzerer Schnitt von 66 Sekunden brauchte beim Laden von acht Teilen 28,31 Sekunden. Bei einem früheren Versuch mit neun Treffern blieben 2,28 Sekunden für Startpakete, Antworten und Abstände. Diese ältere Messung verwendete 250 ms Abstand zwischen Treffern. Der aktuelle Wert dafür ist 50 ms.
 
 Nach dem Trennen der Bluetooth-Verbindung und einem Stromneustart spielte das getestete Panel die komplette Premiere bis zum neuen Finale mit Fanfare und Platin ab. Auch der Vorgängerschnitt mit 1.360 Bildern lief nach dem Neustart vollständig durch. Die Zeiten aus den GIFs beschreiben das gewünschte Tempo. Sie sind keine Messung der sichtbaren Bildrate und keine Kapazitätsgarantie für andere Controller.
 
 ### Geschwindigkeit richtig messen
+
+Bei einem weiteren Test mit derselben Premiere und Chrome am Mac bestätigte das Panel **neun neue Teile in 51,1 Sekunden** und unmittelbar danach **neun gespeicherte Teile in 0,9 Sekunden**. Das sind die Übertragungszeiten der bisherigen Version ohne Geräteauswahl und lokale Berechnung. Diese beiden Werte zeigen den Unterschied zwischen Neuladen und Wiederaufruf. Die kleinere Datenmenge der Einzelmotive ist kein Nachweis einer bestimmten Übertragungszeit.
 
 Ein früherer A/B-Test am selben Schild mit 40 Bildern und 180 Byte Schreibbreite ergab diese Werte aus der Datenphase einer bestehenden Verbindung.
 

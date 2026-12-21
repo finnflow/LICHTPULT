@@ -27,7 +27,7 @@ function blocked31(){
 function paintTour31(now,force=false){
  if(!force&&(tourStill31||now-tourLast31<50))return
  tourLast31=now
- const phase=((tourModel31.poster??.28)+(now-tourAt31)/(tourModel31.beats*500))%1
+ const phase=((tourModel31.poster??0)+(now-tourAt31)/((tourModel31.beats||8)*500))%1
  draw($('tourScreen'),tourModel31.draw(phase))
 }
 function tour31(index){
@@ -35,16 +35,16 @@ function tour31(index){
  const pages=[
   [gift?'Für dich, Papa.':'Dein Lichtpult',
    gift?'Schließ das Schild per USB an den Strom an. Die Premiere startet von allein, auch ohne Handy. Viel Spaß beim Auflegen! – Finn':'Wähle ein Motiv und schau dir die Schleife an. Dafür brauchst du weder ein Schild noch eine Bluetooth-Verbindung.',
-   'Oben siehst du Goldschnitt. Unter „Motive“ findest du beide Lichtstudien. Die Vorschau lässt das Schild unverändert.'],
+   'Die Vorschau lässt das Schild unverändert. Die Premiere findest du direkt unter „Motive“.'],
   ['Dein erster Wechsel',
    'Öffne Lichtpult am iPhone in Bluefy oder am Computer in Chrome. Wähle dein Motiv, tippe auf „Aufs Schild“ oder „Film aufs Schild“ und wähle dein CoolLEDUX.',
    'Warte auf die Bestätigung. Das neue Motiv ersetzt die Anzeige. Über das Fragezeichen holst du die Premiere zurück. Für eine Live-Abendshow bleibt dein Gerät verbunden und wach.'],
   ['Dein eigenes Motiv',
-   'Unter „Motiv hinzufügen“ kannst du mit KI ein Motiv, einen Film oder eine Abendshow gestalten. Kopiere den Prompt in Gemini und füge die Antwort hier ein. Probiere es mit dem Nordlicht.',
+   'Unter „Motiv hinzufügen“ kannst du mit KI ein Motiv, einen Film oder eine Abendshow gestalten. Beschreibe deine Idee, wähle den Stil und kopiere den fertigen Prompt in Gemini. Füge die Antwort hier ein.',
    'Deine Motive bleiben in diesem Browser. Für neue Funktionen findest du unter „?“ die Anleitung „App weiterentwickeln“.']
  ]
  tourStep31=index
- tourModel31=index===2?compilePixel26(north31):motif26(36+index)
+ tourModel31=index===2?compilePixel26(north31):index===1?motif26(21):master30(32,.85,120)
  tourAt31=performance.now()
  if(index===0)tourStill31=paused
  const [title,text,note]=pages[index]
@@ -70,7 +70,7 @@ function prepare31(){
  if($('sheet').open)$('sheet').close()
  // Restore the tested shot for this session without overwriting stored defaults.
  selectArt(32);power=.85;bpm=120;choose('List')
- status(needsGuide()&&iOS?'Öffne Lichtpult in Bluefy und wähle dort „Premiere vorbereiten“.':'Premiere bereit. „Film aufs Schild“ ersetzt die aktuelle Anzeige.')
+ status(needsGuide()&&iOS?'Öffne Lichtpult in Bluefy und wähle dort „Premiere vorbereiten“.':'Premiere bereit. Erster Upload im Test ca. 40–50 s. Er ersetzt die Anzeige.')
 }
 function ideas31(){
  if(blocked31())return
@@ -111,13 +111,6 @@ function setup31(){
    $('fixManual').hidden=false;$('fixManual').value=question;$('fixManual').focus();$('fixManual').select()
   }
  }
- $('ideas').ontoggle=()=>{
-  if(tab==='Custom'){
-   controls()
-   if($('ideas').open&&!invalidRecipe&&!attachment&&!editingArt)status('Beschreibe deine Idee oder teste das Beispiel.')
-   else if(!$('ideas').open&&!invalidRecipe&&!attachment&&!editingArt&&$('recipe').value==='')defaultHint()
-  }
- }
  $('useCurrent').onclick=()=>{
   if(!template31())return
   const wish=$('wish').value,base=template31(),kind=kind32
@@ -133,8 +126,7 @@ function setup31(){
   if(kind32==='movie')say('wishHint','Beschreibe, wie die KI deine Vorlage im Film einsetzen soll.')
   refresh32();controls()
  }
- if(location.hash==='#polarnacht'){begin32('movie');$('demoArt').click()}
- else if(location.hash==='#film')begin32('movie')
+ if(location.hash==='#film')begin32('movie')
  else if(location.hash==='#abendshow')begin32('live')
  else if(['#ki','#gemini'].includes(location.hash))ideas31()
  else if(location.hash==='#werkstatt')workshop31()
@@ -147,10 +139,9 @@ function template31(){
  return Number.isInteger(pick)?{builtin:pick,name:motif26(pick).name}:null
 }
 function updateIdeas31(){
- const base=template31(),picked=!!(editingArt||attachment||$('recipe').value.trim())
+ const base=template31(),picked=!!(editingArt||attachment||template34||$('recipe').value.trim())
  $('useCurrent').hidden=picked||!base||kind32==='live'
  if(!picked&&base)say('useCurrent','„'+motif26(pick).name+'“ als Vorlage verwenden')
- $('demoArt').hidden=picked
 }
 
 function clearRecipeNotice31(){

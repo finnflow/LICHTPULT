@@ -15,7 +15,7 @@ const light={format:'lichtpult-1',name:'Licht',beats:8,palette:['#000000','#FFFF
 
 test('A mixed film spans nine independently decodable programs on one 48-second clock',()=>{
  const film=compileScore32(JSON.parse(fs.readFileSync(path.join(__dirname,'../examples/film32.json'),'utf8')))
- assert.equal(film.name,'Polarnacht')
+ assert.equal(film.name,'Lichtwechsel')
  assert.equal(film.score,true)
  assert.equal(film.continuous,true)
  assert.equal(film.beats,96)

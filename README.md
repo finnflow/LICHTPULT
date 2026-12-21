@@ -4,47 +4,34 @@ Ein kleines DJ-Lichtpult für ein 64 × 16 Pixel großes CoolLEDUX-Panel. Es ber
 
 [App öffnen](https://malodic.finnjona.chatgpt.site/) · [Rundgang](https://malodic.finnjona.chatgpt.site/#start) · [Mit KI gestalten](https://malodic.finnjona.chatgpt.site/#ki) · [Eigene App mit GitHub und Gemini](WEITERENTWICKELN.md) · [KI-Anleitung](KI.md) · [Eigene Filme programmieren](FILME.md) · [Technik und Messwerte](TECHNIK.md)
 
-## Sofort ausprobieren
+## Vom ersten Bild zur Premiere
 
-- Unter **Motive** wählst du eine Animation aus. „Motiv hinzufügen“ öffnet den Editor für Text, Bilder, GIFs und KI-Entwürfe.
-- Unter **Abendshow** startest du eine fertige Show oder stellst mit „Show hinzufügen“ eine eigene aus mindestens zwei Motiven zusammen. Die Vorschau funktioniert ohne Schild. Bei „Show starten“ bleibt die App geöffnet und mit dem Panel verbunden. „Motiv halten“ pausiert Wechsel und Uhr. Die Animation selbst läuft weiter.
-- Zum Senden eignet sich ein Browser mit Web Bluetooth. Als Ausgangspunkt eignen sich Chrome auf dem Computer und Bluefy auf dem iPhone. Wähle dein Panel beim ersten Senden aus. Ein Upload ersetzt das aktuelle Motiv. Prüfe deinen Aufbau vor einem Auftritt am echten Gerät.
+- **Zum Ausprobieren** wähle unter **Motive** eine kurze Animation. Die Vorschau läuft ohne Schild. Beim ersten Senden wählst du dein CoolLEDUX in einem Browser mit Web Bluetooth aus, etwa Chrome am Mac oder Bluefy auf dem iPhone. Ein Upload ersetzt die laufende Anzeige.
+- **Für den Auftritt** öffne [Premiere](https://malodic.finnjona.chatgpt.site/#premiere). Der einzige mitgelieferte Film beginnt mit MALODIC in Gold. Über Warp und den roten Drop führt die Schleife zu Fanfare und Platin und wieder zurück zum Anfang. Der Link bereitet den getesteten Schnitt mit 120 BPM und 85 % Helligkeit vor. Erst **Film aufs Schild** überträgt ihn.
+- **Für den Betrieb ohne Handy** warte auf die Bestätigung aller neun Plätze. Trenne dann Bluetooth, ziehe das Stromkabel kurz ab und stecke es wieder ein. Prüfe, ob die ganze Runde von 72 Sekunden wieder läuft. Am getesteten Panel hat das funktioniert.
 
-## MALODIC direkt beim Einschalten
+Für schnelle Wechsel eignen sich kurze Einzelmotive. Die vollständige Premiere brauchte beim ersten Laden am Testgerät 39,20 Sekunden ab Verbindungsbereitschaft. Erkennt das Schild einzelne Programme wieder, sendet Lichtpult dafür keine Bilddaten. Eine Übertragung in höchstens fünf Sekunden lässt sich nicht garantieren. [Messwerte und Grenzen](TECHNIK.md#messung-am-coolledux-mit-neun-programmplätzen)
 
-Beim ersten Öffnen ist **Aurum** ausgewählt. Ein Herz merkt sich ein anderes Startmotiv für diesen Browser. Sende dein Wunschmotiv einmal und prüfe das Schild nach dem Trennen und Wiederanschließen der Stromversorgung.
+## Ein eigenes Motiv in drei Schritten
 
-- **Motive → Premiere → Film aufs Schild** speichert den Geschenkfilm in neun Teilen. Bei 120 BPM dauert die Runde 72 Sekunden. Nach Gold, Warp, dem roten Drop und der Clubsequenz führen Fanfare und Platin zurück zum Anfang. Mit **? → Premiere vorbereiten** stellst du die getestete Fassung bei 120 BPM und 85 % ein. Das Senden erfolgt separat.
-- **Lichtstudien** enthält zwei Einzelszenen. Goldschnitt und Seidenlicht nutzen je neun Plätze für eine durchgehende Bewegung. Bei 120 BPM und 85 % ergeben sich jeweils 800 Bilder in 32 Sekunden.
-- **Nur Motiv** schaltet bei einem der zehn Filme auf die einzelne Szene. „Ganzer Film“ kehrt zum Filmschnitt zurück. Weitere Szenen findest du unten im Archiv. Alte IDs bleiben für eigene Shows erhalten.
-- **Abendshow → MALODIC → Folge ohne Handy** nutzt neun Programmplätze. „Folge ansehen“ spielt die geplante Runde in Originaldauer im Browser. „Folge aufs Schild“ ersetzt die bisherige Anzeige. Der Filmschnitt verbindet die Motive durch Übergänge. Ohne Haken erhältst du die kurzen Einzelfassungen.
-- **Eigene Folge** lässt sich über „Show hinzufügen“ zusammenstellen und nach dem Speichern genauso übertragen. Dafür braucht das Panel mindestens so viele Programmplätze wie Motive. Jedes Motiv läuft einmal pro Runde. Prüfe am Gerät, ob alle Motive wechseln und nach einem Neustart wiederkehren.
-- **Show starten** eignet sich für einen mehrstündigen Verlauf, Uhrzeit und Eingriffe während der Show. Tippe im Takt oder gib einen Wert von 96 bis 150 BPM ein. Das Tempo wird beim Erstellen der Programme eingerechnet. Ein Wechsel des Musiktempos am Pult ändert die gespeicherten Programme nicht.
+Öffne [Motiv hinzufügen](https://malodic.finnjona.chatgpt.site/#ki).
 
-## Warp, Party und Weihnachten
+1. **Idee** – Beschreibe, was auf dem Schild passieren soll. Zum Beispiel „Ein goldener Lichtpunkt zieht einen Ring um zwei Initialen.“
+2. **Stil** – Wähle Farben und Bewegung oder lass der KI freie Hand.
+3. **Prompt** – Wähle **Prompt kopieren**, füge ihn in Gemini, ChatGPT oder Codex ein und schicke ihn ab. Kopiere den vollständigen Antwortblock zurück in **Antwort einfügen**. Prüfe die Vorschau und speichere dein Motiv.
 
-„Warp · NCC-1701“ beginnt an einer Triebwerksgondel, zeigt das Schiff bei einer Drehung und endet mit dem Sprung ins Sternenfeld. „Warp“ bleibt die eigenständige Schleife. Unter „Abendshow“ findest du die fertigen Folgen „Party“ und „Weihnachten“. Mit „Konfigurieren“ stellst du deine eigene Variante zusammen.
+Der Prompt enthält deine Wünsche und das passende Datenformat. Er funktioniert auch ohne Zugriff auf GitHub. Die App sendet selbst keine Anfragen an KI-Anbieter und führt aus der Antwort kein JavaScript aus. Nur du entscheidest, was du in den Chat kopierst. [Tipps und Fehlerhilfe](KI.md) · [Anleitung per Link](https://malodic.finnjona.chatgpt.site/ki.html) · [Beispiele für Text](examples/hochzeit.json) und [Bewegung](examples/pixel-orbit.json)
 
-Der [Flug](dist/voyage27.js) projiziert den Schiffsrumpf mit Tiefenpuffer auf das LED-Raster. Im kompakten Schnitt für die verbundene Show sind seine 80 Bilder zeitlich unterschiedlich verteilt. Die Nahaufnahme hält die Kennung lesbar. Für den Sprung folgen mehr Bilder pro Sekunde. Die [Partymotive](dist/party27.js), [Winterlandschaften](dist/winter27.js) und das [Kaminfeuer](dist/hearth27.js) nutzen kleine Farbpaletten und zum Bild passende Schleifen. Alle Animationen werden lokal berechnet.
+## Wenn du mehr als ein Motiv möchtest
 
-## Gestalten mit einer KI
+- Ein [eigener Film](https://malodic.finnjona.chatgpt.site/#film) verbindet bis zu neun Szenen mit Übergängen zu einer Schleife. Lichtpult verteilt den Film auf neun Programmplätze. Beim Senden ersetzt er die bisherige Anzeige. Über den Link zur Premiere kannst du den bewährten Schnitt jederzeit erneut vorbereiten.
+- Eine [Live-Abendshow](https://malodic.finnjona.chatgpt.site/#abendshow) wechselt die Motive über längere Zeit und kann die Uhrzeit einblenden. Lass dafür das Gerät wach und die App geöffnet und verbunden.
 
-Im KI-Editor entscheidest du zwischen **Motiv**, **Film** und **Abendshow**. Der [Film](https://malodic.finnjona.chatgpt.site/#film) verbindet bis zu neun Szenen zu einer Schleife für neun Programmplätze. Die [Abendshow](https://malodic.finnjona.chatgpt.site/#abendshow) lässt sich mit dem verbundenen Gerät und optionaler Uhrzeit abspielen. [Formate, Motivnummern und Beispiele](KI-SHOWS.md) · [Polarnacht im Editor ausprobieren](https://malodic.finnjona.chatgpt.site/#polarnacht)
-
-Wähle **Motive → Motiv hinzufügen → Mit KI gestalten**. Probiere das Nordlicht direkt aus oder beschreibe deine Idee. „Prompt kopieren“ nimmt das aktuelle Motivformat mit. Füge den Prompt in Gemini, ChatGPT oder einen anderen Chat ein und kopiere die Antwort zurück. Im Fehlerfall kannst du eine Korrekturanfrage in denselben Chat einfügen. Für Tools mit Webzugriff gibt es auch die [Anleitung per Link](https://malodic.finnjona.chatgpt.site/ki.html).
-
-Für eine Variante wähle vor dem Öffnen des Editors das gewünschte Motiv und verwende es im Editor als Vorlage. Bei einem eigenen Formelmotiv enthält der Prompt die Formeln. Bei einer programmierten Lichtstudie bekommt die KI die Beschreibung und den Quellcode-Link. Für eine exakte Änderung an der 3D-Berechnung arbeite in einer [eigenen Kopie](WEITERENTWICKELN.md).
- Beispiele zum Einfügen findest du unter [Hochzeit](examples/hochzeit.json), [Nordlicht](examples/pixel-nordlicht.json) und [Orbit](examples/pixel-orbit.json).
-
-Lichtpult akzeptiert ein JSON-Objekt mit Text und Effekten oder einen Satz mathematischer Formeln für die Bildpunkte. Der Editor wertet darin kein JavaScript aus. Die Vorschau sendet nichts ans Panel. Nur was du selbst im KI-Chat einfügst, gibst du an diesen Anbieter weiter.
-
-## Eigene Filme als Standard
-
-Beginne mit [FILME.md](FILME.md). Eine einzige Zeichenfunktion kann den gesamten Speicher für einen zusammenhängenden Film nutzen. Die [Filmauswahl](dist/cuts30.js) beschreibt die Szenen in Schlägen. [Der Compiler](dist/cinema30.js) teilt sie nach Zeit auf, hält die Teilprogramme im Budget und passt die Farbtiefe je Abschnitt an. In einer eigenen Installation kannst du einen neuen Film über eine unveränderte Zeitachse gestalten. Das Hochladen von Code ist für den persönlichen Einsatz des [Formeleditors](KI.md) entbehrlich.
+[Formate, Motivnummern und Beispiele](KI-SHOWS.md) · [Filme im eigenen Projekt programmieren](FILME.md)
 
 ## Eigene Installation
 
-Im [Leitfaden für die eigene App](WEITERENTWICKELN.md) stehen die Schritte für GitHub Pages, Google AI Studio und die Übernahme eigener Motive. Die Startseite im Projektordner leitet auf `./dist/` weiter. Ein Link mit `#start`, `#ki`, `#premiere` oder `#werkstatt` öffnet beim Laden direkt den jeweiligen Bereich.
+Im [Leitfaden für die eigene App](WEITERENTWICKELN.md) stehen die Schritte für GitHub Pages, Google AI Studio und die Übernahme eigener Motive. Die Startseite im Projektordner leitet auf `./dist/` weiter. Ein Link mit `#start`, `#ki`, `#film`, `#abendshow`, `#premiere` oder `#werkstatt` öffnet beim Laden direkt den jeweiligen Bereich.
 
 Die App besteht aus den Dateien in `dist/`. Es gibt keinen Build-Schritt. Für lokale Tests nach dem Klonen im Projektordner starten.
 
@@ -56,7 +43,7 @@ python3 -m http.server 8837 --bind 127.0.0.1 --directory dist
 
 Eigene Motive und Shows liegen im lokalen Speicher des jeweiligen Browserprofils und Ursprungs. Es gibt keine automatische Synchronisierung. Wer denselben Browser am selben Ort öffnet, kann auch die dort gespeicherten Motive sehen. Das Löschen von Websitedaten kann die Sammlung entfernen. Für Text und Formeln gibt es „Kopieren“, um einen Entwurf bewusst zu übertragen. Sichere eigene Bilddateien zusätzlich. Vor dem Speichern gleicht Lichtpult die geöffneten Listen mit dem Speicher ab. Wenn ein zweiter Tab inzwischen etwas geändert hat, sichere deinen Entwurf und lade den alten Tab neu. Der Abgleich ist keine Sperre für exakt gleichzeitige Schreibzugriffe.
 
-Für den Austausch einzelner Motive zwischen zwei eigenen Installationen kannst du ein [optionales Postfach einrichten](server/README.md). Es ist in der statischen Version deaktiviert. Empfänger sehen eine Vorschau und können das Motiv annehmen oder ablehnen. Übernommene Motive lassen sich wieder aus der eigenen Sammlung löschen. Bei den drei Filmen kommt die gewählte Fassung mit 15 oder 60 Sekunden mit. Beim einzelnen Abspielen kannst du die Länge erneut wählen. Die vom Browser gesteuerte Show nutzt weiter den kurzen Schnitt.
+Für den Austausch einzelner Motive zwischen zwei eigenen Installationen kannst du ein [optionales Postfach einrichten](server/README.md). Es ist in der statischen Version deaktiviert. Empfänger sehen eine Vorschau und können das Motiv annehmen oder ablehnen. Übernommene Motive lassen sich wieder aus der eigenen Sammlung löschen.
 
 Bei einem empfangenen Text oder Formelmuster enthält „Mit KI ändern“ die ursprüngliche Vorlage. Beschreibe die Änderung, wähle „Prompt kopieren“ und füge ihn in einen Chat deiner Wahl ein. Kopiere die Antwort zurück und wähle „Als Variante speichern“. So bleibt das Original erhalten. Für integrierte Motive bekommt die KI einen Link auf den betreffenden Quellcode. In importierten GIFs steckt kein bearbeitbarer Programmcode.
 

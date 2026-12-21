@@ -162,9 +162,9 @@ test('Premiere exports the same master from both tabs with a continuous global f
   }
  }
 })
-test('All ten featured films use nine programs, standalone and imported variants retain their identities',()=>{
+test('Only the original Premiere is a featured nine-slot film, standalone and imported variants retain their identities',()=>{
  const {features30,master30,compileCinema30,library26}=init()
- assert.equal(features30.size,10)
+ assert.deepEqual([...features30.keys()],[32])
  for(const [id,parts] of features30){
   assert(!parts.some(([n])=>[1,2].includes(n)))
   const spec=master30(id,.85,120)

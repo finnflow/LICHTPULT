@@ -2,7 +2,9 @@
 
 ## Ein neues Motiv, auch auf dem iPhone
 
-Öffne [Motive → Motiv hinzufügen → Mit KI gestalten](https://malodic.finnjona.chatgpt.site/#ki). Beschreibe deine Idee. Mit **Prompt kopieren** nimmst du alle [Regeln](KI.md) mit in Gemini, ChatGPT oder einen anderen Chat. Kopiere die Antwort zurück ins Lichtpult und prüfe die Vorschau. Falls sie nicht automatisch erscheint, tippe **Vorschau erstellen**. Wähle anschließend **Motiv speichern**. Erst das Senden ändert die Anzeige. Du kannst jederzeit das KI-Modell wechseln. GitHub und API-Schlüssel brauchst du dafür nicht.
+Öffne [Motiv hinzufügen](https://malodic.finnjona.chatgpt.site/#ki). Beschreibe in **Idee** das Motiv und wähle im zweiten Schritt den **Stil**. Im dritten Schritt nimmt **Prompt kopieren** deine Wünsche und die [Formatregeln](KI.md) mit. Sende den Text in Gemini, ChatGPT oder Codex ab. Kopiere den Antwortblock zurück in **Antwort einfügen**, prüfe die Vorschau und wähle **Motiv speichern**. Erst das Senden ändert die Anzeige am Schild. Du kannst jederzeit das KI-Modell wechseln. GitHub und API-Schlüssel brauchst du dafür nicht.
+
+Für eine eigene Schleife mit mehreren Szenen wähle [Film](https://malodic.finnjona.chatgpt.site/#film). Für eine automatisch wechselnde Auswahl bei offener App wähle [Live-Abendshow](https://malodic.finnjona.chatgpt.site/#abendshow). [Formate und Beispiele](KI-SHOWS.md)
 
 ## Die App selbst verändern, am besten am Mac
 
@@ -29,6 +31,6 @@ Wenn „Import from GitHub“ für dein Konto fehlt, kannst du die Kopie in GitH
 
 In deiner Kopie wähle [Settings → Pages](https://docs.github.com/de/pages/getting-started-with-github-pages/configuring-a-publishing-source-for-your-github-pages-site) und **Deploy from a branch → main → /(root) → Save**. **Visit site** führt nach der Veröffentlichung automatisch zu `./dist/`. GitHub veröffentlicht jetzt jede Änderung an `main` auf deiner Seite. Das Postfach ist dort deaktiviert.
 
-**Motive mitnehmen.** Jede Adresse hat eine eigene Sammlung pro Browser. Wähle in der bisherigen App ein eigenes Text- oder Formelmotiv und tippe **Kopieren**. Füge es in der neuen App unter **Mit KI gestalten** ins Antwortfeld ein. Prüfe die Vorschau und speichere. Bilder und GIFs brauchst du als Originaldateien.
+**Motive mitnehmen.** Jede Adresse hat eine eigene Sammlung pro Browser. Wähle in der bisherigen App ein eigenes Text- oder Formelmotiv und tippe **Kopieren**. Öffne in der neuen App **Motiv hinzufügen** und füge es im dritten Schritt ins Antwortfeld ein. Prüfe die Vorschau und speichere. Bilder und GIFs brauchst du als Originaldateien.
 
 **Zurück zum letzten Stand.** Öffne deine Kopie in [GitHub Desktop](https://docs.github.com/en/desktop/managing-commits/reverting-a-commit-in-github-desktop) und hole den aktuellen Stand. Unter **History** klicke mit der rechten Maustaste auf die fehlerhafte Änderung. Wähle **Revert Changes in Commit → Push origin**. Nach der erneuten Veröffentlichung lade die Seite neu. Bereits ans Schild gesendete Motive bleiben dort, bis du ein anderes sendest.

@@ -2,18 +2,7 @@
 // A film is one continuous RGB function. Edits are specified in musical beats,
 // independent of GIF boundaries. Each cut starts with its named subject.
 // IDs stay stable for installed libraries and songs shared via the mailbox.
-const features30=new Map([
- [0, [[0,24],[35,20],[4,20],[34,20],[0,12]]],
- [32,[[opus30,96],[34,24],[35,24]]],
- [34,[[34,24],[4,16],[0,16],[35,16]]],
- [35,[[35,24],[0,16],[34,16],[4,16]]],
- [14,[[14,24],[31,24],[15,16],[16,16]]],
- [31,[[31,24],[14,16],[15,16],[31,16],[16,16]]],
- [33,[[33,16],[7,8],[6,8],[10,8],[18,8],[17,8],[8,8],[5,8]]],
- [21,[[21,16],[20,12],[11,24],[17,8],[19,12]]],
- [17,[[17,16],[18,8],[19,8],[22,16],[24,8],[17,8]]],
- [18,[[18,16],[22,8],[23,8],[24,8],[17,8],[25,8],[19,8]]]
-])
+const features30=new Map([[32,[[opus30,96],[34,24],[35,24]]]])
 function edit30(chapters){
  let beats=0
  const parts=chapters.map(([source,span])=>{

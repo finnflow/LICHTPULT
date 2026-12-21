@@ -1,6 +1,6 @@
 # Lichtpult mit KI gestalten
 
-Öffne [Mit KI gestalten](https://malodic.finnjona.chatgpt.site/#ki). Wähle die Art des Entwurfs und beschreibe deine Idee. Unter **Stil & Ablauf** kannst du deine Wünsche präzisieren. Wähle **Prompt kopieren**, füge den Auftrag in Gemini, ChatGPT, Codex oder einen anderen Chat ein und kopiere die Antwort zurück ins Lichtpult. Du kannst auch direkt einen der folgenden JSON-Blöcke ausprobieren.
+Öffne [Motiv hinzufügen](https://malodic.finnjona.chatgpt.site/#ki). Beschreibe im ersten Schritt die **Idee** und lege im zweiten den **Stil** fest. Im dritten Schritt enthält der **Prompt** deine Auswahl und alle Regeln für das gewünschte Format. Wähle **Prompt kopieren**, sende den Text in Gemini, ChatGPT oder Codex ab und kopiere den gesamten Antwortblock zurück in **Antwort einfügen**. Du kannst auch direkt einen der folgenden JSON-Blöcke ausprobieren.
 
 | Dein Ziel | Auswahl | Ergebnis |
 | --- | --- | --- |
@@ -10,7 +10,9 @@
 
 Mit **Prompt ansehen** prüfst du, welche Angaben du weitergibst. Die Vorschau verändert das Schild nicht. Speichere deinen Entwurf im gewünschten Browser. Erst das Senden ersetzt die Anzeige.
 
-**Zum Ausprobieren** kannst du [Polarnacht öffnen](https://malodic.finnjona.chatgpt.site/#polarnacht). Die [zugehörige JSON-Datei](examples/film32.json) enthält vier Szenen. Bei 120 BPM ergeben 96 Schläge eine Schleife von 48 Sekunden. „Speicher prüfen“ berechnet die Programme im Browser und zeigt die tatsächlich codierten Bilder und die Datenmenge. Es erfolgt keine Geräteabfrage. Erst „Film aufs Schild“ prüft die verfügbaren Plätze und startet die Übertragung. Die Bildrate am Schild kann abweichen.
+Zum Ausprobieren öffne [Film](https://malodic.finnjona.chatgpt.site/#film) und füge den Code aus „Lichtreise“ im nächsten Abschnitt oder aus [Lichtwechsel](examples/film32.json) ein. Bei 120 BPM ergeben 96 Schläge eine Schleife von 48 Sekunden. **Speicher prüfen** berechnet die Programme im Browser und zeigt die tatsächlich codierten Bilder und die Datenmenge. Erst **Film aufs Schild** prüft die verfügbaren Plätze und startet die Übertragung. Die Bildrate am Schild kann abweichen.
+
+Der einzige mitgelieferte Film ist die [Premiere](https://malodic.finnjona.chatgpt.site/#premiere). Der Link stellt 120 BPM und 85 % Helligkeit ein. Um die Premiere nach einem eigenen Film wieder auf dem Schild zu sehen, sende sie erneut.
 
 Der Prompt liefert dem gewählten Chat die Vorgaben zusammen mit der aktuellen Formatspezifikation. Er funktioniert auch ohne GitHub-Zugriff. Prüfe Zeit, Szenen und Farben vor dem Senden. Für neue Renderverfahren und Änderungen am Gerätetreiber nutze eine [eigene Projektkopie](WEITERENTWICKELN.md). Mit **Weitere Möglichkeiten → Idee als App-Erweiterung** erhältst du einen Entwicklungsauftrag mit den gewünschten Parametern. Die KI kann über die Importfelder weder Programmcode ausführen noch die Bluetooth-Verbindung steuern.
 

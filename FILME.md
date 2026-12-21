@@ -1,6 +1,8 @@
 # Einen Film für mehrere Programmplätze gestalten
 
-Im KI-Editor entscheidest du zwischen **Motiv**, **Film** und **Abendshow**. Der [Film](https://malodic.finnjona.chatgpt.site/#film) verbindet bis zu neun Szenen zu einer Schleife für neun Programmplätze. Die [Abendshow](https://malodic.finnjona.chatgpt.site/#abendshow) lässt sich mit dem verbundenen Gerät und optionaler Uhrzeit abspielen. [Formate, Motivnummern und Beispiele](KI-SHOWS.md) · [Polarnacht im Editor ausprobieren](https://malodic.finnjona.chatgpt.site/#polarnacht)
+Für ein kurzes Einzelmotiv öffne [Motiv hinzufügen](https://malodic.finnjona.chatgpt.site/#ki). Für einen eigenen [Film](https://malodic.finnjona.chatgpt.site/#film) legst du in den Schritten **Idee**, **Stil** und **Prompt** eine Schleife mit bis zu neun Szenen an. Eine [Live-Abendshow](https://malodic.finnjona.chatgpt.site/#abendshow) kann stattdessen bei laufender Verbindung Motive wechseln und die Uhrzeit einblenden. [Formate, Motivnummern und Beispiele](KI-SHOWS.md)
+
+Die [Premiere](https://malodic.finnjona.chatgpt.site/#premiere) ist der einzige mitgelieferte Film. Die getestete Fassung verwendet `master30(32, .85, 120)`. Sie läuft bei 120 BPM und 85 % Helligkeit über neun Programmplätze. Die 1.440 Bilder ergeben 72 Sekunden pro Runde. Für die vollständige erste Übertragung solltest du [mehr als fünf Sekunden einplanen](TECHNIK.md#messung-am-coolledux-mit-neun-programmplätzen).
 
 Zeichne den Film auf **einer durchgehenden Zeitachse**. [Lichtpult](dist/cinema30.js) teilt ihn für das Schild in bis zu neun eigenständige GIF-Programme. Damit kann eine Bewegung auf einem Platz beginnen und auf dem nächsten weiterlaufen. Die ganze Folge lässt sich nach dem Speichern ohne offene App abspielen, sofern das Panel die Folge beim Neustart wieder lädt.
 
@@ -23,7 +25,7 @@ Plane wichtige Bewegungen in Schlägen mit `b = beats * t`. Ein Plattenteller dr
 
 ## Ein Motiv über den ganzen Speicher
 
-Für eine durchgehende Einstellung genügt ein Motiv mit `continuous: true`, `beats: 64` und einer einzelnen Funktion `draw(t)`. So sind [Goldschnitt](dist/foil30.js) und [Seidenlicht](dist/silk30.js) im [Katalog](dist/set.js) registriert. Die beiden nutzen bei 120 BPM je neun Teile über 32 Sekunden. Die neun Teile folgen dem gleichen Takt von 40 ms pro Bild. Ein Teil enthält 88, die übrigen acht je 89 Bilder. Der letzte Schritt der Schleife führt ohne doppeltes Endbild zum ersten zurück.
+Für eine durchgehende Einstellung genügt ein Motiv mit `continuous: true`, `beats: 64` und einer einzelnen Funktion `draw(t)`. So sind [Goldschnitt](dist/foil30.js) und [Seidenlicht](dist/silk30.js) im [Katalog](dist/set.js) registriert. Im Editor für einen [eigenen Film](https://malodic.finnjona.chatgpt.site/#film) kannst du eines der beiden Motive als einzige Szene mit 64 Schlägen anlegen. Direkt unter „Motive“ erhältst du die kompakte Fassung. Im Film ergeben sich bei 120 BPM neun Teile über 32 Sekunden. Die neun Teile folgen dem gleichen Takt von 40 ms pro Bild. Ein Teil enthält 88, die übrigen acht je 89 Bilder. Der letzte Schritt der Schleife führt ohne doppeltes Endbild zum ersten zurück.
 
 Die physischen 64 × 16 LEDs bleiben gleich. Für Goldschnitt werden mehrere Punkte pro LED abgetastet. Seidenlicht rendert eine räumliche Oberfläche mit Tiefenpuffer auf einem dreimal so feinen Raster in beiden Richtungen. Aus neun Abtastpunkten entsteht jeweils eine LED-Farbe. Der zusätzliche Speicher hilft, die fein abgestuften Bewegungen länger zu erhalten.
 
@@ -88,7 +90,7 @@ Für die automatisierten Tests genügen `node --test tests/test-cinema30.cjs tes
 ## Einen Film in den Katalog übernehmen
 
 1. Lade das Skript in [index.html](dist/index.html) vor `set.js`. Ergänze `prisma30` am Ende des Arrays `motifs` in [set.js](dist/set.js). Der Index ist die neue ID. Bestehende IDs bleiben für gespeicherte Shows erhalten.
-2. Füge die neue ID in [app.js](dist/app.js) einer passenden Gruppe hinzu. Die kurze Einzelfassung und ein längerer Film können denselben Eintrag nutzen.
+2. Füge die neue ID in [app.js](dist/app.js) einer passenden Gruppe hinzu. Die Funktion `selectedClip34` bestimmt, welche Fassung der Eintrag öffnet. Ein normales Motiv nutzt `compact34`. Wenn dein neuer Eintrag einen ganzen Film öffnen soll, ergänze dort eine Abfrage für seine ID und gib `preview30(master30(id, power, bpm))` zurück.
 3. Definiere die Kapitel für den langen Schnitt in [cuts30.js](dist/cuts30.js). Jedes Paar enthält eine Motiv-ID oder ein Objekt mit `draw(t)` und die Dauer in Schlägen. Die letzte Szene geht wieder in die erste über.
 
 Für eine Folge aus Prisma, Aurum und der Schallplatte kannst du nach der Definition von `features30` diese Zeile ergänzen.

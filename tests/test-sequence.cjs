@@ -110,6 +110,7 @@ function rig({capacity=9,slotAck=false,fault=''}={}){
   if(!interrupted){assert.equal(result.blocks,blocks);assert.equal(result.writes,writes)}
   assert.equal(pickers,1)
   assert(!panel.busy)
+  return result
  }
  return {panel,send,get slots(){return sessions.map(s=>s.slot)},get interrupted(){return interrupted}}
 }
@@ -128,6 +129,36 @@ test('Two and nine slots preserve explicit order',async()=>{
  await panel.connect()
  await send(clips.slice(0,2))
  await send(clips.slice(0,9).reverse())
+ panel.disconnect()
+})
+test('A cached replay probes every slot without scheduling a new flash delay',async()=>{
+ const {panel,send}=rig()
+ const list=clips.slice(0,9),hits=list.map(()=>true)
+ await panel.connect()
+ const first=await send(list)
+ assert.equal(first.waitMs,8*250)
+ const cached=await send(list,hits)
+ assert.equal(cached.waitMs,2000+8*50,'a new write still has its full settlement time')
+ const replay=await send(list,hits)
+ assert.equal(replay.waitMs,9*50)
+ assert.equal(replay.totalMs,9*(50+7.5+27))
+ assert.equal(replay.bytes,0)
+ assert.equal(replay.dataMs,0)
+ assert.match(panel.report,/9 von 9 bereits gespeichert/)
+ assert.match(panel.report,/Wartezeit 0,45 s/)
+ panel.disconnect()
+})
+test('Trailing cache hits count towards the last write’s settlement time',async()=>{
+ const {panel,send}=rig()
+ const list=clips.slice(0,3)
+ await panel.connect()
+ const mixed=await send(list,[false,true,true])
+ assert.equal(mixed.waitMs,250+50)
+ assert.match(panel.report,/2 von 3 bereits gespeichert/)
+ assert(panel.report.includes(mixed.bytes+' B'))
+ const replay=await send(list,[true,true,true])
+ const sinceWrite=mixed.waitMs+mixed.items[1].durationMs+mixed.items[2].durationMs
+ assert.equal(replay.waitMs,2000-sinceWrite+2*50)
  panel.disconnect()
 })
 test('Unsupported lengths and insufficient capacity never start a program',async()=>{

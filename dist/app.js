@@ -46,24 +46,22 @@ const additions=library26(instance26.art)
 const previous=pref('playlist',null)
 let savedShows=pref('shows',previous?[playlist26(previous)]:[])
 savedShows=(Array.isArray(savedShows)?savedShows:[]).filter(s=>Array.isArray(s?.picks)&&s.picks.filter(motif26).length>=2).map(playlist26)
-let startPick=pref('start',0)
-if(!motif26(startPick))startPick=0
+let startPick=pref('start',32)
+if(!motif26(startPick))startPick=32
 let pick=startPick,tab='List',mode=shows25[0],long=!!motif26(startPick).long,paused=matchMedia('(prefers-reduced-motion: reduce)').matches
-function selectArt(id){scoreDial32=null;solo=false;pick=id;long=!!motif26(id)?.long}
+function selectArt(id){scoreDial32=null;pick=id;long=!!motif26(id)?.long}
 let power=Math.max(.2,Math.min(1,Number(pref('power',.85))||.85))
 let bpm=Math.max(96,Math.min(150,Math.round(Number(pref('tempo',120))||120)))
 let colors=tones[0].slice(1),speed=100,effect='shine',attachment=null,loading=false
 let clip=null,epoch=0,last=-1,view=[],activeShow=null,connecting=false,transfer=false
 let taps=[],adjusting='',pendingPaint=0
 const tiles=new Map(),modeButtons=new Map(),candidates=new Map()
-const extras=[['Weitere DJ-Motive',[4,7,10,8,6,5,19,3,9]],['Hochzeitsgrüße',[15,16]],['Party',[22,23,24,25]],
- ['Filme',[11,12,13,20]],['Weihnachten',[26,27,28,29,30]],['Archiv',[1,2]]]
-const welcome=['MALODIC',[0,32]],dinner=['Empfang & Dinner',[34,35]],wedding=['Hochzeit',[14,31]]
-const studies=['Lichtstudien',[36,37]]
-const beat=['Zum Beat',[17,18]],floor=['Tanzfläche',[33,21]]
-const personal=instance26.post==='sender'
-const baseGroups=personal?[floor,welcome,studies,beat,dinner,wedding,...extras]:[welcome,studies,dinner,wedding,beat,floor,...extras]
-let solo=false
+// Keep legacy IDs resolvable for old playlists and mail, out of the film catalogue.
+const singles34=[
+ ['MALODIC',[0,33,34,35]],['Tanzfläche',[21,20,17,18]],['Hochzeit',[14,31,15,16]],
+ ['Zum Beat',[4,7,10,8,6,5,19,3,9]],['Party',[22,23,24,25]],
+ ['Weihnachten',[26,27,28,29,30]],['Archiv',[1,2]]]
+const baseGroups=[['Premiere',[32]],...singles34]
 function visualFrame(i){return clip.master?still30(clip,i):view[i]}
 function activeMaster(){
  return tab==='Shows'&&$('cinema').checked&&!$('cinemaRow').hidden?fixedMaster30(mode,power,bpm):null
@@ -71,8 +69,8 @@ function activeMaster(){
 function groups(){
  const own=savedArt.map(item=>item.id)
  const result=baseGroups.slice()
- if(additions.length)result.unshift(['Für '+instance26.label,additions.map(item=>item.id)])
- if(own.length)result.splice(personal?0:4,0,['Meine Motive',own])
+ if(additions.length)result.splice(1,0,['Für '+instance26.label,additions.map(item=>item.id)])
+ if(own.length)result.splice(1,0,['Meine Motive',own])
  return result
 }
 const hasShow=()=>tab==='Shows'||tab==='Plan'
@@ -87,13 +85,11 @@ function defaultHint(){
  if(!clip)return
  if(tab==='Custom')return status('Das Motiv wird nur in diesem Browser gespeichert.')
  if(clip.master?.score)return status('Der Film nutzt alle neun Plätze und läuft nach dem Speichern ohne Handy.')
- if(clip.master&&motif26(pick).continuous)return status(motif26(pick).detail)
+ if(clip.master&&motif26(pick)?.premiere)return status('Läuft ohne Handy. Erster Upload im Test ca. 40–50 s.')
  if(clip.master)return status(clip.master.feature?'Der Film läuft nach dem Speichern ohne Handy.':'Das Schild wiederholt die Animation selbstständig.')
- if(tab==='List'&&motif26(pick)?.premiere)status('Aurum, Warp und Lasershow in einer Schleife · '+(clip.data.duration/1000).toLocaleString('de-DE',{maximumFractionDigits:1})+' s')
- else if(tab==='List'&&motif26(pick)?.encore)status('Der rote Beat-Drop der Premiere · vier Takte in Dauerschleife')
+ if(tab==='List'&&clip.data.bytes)status((film26(pick)?'Film':'Einzelmotiv')+' · '+Math.ceil(clip.data.bytes.length/1000)+' kB · '+(clip.data.duration/1000).toLocaleString('de-DE',{maximumFractionDigits:1})+' s pro Runde')
  else if(tab==='Shows')status('Lichtpult während der Show geöffnet lassen.')
  else if(iOS&&needsGuide())status('Zum Senden brauchst du Bluefy auf deinem iPhone.')
- else if(film26(pick)&&long)status('Langfassung · Bei Problemen die Kurzfassung wählen.')
  else if(panel.connected&&panel.confirmed)status('Zuletzt vom Schild bestätigt · '+panel.confirmed)
  else if(panel.connected)status('Das neue Motiv ersetzt die Anzeige auf dem Schild.')
  else if(panel.selected)status('Beim Senden wird dein Schild neu verbunden.')
@@ -122,6 +118,7 @@ $('pause').onclick=()=>{
 }
 function display(c){
  clip=c;view=c.master?c.f:previewFrames(c);last=-1;epoch=performance.now()
+ preload34(c.master)
  say('title',c.shot.name)
  if(paused&&motif26(c.shot.pick)?.phase){last=Math.min(25,c.f.length-1);draw($('screen'),visualFrame(last))}
  else paint(epoch)
@@ -139,9 +136,6 @@ function controls(){
  if(master){
   const sec=(clip.data.duration/1000).toLocaleString('de-DE',{maximumFractionDigits:1})
   say('cutLength',(master.feature?'Film':'Motiv')+' · '+sec+' s · '+master.slots+(master.slots===1?' Platz':' Plätze'))
-  $('solo').hidden=!features30.has(motif26(pick).builtinId??pick)
-  $('solo').disabled=locked
-  say('solo',solo?'Ganzer Film':'Nur Motiv')
  }
  const order=mode.picks||mode.sequence
  $('memory').hidden=tab!=='Shows'||!order
@@ -158,12 +152,11 @@ function controls(){
  }
  const needsPicks=tab==='Plan'&&plan.picks.length<2
  $('send').disabled=$('preview').disabled=locked||!clip||needsPicks
- const needsAnswer=tab==='Custom'&&($('ideas').open&&(!attachment&&!editingArt||kind32==='live'||kind32==='movie'&&!clip?.master?.score)||attachment?.builtin!=null&&editingArt?.received)
+ const wizard=tab==='Custom'&&$('ideas').open
+ const needsAnswer=wizard||tab==='Custom'&&attachment?.builtin!=null&&editingArt?.received
  $('saveItem').disabled=locked||!clip||needsPicks||needsAnswer||(tab==='Custom'&&invalidRecipe)
- const offerPrompt=needsAnswer&&$('ideas').open&&!invalidRecipe
- $('promptAction').hidden=!offerPrompt
- $('promptAction').disabled=locked||$('prompt').disabled
- $('saveItem').hidden=!editing()||offerPrompt;$('send').hidden=editing()
+ $('saveItem').hidden=!editing()||wizard;$('send').hidden=editing()
+ showWizard34(wizard,locked)
  say('saveItem',tab==='Plan'?'Show speichern':editingArt?.received&&!editingArt.data.gif?'Als Variante speichern':attachment?.format===scoreFormat32?'Film speichern':'Motiv speichern')
  $('pin').disabled=$('light').disabled=$('tempo').disabled=locked
  $('preview').hidden=!hasShow()
@@ -189,14 +182,18 @@ function controls(){
 function clearPreview(title){
  clip=null;view=[];draw($('screen'),new Uint8ClampedArray(3072));say('title',title)
 }
+function selectedClip34(id,power,bpm,long=false){
+ const model=motif26(id)
+ if(model.score||model.premiere)return preview30(master30(id,power,bpm))
+ if(model.build||film26(id))return manual26(id,power,bpm,long)
+ return compact34(id,power,bpm)
+}
 function render(){
  cancelAnimationFrame(pendingPaint)
  if(activeShow)return
  try{
   if(tab==='List'){
-   const master=master30(pick,power,localTempo32(),solo,long)
-   if(master&&!film26(pick))display(preview30(master))
-   else display(manual26(pick,power,bpm,long))
+   display(selectedClip34(pick,power,localTempo32(),long))
   }
   if(tab==='Plan'){
    if(plan.picks.length)display(manual26(inspect,power,bpm))
@@ -215,13 +212,13 @@ function render(){
    updateIdeas31()
    if(attachment?.builtin!=null){
     const id=attachment.builtin
-    display(film26(id)?manual26(id,power,bpm,attachment.long===true):preview30(master30(id,power,bpm)))
+    display(selectedClip34(id,power,bpm,attachment.long===true))
    }
    else if(attachment?.format===scoreFormat32){
     const model=compileScore32(attachment)
     display(preview30({...pixelMaster31(model,power,localTempo32(),true),feature:true}))
    }else if(attachment?.format==='lichtpult-1'){
-    display(preview30(pixelMaster31(compilePixel26(attachment),power,bpm)))
+    display(compact34(null,power,bpm,compilePixel26(attachment)))
    }else if(attachment?.gif)display(picture26(readImage26(attachment),power))
    else display(text26($('word').value,colors,power,speed,effect))
    if(attachment)say('sourceLabel',attachment.name)
@@ -254,9 +251,16 @@ function item(name,img,kind){
 function catalog(){
  tiles.clear();candidates.clear()
  const bonus=document.createElement('details'),label=document.createElement('summary')
- bonus.className='bonus';label.textContent='Weitere Motive und Archiv'
- bonus.open=!!$('artTiles').querySelector?.('.bonus')?.open||extras.some(([,ids])=>ids.includes(pick))
+ bonus.className='bonus';label.textContent='Einzelmotive'
+ bonus.open=!!$('artTiles').querySelector?.('.bonus')?.open||singles34.some(([,ids])=>ids.includes(pick))
  bonus.append(label)
+ // Bring the first row above the fixed mobile send bar on expansion.
+ label.onclick=()=>requestAnimationFrame(()=>{
+  if(!bonus.open||!matchMedia('(max-width:760px)').matches)return
+  const gap=matchMedia('(max-height:560px)').matches?12:$('stage').offsetHeight+14
+  const offset=bonus.getBoundingClientRect().top-gap
+  if(offset>0)window.scrollBy(0,offset)
+ })
  $('artTiles').replaceChildren();$('pickTiles').replaceChildren()
  for(const [group,ids] of groups()){
   const section=document.createElement('div'),h=document.createElement('h2'),grid=document.createElement('div')
@@ -269,8 +273,9 @@ function catalog(){
    }
    grid.append(button);tiles.set(id,button)
   }
-  section.append(h,grid)
-  if(extras.some(([,list])=>list===ids))bonus.append(section)
+  if(ids[0]===32){section.className+=' premiere34';section.append(grid)}
+  else section.append(h,grid)
+  if(singles34.some(([,list])=>list===ids))bonus.append(section)
   else $('artTiles').append(section)
  }
  $('artTiles').append(bonus)
@@ -295,7 +300,7 @@ for(const [label,a,b] of tones){
  $('tones').append(btn)
 }
 $('pin').onclick=()=>{
- const next=pick===startPick?0:pick
+ const next=pick===startPick?32:pick
  if(!save('start',next)){status('Dieser Browser konnte dein Startmotiv nicht speichern.',true);return}
  startPick=next;controls();status(motif26(next).name+' ist beim nächsten Öffnen vorausgewählt.')
 }
@@ -371,7 +376,8 @@ $('editPicks').onclick=()=>{
    }
    grid.append(button);candidates.set(id,button)
   }
-  section.append(h,grid);$('pickTiles').append(section)
+  if(ids[0]===32){section.className+=' premiere34';section.append(grid)}
+  else section.append(h,grid);$('pickTiles').append(section)
  }
  showSelection();openSheet('picker','Motive wählen')
  $('sheet').scrollTop=0
@@ -518,18 +524,7 @@ function showUpdate(s){
  say('wake',s.offline?'Vorschau der gespeicherten Folge in Originaldauer. Dein Schild bleibt unverändert.':s.demo?'Zeitraffer im Browser. Dein Schild bleibt unverändert.':s.wake?'Lichtpult geöffnet lassen. Der Bildschirm bleibt an.':'Lichtpult im Vordergrund lassen und den Bildschirm wach halten.')
  if(!panel.busy)status(s.message,s.error)
 }
-$('solo').onclick=()=>{solo=!solo;render()}
 $('cinema').onchange=controls
-async function prepareMaster30(master){
- const clips=[]
- const parts=cinemaParts30(master)
- for(let i=0;i<master.slots;i++){
-  status('Film wird berechnet · '+(i+1)+' von '+master.slots)
-  await new Promise(resolve=>setTimeout(resolve,0))
-  clips.push(parts.next().value)
- }
- return clips
-}
 function sequenceDone30(r){
  const seconds=(r.totalMs/1000).toLocaleString('de-DE',{maximumFractionDigits:1})
  const hits=r.items.filter(i=>i.cached).length
@@ -553,7 +548,7 @@ $('writeList').onclick=async()=>{
   const film=$('cinemaRow').hidden?null:activeMaster()
   if((film?.slots||order.length)>panel.capacity)throw Error('Das Schild meldet zu wenige Programmplätze.')
   status('Folge wird vorbereitet …')
-  const clips=film?await prepareMaster30(film):[]
+  const clips=film?await prepare34(film,status):[]
   if(!film)for(let i=0;i<order.length;i++){
    status('Bereite Motiv '+(i+1)+' von '+order.length+' vor …')
    await new Promise(resolve=>setTimeout(resolve,0))
@@ -574,22 +569,15 @@ $('send').onclick=async()=>{
  if(needsGuide())return help()
  transfer=true;controls()
  try{
-  const master=clip.master||(film26(pick)?master30(pick,power,bpm,false,long):null)
-  let program=clip,compact=false
+  const master=clip.master
   if(master){
    if(!panel.connected)await panel.connect()
-   if(panel.capacity<master.slots){
-    if(master.score)throw Error('Dieser Film braucht neun Plätze. Das Schild meldet zu wenige. Nichts gesendet.')
-    compact=true;program=manual26(pick,power,bpm,long)
-   }else{
-    const clips=await prepareMaster30(master)
-    if(!panel.selected)throw Error('Schild getrennt.')
-    if(clips.length>1)return sequenceDone30(await panel.sendSequence(clips))
-    program=clips[0]
-   }
+   if(panel.capacity<master.slots)throw Error('Dieser Film braucht neun Plätze. Das Schild meldet zu wenige. Nichts gesendet.')
+   const clips=await prepare34(master,status)
+   if(!panel.selected)throw Error('Schild getrennt.')
+   return sequenceDone30(await panel.sendSequence(clips))
   }
-  const result=await panel.send(program)
-  if(compact)return status('Einzelmotiv bestätigt. Das Schild meldet zu wenige Plätze für die Filmfassung.')
+  const result=await panel.send(clip)
   status(result.cached?'Schon gespeichert. Bitte schau kurz aufs Schild.':'Bestätigt in '+(result.totalMs/1000).toFixed(1).replace('.',',')+' s · '+result.blocks+' Blöcke'+(result.attempts>1?' · '+result.attempts+' Versuche':''))
  }catch(err){status(err.message,true)}
  finally{transfer=false;controls()}
@@ -726,11 +714,11 @@ function useText(){
  attachment=null;invalidRecipe=false;$('ideas').open=false;render()
 }
 function startArt(record){
- editingArt=record;chapter32=0;editMovie32=null
- $('director').open=$('filmAdjust').open=$('inspectPrompt').open=false
+ editingArt=record;chapter32=0;editMovie32=null;step34=1;template34=null
+ $('format34').open=$('filmAdjust').open=$('inspectPrompt').open=false
  const data=record?.data||{text:'MALODIC',colors:tones[0].slice(1),speed:100,effect:'shine'}
- $('recipe').value='';$('wish').value=''
- $('ideas').open=false
+ $('recipe').value='';$('wish').value='';$('apply').hidden=true
+ $('ideas').open=!record
  clearRecipeNotice31();say('artTitle',record?'Motiv bearbeiten':'Motiv hinzufügen')
  setDesign(data);resetBrief32(data)
  say('wishHint',record&&!data.gif?'Beschreibe deine Änderung. Der Prompt enthält dein bisheriges Motiv.':'Wähle ein Beispiel oder beschreibe deine Idee.')
@@ -754,7 +742,7 @@ function setDesign(data){
  $('effect').value=effect
 }
 function saveArt(){
- if(!clip||invalidRecipe)return
+ if(!clip||invalidRecipe||$('ideas').open)return
  const data=attachment||design26(JSON.stringify({text:$('word').value,colors,speed,effect}))
  const replace=editingArt&&(!editingArt.received||editingArt.data.gif)
  const id=replace?editingArt.id:localId26(),entry={id,data}
@@ -772,9 +760,9 @@ $('copyArt').onclick=async()=>{
  if(!item||item.data.gif)return
  try{
   await navigator.clipboard.writeText(JSON.stringify(item.data))
-  status('Motiv kopiert. In „Mit KI gestalten“ als Antwort einfügen.')
+  status('Motiv kopiert. Unter „Motiv hinzufügen“ als Antwort einfügen.')
  }catch{
-  startArt(item);$('ideas').open=true;$('recipe').value=JSON.stringify(item.data)
+  startArt(item);advance34(3);$('recipe').value=JSON.stringify(item.data)
   $('recipe').focus();$('recipe').select()
   status('Markierten Text kopieren.')
  }
@@ -787,7 +775,7 @@ $('deleteArt').onclick=()=>{
   const next=savedArt.filter(r=>r.id!==id)
   if(!saveList('art',next))return
   savedArt.splice(0,savedArt.length,...next);userArt26.delete(id)
-  if(startPick===id){startPick=0;save('start',0)}
+  if(startPick===id){startPick=32;save('start',32)}
   selectArt(startPick);catalog();choose('List')
  })
 }
@@ -813,7 +801,7 @@ $('upload').onchange=async e=>{
 }
 const demoIdeas={wedding:"Lina und Tom heiraten. Warmes Gold und Rosé, ein Herz, dezente Sterne, langsam und edel.",club:"Für einen Melodic-Techno-Drop: MALODIC mit eisblauen Laserfächern und violettem Akzent. Sehr schnell.",space:"Ohne Text. Ein schimmernder eisblauer Lichtring schwebt vor violetten Wellen durch den Weltraum. 8 Beats, viel Tiefe."}
 function promptReset(){
- say('promptAction','Prompt kopieren');say('prompt','Prompt kopieren');say('copyLink','KI-Link kopieren');say('copyGuide','Regeln kopieren')
+ say('prompt','Prompt kopieren');say('copyLink','KI-Link kopieren');say('copyGuide','Regeln kopieren')
  $('manualCopy').hidden=true
  $('copyLink').hidden=!!editingArt&&!editingArt.data.gif||!!attachment?.format
  say('promptResult','')
@@ -828,7 +816,6 @@ async function copyPrompt(guide,link=false){
   await navigator.clipboard.writeText(p)
   say(guide?'copyGuide':link?'copyLink':'prompt','Kopiert ✓')
   if(!guide&&!link){
-   say('promptAction','Kopiert ✓')
    status('Sende den Prompt im Chat. Kopiere die Antwort in Schritt 3.')
   }
   say('promptResult',link?'Link mit deinem Wunsch in den Chat einfügen.':guide?'Als Anweisung in deinem KI-Tool speichern.':'Jetzt in den Chat einfügen und senden.')
@@ -861,18 +848,18 @@ function importAnswer(){
   render();moveUp()
   if(clip)status(clip.master?.score?'Vorschau bereit. Tippe auf eine Szene oder prüfe den Speicher.':'Vorschau bereit. Gefällt sie dir? Dann speichere das Motiv.')
  }catch(err){
-  invalidRecipe=true;say('recipeResult',err.message+' Die Vorschau bleibt unverändert.')
+  $('apply').hidden=false;invalidRecipe=true;say('recipeResult',err.message+' Die Vorschau bleibt unverändert.')
   $('fixCopy').hidden=!$('recipe').value.trim()
   status('Bitte prüfe die eingefügte Antwort.',true);controls()
  }
 }
 $('recipe').oninput=e=>{
  clearRecipeNotice31()
- invalidRecipe=!!e.target.value.trim()
+ invalidRecipe=!!e.target.value.trim();$('apply').hidden=!invalidRecipe
  updateIdeas31()
  if(invalidRecipe&&(e.inputType==='insertFromPaste'||e.target.value.trim().endsWith('}')))importAnswer()
  else {defaultHint();controls()}
 }
 $('apply').onclick=importAnswer
 catalog();pauseLabel();render();requestAnimationFrame(playback)
-setup32();setup31()
+setup32();setup34();setup31()

@@ -4,39 +4,6 @@
 const spans32=[8,16,32,48,64,96,128,144]
 const scoreFormat32='lichtpult-show-1',liveFormat32='lichtpult-live-1'
 const spec32='https://github.com/finnflow/LICHTPULT/blob/main/KI-SHOWS.md'
-const preset32=
-{
-  "format":"lichtpult-show-1",
-  "name":"Polarnacht",
-  "bpm":120,
-  "transition":"fade",
-  "scenes":[
-    {"motif":36,"beats":16,"transition":"wipe"},
-    {
-      "format":"lichtpult-1",
-      "name":"Polarmeer",
-      "beats":32,
-      "palette":["#000000","#091033","#202772","#4C51D1","#008BAB","#11DBBC","#9CFFDC","#FFF4D9"],
-      "vars":{
-        "p":"tau*t",
-        "sky":"max(0,y+0.38)",
-        "wave":"0.028*sin(22*y+3*x+4*p)+0.029*cos(29*y-6*p+2*x)",
-        "v":"abs(y+0.38)+wave*(1-smoothstep(-0.43,-0.36,y))",
-        "d":"v-0.58-0.27*sin(1.34*x+p+0.3*sin(2*p))+0.11*cos(3*x-2*p)",
-        "ray":"0.5+0.5*sin(9*x+2.7*sin(1.6*x+p)-3*p+2*d)",
-        "silk":"smoothstep(-0.13,0.07,d)*exp(-1.75*max(d,0))",
-        "aurora":"(0.58+0.42*cos(x+3*p)^2)*(silk*(0.26+0.57*ray)+0.48*exp(-80*d^2))",
-        "star":"smoothstep(0.969,1,fract(431.3*sin(13*col+79*row)))",
-        "veil":"0.53+0.47*smoothstep(-0.37,-0.32,y)",
-        "shore":"0.19*exp(-540*(v-0.04)^2)"
-      },
-      "light":"max(shore,max(veil*aurora,star*smoothstep(0,0.1,sky)*(0.47+0.37*cos(x+2*p))))"
-    },
-    {"motif":37,"beats":32,"transition":"iris"},
-    {"text":"MALODIC","colors":["#FFEEC3","#8CDDDD"],"effect":"stars","beats":16}
-  ]
-}
-
 const sampleLive32={format:liveFormat32,name:'Vom Empfang zum Club',picks:[36,14,31,37,17,18,33,35],seconds:120,clock:15}
 function livePlan32(data){
  const fail=msg=>{throw Error(msg)}
@@ -99,7 +66,7 @@ function ask32(kind,settings,base,link=false,dev=false){
   if(movie)brief.push('Film mit bpm='+tempo+', insgesamt genau '+beats+' Schlägen'+(count?', genau '+count+' Szenen':'')+' und transition="'+transition+'".')
   else if(beats&&copy!=='title')brief.push('Bei einem Formelmotiv genau '+beats+' Schläge bei '+tempo+' BPM. Für Text gelten die Textregeln.')
  }
- const wishText=brief.join('\n')
+ const wishText=brief.join('\n')+(brief.length>1?'\nBei Widersprüchen haben die gewählten Vorgaben Vorrang vor der freien Beschreibung.':'')
  if(dev)return 'Setze diese Idee im Quellcode meiner eigenen Lichtpult-Kopie um. Nutze das 64 × 16 Raster und prüfe passende Verfahren aus dist/foil30.js, dist/silk30.js und dist/cinema30.js. Berücksichtige KI-SHOWS.md.\n'+wishText
  if(link)return 'Lies '+(kind==='art'?'https://malodic.finnjona.chatgpt.site/ki.html':spec32)+' und erstelle '+({art:'ein Motiv',movie:'einen Film im Format lichtpult-show-1',live:'eine Abendshow im Format lichtpult-live-1'})[kind]+'. Liefere nur einen JSON-Codeblock.\n'+wishText
  if(kind==='art')return geminiPrompt(wishText,base)
@@ -131,7 +98,7 @@ function aiValues32(){
   count:+$('aiChapters').value,tempo,transition:$('aiTransition').value,interval:+$('aiInterval').value,clock:+$('aiClock').value}
 }
 function request32(link=false){
- const base=attachment?.gif?null:attachment||editingArt?.data
+ const base=attachment?.gif?null:attachment||template34||editingArt?.data
  return ask32(kind32,aiValues32(),base?.gif?null:base,link)
 }
 function refresh32(){
@@ -148,15 +115,14 @@ function refresh32(){
  }
  if(v.count&&!canDivide32(v.beats,v.count))$('aiChapters').value='0'
  const timing=error?'96–150 BPM':length32(v.beats,v.tempo)
- const count=Math.ceil(v.beats/10)
- say('aiSummary',live?v.interval+' s pro Motiv':movie?timing+' · 9 Plätze':v.copy==='title'?'Schriftzug':v.beats?timing:'')
+ const summary=live?v.interval+' s pro Motiv':movie?timing+' · 9 Plätze':v.copy==='title'?'Schriftzug':v.beats?timing:''
  say('aiEstimate',error?'Gib eine ganze Zahl zwischen 96 und 150 BPM ein.':
-  movie?'Der Film läuft '+timing+' auf neun Plätzen. Die Auswahl der Szenenzahl passt sich an die Länge an.':
+  movie?'Film · '+timing+' · 9 Plätze. Neue Filme brauchen länger zum Senden.':
   v.copy==='title'?'Höchstens 40 Zeichen. Lange Texte laufen von rechts nach links.':
-  v.beats?'Als Formel bei '+bpm+' BPM etwa '+timing+' · '+Math.min(9,count)+(count===1?' Platz.':' Plätze.'):'Für Schriftzüge bestimmt der Text die Dauer. Formelmotive können bis zu neun Plätze nutzen.')
- $('promptAction').disabled=$('prompt').disabled=$('copyLink').disabled=$('devFromIdea').disabled=error
+  v.beats?'Eine Runde bei '+bpm+' BPM dauert etwa '+timing+'.':'Ein kurzes Motiv belegt nur einen Platz.')
+ $('prompt').disabled=$('copyLink').disabled=$('devFromIdea').disabled=error
  $('promptPreview').value=error?'Prüfe das Tempo.':request32()
- promptReset()
+ promptReset();brief34(summary)
 }
 function selectMode32(kind,base=null){
  kind32=kind
@@ -164,15 +130,14 @@ function selectMode32(kind,base=null){
  for(const [k,id] of Object.entries(kinds32))$(id).setAttribute('aria-pressed',String(k===kind))
  say('modeHint',live?'Eine Playlist mit optionaler Uhrzeit. Für die laufende Show bleibt dein Gerät verbunden.':
   movie?'Eine Schleife aus 1–9 Szenen auf neun Speicherplätzen. Nach dem Senden läuft sie ohne Handy.':
-  'Ein Schriftzug oder eine eigene Animation. Die Länge bestimmt, wie viele Plätze sie nutzt.')
- say('demoArt','Ohne KI ausprobieren · '+(live?'Hochzeitsabend':movie?'Polarnacht':'Nordlicht'))
+  'Ein kurzer Loop auf einem Platz. So geht das Senden am schnellsten.')
  say('aiReplyHint',live?'Füge den Codeblock ein. Prüfe danach die Reihenfolge und ändere sie nach Wunsch.':
   'Füge den Codeblock ein, prüfe die Vorschau und speichere '+(movie?'deinen Film.':'dein Motiv.'))
  const total=base?.scenes?.reduce((a,c)=>a+c.beats,0)
  const opts=$('aiBeats');opts.replaceChildren()
  if(!movie)opts.add(new Option('Frei','0'))
  for(const n of movie?Array.from({length:18},(_,i)=>(i+1)*8):spans32)opts.add(new Option(n+' Schläge',n))
- opts.value=String(movie?total||96:base?.beats||0)
+ opts.value=String(movie?total||96:base?.beats||8)
  $('aiChapters').value=String(movie?base?.scenes?.length||0:0)
  $('aiBpm').value=String(base?.bpm||bpm)
  $('aiTransition').value=base?.transition||'fade'
@@ -233,20 +198,14 @@ function setup32(){
  for(const id of ['aiBeats','aiBpm','aiChapters','aiTransition','aiMood','aiMotion','aiText','aiTitle','aiInterval','aiClock','wish'])$(id).oninput=refresh32
  $('aiReset').onclick=()=>{const current=kind32;resetBrief32();if(current!=='art')selectMode32(current)}
  $('aiShow').onclick=()=>begin32('live')
- $('promptAction').onclick=()=>copyPrompt(false)
  $('devFromIdea').onclick=()=>{
   $('devWish').value=ask32(kind32,aiValues32(),null,false,true)
   $('devWish').oninput()
   workshop31(true)
  }
- $('demoArt').onclick=()=>{
-  if($('recipe').value.trim()||editingArt)return
-  const demo=kind32==='movie'?preset32:kind32==='live'?sampleLive32:north31
-  $('recipe').value=JSON.stringify(demo,null,2);importAnswer()
- }
  $('filmNewPrompt').onclick=()=>{
   if(!editMovie32)return
-  $('ideas').open=true
+  advance34(1)
   $('recipe').value='';$('wish').value=''
   $('wish').placeholder='Was möchtest du an diesem Film ändern?'
   say('wishHint','Der Prompt enthält den Film mit deinem aktuellen Schnitt.')

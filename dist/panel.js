@@ -289,7 +289,8 @@ function createPanel26(onChange=()=>{}){
   }
   check(op)
   const end=performance.now()
-  readyAfter=end+(slot+1<count?250:2000)
+  op.payloadReadyAfter=end+2000
+  readyAfter=slot+1<count?end+250:op.payloadReadyAfter
   if(!connected())throw dropped()
   // Use timings only within this connection. The first upload on a new
   // link stays conservative. Smooth radio jitter across subsequent clips.
@@ -316,11 +317,14 @@ function createPanel26(onChange=()=>{}){
    check(op)
    op.slot=slot
    const item=await transmit(op,rx,clips[slot],slot,clips.length)
+   check(op)
    items.push(item)
    // The sign just acknowledged the header. No payload to persist on a hit.
-   if(item.cached&&slot+1<clips.length)readyAfter=performance.now()+50
+   if(item.cached)readyAfter=performance.now()+50
   }
-  readyAfter=performance.now()+2000
+  // Count the two seconds from the last payload ACK, never from a cache
+  // hit. Keep the 50 ms header spacing even across consecutive sequences.
+  readyAfter=Math.max(readyAfter,op.payloadReadyAfter||0)
   const sum=key=>items.reduce((n,r)=>n+r[key],0)
   return {items,cached:items.every(item=>item.cached),blocks:sum('blocks'),writes:sum('writes'),
    bytes:sum('bytes'),dataMs:sum('dataMs'),durationMs:sum('durationMs')}
@@ -329,7 +333,9 @@ function createPanel26(onChange=()=>{}){
  function report(result,clip){
   const r=result
   if(r.items)return ['Lichtpult · Programmfolge · '+r.items.length+' Plätze',
-   'Gesamt '+seconds(r.totalMs)+' · Versuche '+r.attempts+' · '+r.blocks+' Blöcke · '+r.writes+' Schreibvorgänge für Bilddaten',
+   'Gesamt '+seconds(r.totalMs)+' · davon Wartezeit '+seconds(r.waitMs)+' · Versuche '+r.attempts,
+   'Letzter Versuch · '+r.items.filter(item=>item.cached).length+' von '+r.items.length+' bereits gespeichert',
+   'Datenphase '+seconds(r.dataMs)+' · '+r.bytes+' B · '+r.blocks+' Blöcke · '+r.writes+' Schreibvorgänge für Bilddaten',
    ...r.interruptions,
    ...r.items.map((item,i)=>'Platz '+(i+1)+' · '+(item.cached?'bereits gespeichert':item.blocks+' Blöcke · '+seconds(item.dataMs)))].join('\n')
   return ['Lichtpult · BLE 28 · '+(mac?'Mac':android?'Android':'Mobil / PC'),

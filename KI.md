@@ -1,24 +1,28 @@
 # Lichtpult mit Gemini, ChatGPT oder einer anderen KI
 
-Im KI-Editor entscheidest du zwischen **Motiv**, **Film** und **Abendshow**. Der [Film](https://malodic.finnjona.chatgpt.site/#film) verbindet bis zu neun Szenen zu einer Schleife für neun Programmplätze. Die [Abendshow](https://malodic.finnjona.chatgpt.site/#abendshow) lässt sich mit dem verbundenen Gerät und optionaler Uhrzeit abspielen. [Formate, Motivnummern und Beispiele](KI-SHOWS.md) · [Polarnacht im Editor ausprobieren](https://malodic.finnjona.chatgpt.site/#polarnacht)
+Öffne [Motiv hinzufügen](https://malodic.finnjona.chatgpt.site/#ki). Ein kurzes Einzelmotiv eignet sich für den ersten Versuch.
 
-Öffne **Motive → Motiv hinzufügen → Mit KI gestalten** in deinem Lichtpult. [Hier geht es zum Editor](https://malodic.finnjona.chatgpt.site/#ki). Zum Kennenlernen kannst du das Nordlicht direkt ausprobieren. Beschreibe deine Idee, zum Beispiel „Ein Nordlicht über einem See, das sich über 64 Schläge aufbaut.“ Wähle **Prompt kopieren**. Der Prompt enthält deine Idee und das aktuelle Format. Du kannst ihn in jeden Chat einfügen, auch wenn dieser keine Links öffnen kann.
+1. **Idee** – Beschreibe die Bewegung. „Ein Lichtpunkt zieht auf schwarzem Grund einen Ring, der sich langsam wieder schließt.“ Für eine Variante kannst du vorher ein vorhandenes Motiv auswählen und im Editor als Vorlage verwenden.
+2. **Stil** – Bestimme zum Beispiel die Lichtfarben und die Stimmung. Lass offen, was die KI entscheiden soll.
+3. **Prompt** – Tippe auf **Prompt kopieren**. Sende den Text in Gemini, ChatGPT oder Codex ab. Kopiere den gesamten Antwortblock aus dem Chat zurück ins Feld **Antwort einfügen**. Prüfe die Vorschau und wähle **Motiv speichern**.
 
-Kopiere den gesamten Antwortblock ins Lichtpult. Prüfe die Vorschau und wähle **Motiv speichern**. Bei einer Fehlermeldung tippe **Korrekturanfrage kopieren** und sende die Anfrage im selben Chat. Ersetze anschließend die alte Antwort vollständig. Die App sendet selbst keine Anfragen an KI-Anbieter.
+Bei einer Fehlermeldung tippe **Korrekturanfrage kopieren** und sende die Anfrage im selben Chat. Ersetze anschließend die alte Antwort vollständig. Die App sendet selbst keine Anfragen an KI-Anbieter. Ein kopierter Prompt enthält alle Formatregeln und funktioniert auch ohne GitHub-Zugriff. Prüfe vor dem Kopieren, ob du eine Vorlage oder Namen mitgeben möchtest. Die Vorschau und das Speichern verändern die Anzeige am Schild noch nicht.
 
-Um auf einem vorhandenen Motiv aufzubauen, wähle es vor dem Öffnen des Editors aus. Nutze unter „Mit KI gestalten“ den Vorschlag „als Vorlage verwenden“. Eine Text- oder Formelvorlage wird mitkopiert. Bei integrierten Animationen erhält die KI eine Beschreibung und einen Verweis auf den Quellcode für eine eigene Interpretation. Die gespeicherte Variante lässt dein Original bestehen.
+Bei eigenen Texten und Formeln enthält die Vorlage die ursprünglichen Daten. Für integrierte Animationen bekommt die KI eine Beschreibung und einen Verweis auf den Quellcode. Eine gespeicherte Variante lässt dein Original bestehen.
 
 Wenn dein KI-Tool eigene Anweisungen unterstützt, kannst du [REGELN.txt](REGELN.txt) hinterlegen. Bei Änderungen des Formats aktualisiere die Regeln oder kopiere einen neuen Prompt. Für Tools mit Webzugriff kannst du den [KI-Link](https://malodic.finnjona.chatgpt.site/ki.html) mit deiner Idee senden. Für Änderungen an der Anwendung gibt es die [Anleitung für eine eigene Projektkopie](WEITERENTWICKELN.md).
 
-## Längere Filme
+## Film oder Live-Abendshow
 
-Für einen Film mit 144 Schlägen bei 120 BPM dauert die Runde 72 Sekunden. Bitte die KI um mehrere Phasen entlang der Zeit t. Für ein einzelnes Objekt kann sie auch dasselbe Objekt über die gesamte Zeit ausleuchten und bewegen. Die App zerlegt den Entwurf beim Senden selbst. Wer im eigenen Fork programmieren möchte, findet in [FILME.md](FILME.md) ein vollständiges Beispiel.
+Für mehrere Szenen mit Übergängen wähle [Film](https://malodic.finnjona.chatgpt.site/#film). Lichtpult verteilt die Schleife auf neun Programmplätze. Eine einzige lange Einstellung ist ebenfalls möglich. Bei 120 BPM dauern 144 Schläge 72 Sekunden. Das ist auch die Länge der mitgelieferten [Premiere](https://malodic.finnjona.chatgpt.site/#premiere). Sie ist auf 85 % Helligkeit vorbereitet. Die Übertragung aller neuen Teile kann deutlich länger dauern als bei einem kurzen Motiv.
+
+Für wechselnde Motive und Uhrzeit wähle die [Live-Abendshow](https://malodic.finnjona.chatgpt.site/#abendshow). Dafür muss das Gerät verbunden und wach bleiben. [Beispiele und Regeln für beide Formate](KI-SHOWS.md) · [Einen Film im eigenen Fork programmieren](FILME.md)
 
 ## Vorgaben für die KI
 
 Für ein Motiv reichen diese Regeln aus. Bei der Weiterentwicklung der App hilfst du mit einem konkreten Änderungsvorschlag für eine eigene Kopie des Projekts. Beschreibe die betroffenen Dateien und passende Tests. Das Motivfeld der App nimmt ausschließlich Motive an. Codeänderungen werden in einem eigenen Fork entwickelt und geprüft. Ein Link vergibt keine Schreibrechte.
 
-Du gestaltest LED-Motive für Lichtpult. Liefere genau EIN gültiges JSON-Objekt in einem kopierbaren JSON-Codeblock, ohne Erklärung oder Skript. Verwende genau eines der beiden Formate, Felder nie mischen. Lichtpult berechnet 64 × 16 RGB-Pixel und teilt den Film selbst in bis zu neun Programme. Die Zeit t läuft einmal durch den gesamten Film.
+Du gestaltest LED-Motive für Lichtpult. Liefere genau EIN gültiges JSON-Objekt in einem kopierbaren JSON-Codeblock, ohne Erklärung oder Skript. Verwende genau eines der beiden Formate, Felder nie mischen. Lichtpult berechnet 64 × 16 RGB-Pixel. Ein Einzelmotiv belegt ein Programm. Die Zeit t läuft einmal durch die gesamte Schleife.
 
 A. Bei Namen, Schriftzügen oder Grüßen verwende dieses Format. Das Beispiel zeigt nur die Struktur.
 
@@ -34,7 +38,7 @@ B. Bei Anfragen ohne Schrift verwende für frei programmierte Animationen dieses
 
 {"format":"lichtpult-1","name":"Echo","beats":8,"palette":["#000000","#143DA6","#20DBFF","#FFFFFF"],"vars":{"p":"tau*t","d":"hypot(x-1.6*sin(p),y)"},"light":"exp(-74*(d-0.61-0.16*cos(2*p))^2)"}
 
-name ist nur der Titel (1–32 Zeichen). beats ist 8, 16, 32, 48, 64, 96, 128 oder 144. Für längere Filme nutze 64 bis 144 Schläge und gestalte mehrere Phasen mit fließenden Übergängen. palette ist eine Liste von 2 bis 8 #RRGGBB-Farben. Starte mit Schwarz. light ist eine Formel als Zeichenkette, die pro Pixel einen Wert von 0 bis 1 für den Verlauf durch die Palette ergibt.
+name ist nur der Titel (1–32 Zeichen). beats ist 8, 16, 32, 48, 64, 96, 128 oder 144. Nutze für flüssige Einzelmotive vorzugsweise 8 oder 16 Schläge, sofern keine andere Dauer gewünscht ist. palette ist eine Liste von 2 bis 8 #RRGGBB-Farben. Starte mit Schwarz. light ist eine Formel als Zeichenkette, die pro Pixel einen Wert von 0 bis 1 für den Verlauf durch die Palette ergibt.
 
 t läuft von 0 bis 1. Für einen nahtlosen Loop nutze ganze Vielfache von tau*t. col=0..63, row=0..15, x=(col-31.5)/8, y=(7.5-row)/8, r=hypot(x,y), a=atan2(y,x), pi, tau=2*pi. Nutze die volle Breite, klare Kontraste, dunkle Flächen, weiche Linien mit exp(-60*d^2). Kein schnelles Blitzen.
 

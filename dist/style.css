@@ -309,3 +309,60 @@ nav button[aria-pressed=true] svg{color:var(--gold)}
 #filmAdjust{margin-bottom:10px}
 #filmAdjust summary{color:var(--gold)}
 @media(max-width:365px){#ideas{padding-inline:10px}#aiModes button{font-size:.86rem}#aiSummary{display:block;margin-left:18px}.newShowBar .add{font-size:.9rem;padding-inline:4px}}
+
+/* A single featured film and a short, focused brief on every screen. */
+.premiere34 .tiles{grid-template-columns:1fr}
+.premiere34 .tile{flex-direction:row;gap:18px;padding:14px}
+.premiere34 canvas{width:48%}
+#artTiles .bonus{margin-top:20px}
+#artTiles .bonus summary{font-weight:550}
+#desk.wizard34{display:block;width:min(560px,92%);padding:24px 0 50px}
+.wizard34 #artTitle{font-size:clamp(1.35rem,5vw,1.8rem);color:var(--ink);letter-spacing:-.04em}
+.wizard34 #cancelArt{padding-right:0}
+.wizard34 #ideas{border:0;background:none;margin:0;padding:0}
+.steps34{display:flex;align-items:center;margin:15px 0 30px;padding:0;gap:10px}
+.steps34 li{display:flex;align-items:center;gap:8px;color:var(--muted);font-size:.95rem;margin:0}
+.steps34 li:not(:last-child){flex:1}
+.steps34 li:not(:last-child):after{content:'';flex:1;height:1px;background:#524e5a}
+.steps34 b{display:grid;place-items:center;border:1px solid #625c69;border-radius:50%;width:28px;height:28px;font-size:.88rem}
+.steps34 [aria-current=step]{color:var(--gold);font-weight:650}
+.steps34 [aria-current=step] b{background:var(--gold);color:var(--bg);border-color:transparent}
+.steps34 .done34 b{border-color:var(--gold);color:var(--gold)}
+.wizard34 #ideas h3{font-size:1.26rem;font-weight:600;letter-spacing:-.025em;color:var(--ink);outline:0}
+#ideas #wishHint,#ideas .hint{color:var(--muted);margin:7px 0 12px}
+#ideas textarea{background:#211e28;border-radius:14px;padding:14px;font-size:1rem}
+#ideas #wish{min-height:130px}
+#ideas .examples{gap:7px;flex-wrap:wrap}
+#ideas #useCurrent,#ideas #aiReset{padding-left:0}
+#ideas #director{padding:0}
+#ideas #aiColors{margin:5px 0 16px}
+#ideas #format34{margin:5px 0 0;padding:13px 0;border-bottom:1px solid var(--line)}
+#ideas #format34 summary{color:var(--ink)}
+#formatName{float:right;color:var(--muted)}
+#ideas #aiSummary{font-size:1rem;margin:10px 0;color:var(--gold);overflow-wrap:anywhere}
+#ideas #prompt{font-size:1rem;min-height:48px}
+#ideas #recipe{min-height:90px}
+#wizardNav{margin:22px 0 10px}
+#wizardNav .primary{flex:1}
+#wizardNav .quiet{min-height:52px;padding-inline:20px}
+#other34{display:flex;flex-wrap:wrap;justify-content:space-between}
+#other34 button{padding-inline:0;color:var(--muted);font-size:.91rem}
+#editor34 #reopen34{margin:12px 0}
+@media(max-width:480px){
+ .steps34{gap:6px;margin:12px 0 24px}
+ .steps34 li{gap:5px;font-size:.88rem}
+ .steps34 b{width:24px;height:24px}
+ #other34{justify-content:center;flex-direction:column}
+ #ideas #prompt,#ideas .examples a{flex:auto}
+ #ideas .planSettings select{min-width:0}
+ #ideas .planSettings{grid-template-columns:repeat(2,minmax(0,1fr))}
+ #ideas .planSettings label{min-width:0}
+}
+
+#ideas #wishSummary{overflow-wrap:anywhere;white-space:pre-wrap;max-height:6em;overflow:auto;padding-left:12px;border-left:2px solid #655648}
+body:has(.wizard34) header :is(#post,#link){display:none}
+@media(max-width:760px){
+ #artTiles button,#artTiles summary{scroll-margin-block:230px 145px}
+ #wizardNav.advance34{position:sticky;bottom:0;background:var(--bg);z-index:1;padding:10px 0 calc(10px + env(safe-area-inset-bottom));box-shadow:0 -12px 15px var(--bg)}
+ #step2 :is(input,button,select,summary){scroll-margin-bottom:100px}
+}

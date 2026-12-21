@@ -22,10 +22,10 @@
  <button id="link" class="quiet"><svg aria-hidden="true"><use href="#btIcon"/></svg><span id="linkLabel">Verbinden</span></button>
  <button id="help" class="icon" aria-label="Hilfe öffnen"><svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5"/><path d="M9 9a3 3 0 0 1 6 0c0 2-3 2-3 4m0 3h.01"/></svg></button>
 </header>
-<main>
- <section class="stage" aria-label="LED-Vorschau">
+<main id="desk">
+ <section id="stage" class="stage" aria-label="LED-Vorschau">
   <div class="monitor">
-   <div class="line heading"><h1 id="title">Aurum</h1>
+   <div class="line heading"><h1 id="title">Premiere</h1>
     <button id="pause" class="icon" aria-label="Vorschau pausieren"><svg viewBox="0 0 24 24" aria-hidden="true"><path id="playIcon" stroke-width="3.5" d="M8 5v14M16 5v14"/></svg></button>
    </div>
    <div class="glass"><canvas id="screen" width="1024" height="256" aria-label="Animation für das LED-Schild"></canvas></div>
@@ -35,11 +35,10 @@
     <button id="tempo"><svg aria-hidden="true"><use href="#metronome"/></svg><span id="rate">120 BPM</span></button>
    </div>
   </div>
-  <div id="cutRow" hidden><span id="cutLength"></span><button id="solo" class="subtle">Nur Motiv</button></div>
+  <div id="cutRow" hidden><span id="cutLength"></span></div>
   <div id="actions">
    <div id="progressWrap" hidden><progress id="progress" max="1" value="0" aria-label="Übertragung"></progress></div>
    <div id="primaryRow" class="line">
-    <button class="primary" id="promptAction" hidden>Prompt kopieren</button>
     <button class="primary" id="saveItem" hidden>Motiv speichern</button>
     <button class="quiet" id="preview" hidden>Vorschau</button>
     <button id="shareArt" hidden class="quiet">Mit Papa teilen</button>
@@ -50,7 +49,7 @@
   </div>
  </section>
  <section id="choose" aria-label="Auswahl">
-  <nav aria-label="Bereiche">
+  <nav id="tabs" aria-label="Bereiche">
    <button id="tabList" aria-pressed="true" aria-controls="list"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>Motive</button>
    <button id="tabShows" aria-pressed="false" aria-controls="shows"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11v2m4.5-6v10M12 3v18m4.5-13v8M21 10v4"/></svg>Abendshow</button>
   </nav>
@@ -68,7 +67,7 @@
    <p class="hint">„Show starten“ wechselt die Motive automatisch. Lass Lichtpult geöffnet. Die Vorschau läuft ohne Schild im Zeitraffer.</p>
    <details id="memory" hidden>
     <summary>Folge ohne Handy</summary>
-    <label class="check" id="cinemaRow"><input type="checkbox" id="cinema" checked>Filmschnitt mit Übergängen</label>
+    <label class="check" id="cinemaRow"><input type="checkbox" id="cinema" checked>Filmschnitt mit Übergängen · längerer Upload</label>
     <p id="memoryCount"></p>
     <p class="hint">Die Folge ersetzt die Anzeige auf dem Schild. Prüfe nach dem Speichern den Neustart ohne Handy.</p>
     <p class="hint">Warte, bis alle Plätze bestätigt sind. Während des Ladens kann sich ein einzelnes Motiv wiederholen. Danach läuft jedes Motiv einmal pro Runde. Die Uhr und die eingestellte Anzeigedauer gelten für „Show starten“.</p>
@@ -90,20 +89,21 @@
   </div>
   <div id="custom" hidden>
    <div class="line"><h2 id="artTitle">Motiv hinzufügen</h2><button class="subtle" id="cancelArt">Abbrechen</button></div>
-   <details id="ideas"><summary>Mit KI gestalten</summary>
-    <div id="aiModes" role="group" aria-label="Was möchtest du gestalten?">
-     <button id="modeArt" aria-pressed="true">Motiv</button>
-     <button id="modeMovie" aria-pressed="false">Film</button>
-     <button id="modeLive" aria-pressed="false">Abendshow</button>
-    </div>
-    <p id="modeHint"></p>
-    <label for="wish">1. Deine Idee</label>
-    <p id="wishHint">Wähle ein Beispiel oder beschreibe deine Idee.</p>
-    <div class="examples"><button class="quiet" id="idea-wedding">Hochzeit</button><button class="quiet" id="idea-club">Club</button><button class="quiet" id="idea-space">Weltraum</button></div>
-    <textarea id="wish" rows="3" maxlength="800" aria-label="Deine Idee" placeholder="Z. B. Nordlichter über einem dunklen Meer, ohne Text"></textarea>
-    <button class="subtle" id="useCurrent"></button>
-    <details id="director">
-     <summary>Stil &amp; Ablauf <span id="aiSummary"></span></summary>
+   <div id="ideas" hidden>
+    <ol class="steps34" aria-label="Fortschritt">
+     <li id="point1"><b>1</b>Idee</li><li id="point2"><b>2</b>Stil</li><li id="point3"><b>3</b>Prompt</li>
+    </ol>
+    <section id="step1">
+     <h3 id="heading1" tabindex="-1">Was soll auf dem Schild passieren?</h3>
+     <p id="wishHint">Beschreibe deine Idee oder wähle ein Beispiel.</p>
+     <textarea id="wish" rows="3" maxlength="800" aria-label="Deine Idee" placeholder="Z. B. ein goldener Lichtbogen im Takt"></textarea>
+     <div class="examples"><button class="quiet" id="idea-wedding">Hochzeit</button><button class="quiet" id="idea-club">Club</button><button class="quiet" id="idea-space">Weltraum</button></div>
+     <button class="subtle" id="useCurrent"></button>
+    </section>
+    <section id="step2" hidden>
+     <h3 id="heading2" tabindex="-1">Wie soll es wirken?</h3>
+     <p class="hint">Alles ist optional. Bei „Frei“ entscheidet die KI.</p>
+     <div id="director">
      <div class="planSettings">
       <label>Stimmung<select id="aiMood"><option value="">Frei</option><option>Ruhig &amp; edel</option><option>Romantisch</option><option>Melodic Techno</option><option>Futuristisch</option><option>Kraftvoll</option></select></label>
       <label>Bewegung<select id="aiMotion"><option value="">Frei</option><option>Schwebend</option><option>Im Takt</option><option>Stetig steigern</option><option>Aufbau &amp; Drop</option></select></label>
@@ -128,21 +128,32 @@
       </div>
      </div>
      <button id="aiReset" class="subtle">Vorgaben zurücksetzen</button>
-    </details>
-    <button class="subtle" id="demoArt">Ohne KI ausprobieren · Nordlicht</button>
-    <label for="prompt">2. Im Chat gestalten</label>
-    <p>Der Prompt enthält deine Vorgaben und die passende Anleitung. Füge ihn in <a href="https://gemini.google.com/app" target="_blank" rel="noopener noreferrer">Gemini</a>, <a href="https://chatgpt.com/" target="_blank" rel="noopener noreferrer">ChatGPT</a> oder einen anderen Chat ein und sende ihn ab.</p>
-    <div class="examples"><button id="prompt" class="quiet">Prompt kopieren</button><a class="quiet btn" href="https://gemini.google.com/app" target="_blank" rel="noopener noreferrer">Gemini öffnen ↗</a></div>
+     </div>
+     <details id="format34"><summary>Format ändern <span id="formatName"></span></summary>
+    <div id="aiModes" role="group" aria-label="Was möchtest du gestalten?">
+     <button id="modeArt" aria-pressed="true">Motiv</button>
+     <button id="modeMovie" aria-pressed="false">Film</button>
+     <button id="modeLive" aria-pressed="false">Abendshow</button>
+    </div>
+    <p id="modeHint"></p>
+     </details>
+    </section>
+    <section id="step3" hidden>
+     <h3 id="heading3" tabindex="-1">Dein Prompt ist fertig</h3>
+     <p id="aiSummary"></p>
+     <p id="wishSummary" hidden></p>
+     <p class="hint">Kopiere den Prompt und sende ihn in Gemini, <a href="https://chatgpt.com/" target="_blank" rel="noopener noreferrer">ChatGPT</a> oder einem anderen KI-Chat.</p>
+     <div class="examples"><button id="prompt" class="primary">Prompt kopieren</button><a class="quiet btn" href="https://gemini.google.com/app" target="_blank" rel="noopener noreferrer">Gemini öffnen ↗</a></div>
     <details id="inspectPrompt" class="learn"><summary>Prompt ansehen</summary><textarea id="promptPreview" rows="7" readonly aria-label="Vollständiger Auftrag"></textarea></details>
     <small id="promptResult" role="status"></small>
     <textarea id="manualCopy" readonly hidden aria-label="Text zum manuellen Kopieren"></textarea>
-    <label for="recipe">3. Antwort einfügen</label>
+    <label for="recipe">Antwort einfügen</label>
     <p><span id="aiReplyHint">Kopiere den gesamten Codeblock aus dem Chat. Prüfe die Vorschau und speichere dein Motiv.</span></p>
     <textarea id="recipe" aria-label="Antwort der KI" placeholder="Antwort hier einfügen" autocorrect="off" spellcheck="false" autocapitalize="off" maxlength="30000"></textarea>
     <small id="recipeResult" role="alert"></small>
     <button class="subtle wide" hidden id="fixCopy">Korrekturanfrage kopieren</button>
     <textarea hidden id="fixManual" readonly aria-label="Korrekturanfrage zum Kopieren"></textarea>
-    <button class="quiet wide" id="apply">Vorschau erstellen</button>
+    <button hidden class="quiet wide" id="apply">Vorschau erstellen</button>
     <details class="learn"><summary>Weitere Möglichkeiten</summary>
      <p>Für KI-Tools mit Webzugriff kannst du den <a href="https://malodic.finnjona.chatgpt.site/ki.html" rel="noopener noreferrer" target="_blank">Link zur Anleitung</a> zusammen mit deinem Wunsch kopieren. Der vollständige Prompt funktioniert auch ohne Webzugriff.</p>
      <button class="quiet" id="copyLink">KI-Link kopieren</button>
@@ -152,7 +163,18 @@
      <button class="quiet" id="devFromIdea">Idee als App-Erweiterung</button>
      <p><a href="https://github.com/finnflow/LICHTPULT/blob/main/KI-SHOWS.md" target="_blank" rel="noopener noreferrer">Formate und Beispiele auf GitHub</a></p>
     </details>
-   </details>
+    </section>
+    <div class="line" id="wizardNav">
+     <button id="wizardBack" class="quiet" hidden>Zurück</button>
+     <button id="promptAction" class="primary">Weiter</button>
+    </div>
+    <div id="other34">
+     <button class="subtle" id="manual34">Text oder Bild ohne KI</button>
+     <button class="subtle" id="paste34">Ich habe schon eine Antwort</button>
+    </div>
+   </div>
+   <div id="editor34">
+    <button class="quiet wide" id="reopen34">Mit KI gestalten</button>
    <div id="filmCard" hidden>
     <div class="line"><h3 id="filmName"></h3><button class="subtle" id="filmNewPrompt">Mit KI ändern</button></div>
     <p id="filmInfo"></p>
@@ -179,6 +201,7 @@
    <button class="quiet wide" id="import">Bild oder GIF laden</button>
    <input id="upload" type="file" accept="image/gif,image/jpeg,image/png,image/webp" hidden>
    <p class="hint">Eigene Motive und Shows bleiben in diesem Browser.</p>
+   </div>
   </div>
  </section>
  <section id="running" hidden>
@@ -288,16 +311,16 @@
   <p>Der Film läuft 72 Sekunden bei 120 BPM und 85 % Helligkeit. Bereite die Vorschau vor und wähle anschließend „Film aufs Schild“. Warte, bis alle neun Teile bestätigt sind.</p>
   <button id="restoreFilm" class="quiet wide">Premiere vorbereiten</button>
   <p id="helpLocked" class="hint" hidden>Beende zuerst die Bearbeitung, Show oder Übertragung, um eine andere Vorschau zu wählen.</p>
-  <details><summary>Eigene Motive und KI</summary><p>Unter „Motive“ → „Motiv hinzufügen“ kannst du Namen eingeben, Bilder laden oder mit KI gestalten. Wähle „Film“ für eine Folge mit Übergängen auf neun Speicherplätzen oder „Abendshow“ für eine verbundene Playlist. Unter „Stil &amp; Ablauf“ legst du die Details fest. Kopiere ihre Antwort zurück in den Editor. Speichern legt das Motiv in diesem Browser ab. Zum Mitnehmen kannst du eigene Text- und Formelmotive über „Kopieren“ sichern.</p></details>
+  <details><summary>Eigene Motive und KI</summary><p>Unter „Motive“ → „Motiv hinzufügen“ kannst du Namen eingeben, Bilder laden oder mit KI gestalten. Beschreibe die Idee, wähle den Stil und kopiere den fertigen Prompt in einen KI-Chat. Füge die Antwort in Schritt 3 ein. Unter „Format ändern“ in Schritt 2 findest du auch Filme für neun Plätze und Live-Abendshows. Speichern legt das Motiv in diesem Browser ab. Zum Mitnehmen kannst du eigene Text- und Formelmotive über „Kopieren“ sichern.</p></details>
   <details id="inboxGuide"><summary>Post von Finn</summary><p>Tippe auf den Briefumschlag und gib den Einmalcode von Finn ein. Nimm nur die Motive an, die du behalten möchtest. Mit „Mit KI ändern“ kannst du aus einem Text- oder Formelmotiv eine Variante machen.</p></details>
   <details><summary>Schild fehlt oder reagiert nicht?</summary>
   <p>Schalte nur dein eigenes Schild ein. Schließe CoolLED1248 und andere Lichtpult-Tabs. Trenne andere Geräte vom Schild. Erlaube Bluefy in den iPhone-Einstellungen Bluetooth.</p>
-  <p>Wenn nichts mehr läuft, trenne das Schild kurz vom Strom. Öffne Lichtpult erneut. Wenn ein langer Film abbricht, teste erst „Aurum“ mit „Nur Motiv“.</p>
+  <p>Wenn nichts mehr läuft, trenne das Schild kurz vom Strom. Öffne Lichtpult erneut. Wenn ein langer Film abbricht, teste „Aurum“ unter „Einzelmotive“.</p>
   </details>
   <details><summary>Musik und Motivwechsel</summary>
   <p>Tippe auf die BPM-Zahl und gib das Tempo ein oder tippe mehrmals im Takt. Das Tempo gilt beim nächsten Senden. Das Schild folgt der Musik nicht automatisch.</p>
   <p>Mit „Motiv halten“ läuft die Animation in der Abendshow weiter. Die Uhr und der nächste Wechsel warten, bis du „Show fortsetzen“ wählst.</p></details>
-  <details><summary>Vor dem Auftritt</summary><p>Beim ersten Öffnen ist „Aurum“ ausgewählt. Mit dem Herz legst du ein anderes Startmotiv für diesen Browser fest. Es erscheint beim Öffnen als Erstes. Sende es und prüfe nach einem Neustart, ob dein Schild es wieder abspielt. Für die laufende Abendshow muss dieses Gerät verbunden und wach bleiben. Eine feste Folge kannst du bei kompatiblen Schildern mit „Folge aufs Schild“ speichern und anschließend ohne Handy testen.</p>
+  <details><summary>Vor dem Auftritt</summary><p>Beim ersten Öffnen ist „Premiere“ ausgewählt. Mit dem Herz legst du ein anderes Startmotiv für diesen Browser fest. Es erscheint beim Öffnen als Erstes. Sende es und prüfe nach einem Neustart, ob dein Schild es wieder abspielt. Für die laufende Abendshow muss dieses Gerät verbunden und wach bleiben. Eine feste Folge kannst du bei kompatiblen Schildern mit „Folge aufs Schild“ speichern und anschließend ohne Handy testen.</p>
   <p>Die Uhr zeigt die lokale Zeit beim Senden an. Bei einer Unterbrechung kann die Uhrzeit stehen bleiben. Sende dann ein einzelnes Motiv.</p></details>
  </div>
 </dialog>
@@ -305,5 +328,5 @@
 <script src="gif.js"></script><script src="ux.js"></script><script src="native.js"></script><script src="codec21.js"></script>
 <script src="art.js"></script><script src="club24.js"></script><script src="kinetic24.js"></script><script src="time25.js"></script>
 <script src="event23.js"></script><script src="cathedral23.js"></script><script src="mercury23.js"></script>
-<script src="gemini.js"></script><script src="gemini-effects.js"></script><script src="toast.js"></script><script src="wedding.js"></script><script src="beats.js"></script><script src="voyage27.js"></script><script src="party27.js"></script><script src="winter27.js"></script><script src="hearth27.js"></script><script src="dinner29.js"></script><script src="wedding29.js"></script><script src="premiere29.js"></script><script src="cinema30.js"></script><script src="finale30.js"></script><script src="opus30.js"></script><script src="foil30.js"></script><script src="silk30.js"></script><script src="set.js"></script><script src="cuts30.js"></script><script src="custom.js"></script><script src="pixel.js"></script><script src="score32.js"></script><script src="studio32.js"></script><script src="library.js"></script><script src="instance.js"></script><script src="panel.js"></script><script src="show26.js"></script><script src="guide31.js"></script><script src="app.js"></script><script src="post.js"></script>
+<script src="gemini.js"></script><script src="gemini-effects.js"></script><script src="toast.js"></script><script src="wedding.js"></script><script src="beats.js"></script><script src="voyage27.js"></script><script src="party27.js"></script><script src="winter27.js"></script><script src="hearth27.js"></script><script src="dinner29.js"></script><script src="wedding29.js"></script><script src="premiere29.js"></script><script src="cinema30.js"></script><script src="finale30.js"></script><script src="opus30.js"></script><script src="foil30.js"></script><script src="silk30.js"></script><script src="set.js"></script><script src="cuts30.js"></script><script src="custom.js"></script><script src="pixel.js"></script><script src="score32.js"></script><script src="studio32.js"></script><script src="library.js"></script><script src="instance.js"></script><script src="panel.js"></script><script src="show26.js"></script><script src="guide31.js"></script><script src="compact34.js"></script><script src="preload34.js"></script><script src="wizard34.js"></script><script src="app.js"></script><script src="post.js"></script>
 </body></html>
