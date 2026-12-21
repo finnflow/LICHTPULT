@@ -88,12 +88,14 @@ function controls(){
  $('choose').inert=locked
  $('choose').hidden=on;$('running').hidden=!on
  $('tools').hidden=on;$('primaryRow').hidden=on;$('liveRow').hidden=!on
- $('link').disabled=on||locked
+ $('link').disabled=$('post').disabled=on||locked
+ $('shareArt').hidden=instance26.post!=='sender'||location.protocol==='file:'||tab!=='List'
+ $('shareArt').disabled=locked||!clip
  const needsPicks=tab==='Plan'&&plan.picks.length<2
  $('send').disabled=$('preview').disabled=locked||!clip||needsPicks
  $('saveItem').disabled=locked||!clip||needsPicks||(tab==='Custom'&&invalidRecipe)
  $('saveItem').hidden=!editing();$('send').hidden=editing()
- say('saveItem',tab==='Plan'?'Show speichern':'Motiv speichern')
+ say('saveItem',tab==='Plan'?'Show speichern':editingArt?.received&&!editingArt.data.gif?'Als Variante speichern':'Motiv speichern')
  $('pin').disabled=$('light').disabled=$('tempo').disabled=locked
  $('preview').hidden=!hasShow()
  $('pin').hidden=tab!=='List'
@@ -110,7 +112,9 @@ function controls(){
  for(const [i,tile] of tiles)tile.setAttribute('aria-pressed',String(i===pick))
  for(const [m,el] of modeButtons)el.setAttribute('aria-pressed',String(m===mode))
  $('myArtTools').hidden=!savedArt.some(r=>r.id===pick)
- $('copyArt').hidden=!!savedArt.find(r=>r.id===pick)?.data.gif
+ const currentArt=savedArt.find(r=>r.id===pick)
+ $('copyArt').hidden=!!currentArt?.data.gif||currentArt?.data.builtin!=null
+ say('editArt',currentArt?.received&&!currentArt.data.gif?'Mit KI ändern':'Bearbeiten')
  for(const b of $('tones').children)b.setAttribute('aria-pressed',String(b.dataset.colors===colors.join(',')))
 }
 function clearPreview(title){
@@ -135,7 +139,8 @@ function render(){
   }
   if(tab==='Custom'){
    $('textControls').hidden=!!attachment;$('attached').hidden=!attachment
-   if(attachment?.format==='lichtpult-1'){
+   if(attachment?.builtin!=null)display(manual26(attachment.builtin,power,bpm))
+   else if(attachment?.format==='lichtpult-1'){
     const model=compilePixel26(attachment),cycle=Math.round(model.beats*6000/bpm)*10
     display(sample26({name:model.name,cycle},80,t=>model.draw(t).map(c=>Math.round(c*power))))
    }else if(attachment?.gif)display(picture26(readImage26(attachment),power))
@@ -544,12 +549,17 @@ function startArt(record){
  say('recipeResult','');say('artTitle',record?'Motiv bearbeiten':'Motiv hinzufügen')
  setDesign(data)
  say('wishHint',record&&!data.gif?'Beschreibe deine Änderung. Der Prompt enthält dein bisheriges Motiv.':'Wähle ein Beispiel oder beschreibe deine Idee.')
- if(record&&!data.gif)$('recipe').value=JSON.stringify(data)
+ if(record&&!data.gif&&data.builtin==null)$('recipe').value=JSON.stringify(data)
+ if(record?.received&&!data.gif){
+  $('ideas').open=true
+  $('wish').placeholder='Was möchtest du verändern?'
+  say('wishHint',data.builtin!=null?'Der Prompt verweist auf den Quellcode. Die KI entwirft eine eigene Variante.':'Der Prompt enthält dein Original. Beschreibe deine Änderung und tippe auf „Prompt kopieren“. Du speicherst eine eigene Variante.')
+ }else $('wish').placeholder='Z. B. Nordlichter über einem dunklen Meer, ohne Text'
  choose('Custom')
 }
 function setDesign(data){
  invalidRecipe=false
- if(data.gif||data.format==='lichtpult-1'){
+ if(data.gif||data.builtin!=null||data.format==='lichtpult-1'){
   attachment=data
   colors=tones[0].slice(1);speed=100;effect='shine';$('word').value='MALODIC'
  }else{
@@ -561,8 +571,9 @@ function setDesign(data){
 function saveArt(){
  if(!clip||invalidRecipe)return
  const data=attachment||design26(JSON.stringify({text:$('word').value,colors,speed,effect}))
- const id=editingArt?.id||localId26(),entry={id,data}
- const next=editingArt?savedArt.map(r=>r===editingArt?entry:r):[entry,...savedArt]
+ const replace=editingArt&&(!editingArt.received||editingArt.data.gif)
+ const id=replace?editingArt.id:localId26(),entry={id,data}
+ const next=replace?savedArt.map(r=>r===editingArt?entry:r):[entry,...savedArt]
  const art=artwork26(data)
  if(!save('art',next))return status('Speichern fehlgeschlagen. Prüfe den freien Speicher in diesem Browser.',true)
  savedArt.splice(0,savedArt.length,...next);userArt26.set(id,art)
@@ -619,6 +630,7 @@ const demoIdeas={wedding:"Lina und Tom heiraten. Warmes Gold und Rosé, ein Herz
 function promptReset(){
  say('prompt','Prompt kopieren');say('copyLink','KI-Link kopieren');say('copyGuide','Einrichtung kopieren')
  $('manualCopy').hidden=true
+ $('copyLink').hidden=!!editingArt&&!editingArt.data.gif
  say('promptResult','')
 }
 $('wish').oninput=promptReset

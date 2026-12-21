@@ -6,7 +6,7 @@ const fs=require('node:fs'),path=require('node:path')
 const dist=path.resolve(__dirname,'../dist')
 const read=name=>fs.readFileSync(path.join(dist,name),'utf8')
 const sources=[...read('index.html').matchAll(/<script src="([^"]+\.js)"><\/script>/g)]
- .map(m=>m[1]).filter(x=>!['app.js','panel.js'].includes(x))
+ .map(m=>m[1]).filter(x=>!['post.js','app.js','panel.js'].includes(x))
 const program=sources.map(read).join('\n;')+'\n;return {createShow26,motifs,previewFrames}'
 const order=[20,14,11]
 const cycles={20:4000,14:8000,11:15000}

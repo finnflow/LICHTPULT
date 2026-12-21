@@ -18,6 +18,7 @@
 </svg>
 <header>
  <div class="brand"><svg viewBox="0 0 36 32" aria-hidden="true"><g stroke-width="4"><path stroke="#ff996d" d="M3 13v6"/><path stroke="#ff76ab" d="M13 3v26"/><path stroke="#b09bff" d="M23 7v18"/><path stroke="#9070e2" d="M33 12v8"/></g></svg>Lichtpult</div>
+ <button class="icon" id="post" hidden aria-label="Postfach"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="5" width="20" height="14" rx="3"/><path d="m3 7 9 6 9-6"/></svg><span id="postCount" hidden></span></button>
  <button id="link" class="quiet"><svg aria-hidden="true"><use href="#btIcon"/></svg><span id="linkLabel">Verbinden</span></button>
  <button id="help" class="icon" aria-label="Hilfe öffnen"><svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5"/><path d="M9 9a3 3 0 0 1 6 0c0 2-3 2-3 4m0 3h.01"/></svg></button>
 </header>
@@ -39,6 +40,7 @@
    <div id="primaryRow" class="line">
     <button class="primary" id="saveItem" hidden>Motiv speichern</button>
     <button class="quiet" id="preview" hidden>Vorschau</button>
+    <button id="shareArt" hidden class="quiet">Mit Papa teilen</button>
     <button class="primary" id="send"><svg aria-hidden="true"><use href="#screenIcon"/></svg><span id="sendLabel">Aufs Schild</span></button>
    </div>
    <div id="liveRow" class="line" hidden><button class="quiet" id="next">Weiter</button><button class="primary" id="stop">Show stoppen</button></div>
@@ -118,6 +120,11 @@
    <p id="wake"></p>
  </section>
 </main>
+<dialog id="mailbox" aria-labelledby="mailTitle">
+ <div class="line"><h2 id="mailTitle">Postfach</h2><button class="icon" id="closeMail" aria-label="Postfach schließen">×</button></div>
+ <div id="mailBody"></div>
+ <p id="mailInfo" class="hint" role="status"></p>
+</dialog>
 <dialog id="sheet" aria-labelledby="sheetTitle">
  <div class="line"><h2 id="sheetTitle"></h2><button id="close" class="icon" aria-label="Schließen"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M6 6l12 12M6 18 18 6"/></svg></button></div>
  <div id="removeItem" hidden>
@@ -187,5 +194,5 @@
 <script src="gif.js"></script><script src="ux.js"></script><script src="native.js"></script><script src="codec21.js"></script>
 <script src="art.js"></script><script src="club24.js"></script><script src="kinetic24.js"></script><script src="time25.js"></script>
 <script src="event23.js"></script><script src="cathedral23.js"></script><script src="mercury23.js"></script>
-<script src="gemini.js"></script><script src="gemini-effects.js"></script><script src="toast.js"></script><script src="wedding.js"></script><script src="beats.js"></script><script src="set.js"></script><script src="custom.js"></script><script src="pixel.js"></script><script src="library.js"></script><script src="instance.js"></script><script src="panel.js"></script><script src="show26.js"></script><script src="app.js"></script>
+<script src="gemini.js"></script><script src="gemini-effects.js"></script><script src="toast.js"></script><script src="wedding.js"></script><script src="beats.js"></script><script src="set.js"></script><script src="custom.js"></script><script src="pixel.js"></script><script src="library.js"></script><script src="instance.js"></script><script src="panel.js"></script><script src="show26.js"></script><script src="app.js"></script><script src="post.js"></script>
 </body></html>

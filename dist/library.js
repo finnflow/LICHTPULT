@@ -17,6 +17,11 @@ function readImage26(data){
  return {name:String(data.name).slice(0,32),d,f:previewFrames({data:{gif},d})}
 }
 function artwork26(data){
+ if(Number.isInteger(data.builtin)){
+  const m=motifs[data.builtin]
+  if(!m)throw Error('Dieses Motiv braucht eine neuere Version von Lichtpult.')
+  return {...m,beats:data.builtin<5||[14,15].includes(data.builtin)?16:8,cycle:film26(data.builtin)?15000:0}
+ }
  if(data.format==='lichtpult-1'){
   const pixel=compilePixel26(data)
   return {...pixel,poster:.28,dynamic:true}
