@@ -1,0 +1,191 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#141219">
+<meta name="robots" content="noindex,nofollow">
+<title>Lichtpult · MALODIC</title>
+<link rel="icon" href="mark.svg"><link rel="stylesheet" href="style.css">
+</head>
+<body>
+<svg xmlns="http://www.w3.org/2000/svg" width="0" height="0" style="position:absolute" aria-hidden="true">
+ <symbol id="btIcon" viewBox="0 0 24 24"><path d="M6 6l12 12-6 4V2l6 4L6 18"/></symbol>
+ <symbol id="screenIcon" viewBox="0 0 24 24"><rect x="2" y="5" width="20" height="14" rx="3"/><path stroke-width="2.6" d="M7 10h.01M12 10h.01M17 10h.01M7 14h.01M12 14h.01M17 14h.01"/></symbol>
+ <symbol id="heartIcon" viewBox="0 0 24 24"><path d="M12 21S2 14.8 2 8.3C2 2.3 9 1.4 12 6c3-4.6 10-3.7 10 2.3C22 14.8 12 21 12 21Z"/></symbol>
+ <symbol id="sunIcon" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></symbol>
+ <symbol id="metronome" viewBox="0 0 24 24"><path d="M4 20h16l-4-16H9zm8-5 8-12m-13 12h11"/></symbol>
+</svg>
+<header>
+ <div class="brand"><svg viewBox="0 0 36 32" aria-hidden="true"><g stroke-width="4"><path stroke="#ff996d" d="M3 13v6"/><path stroke="#ff76ab" d="M13 3v26"/><path stroke="#b09bff" d="M23 7v18"/><path stroke="#9070e2" d="M33 12v8"/></g></svg>Lichtpult</div>
+ <button id="link" class="quiet"><svg aria-hidden="true"><use href="#btIcon"/></svg><span id="linkLabel">Verbinden</span></button>
+ <button id="help" class="icon" aria-label="Hilfe öffnen"><svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5"/><path d="M9 9a3 3 0 0 1 6 0c0 2-3 2-3 4m0 3h.01"/></svg></button>
+</header>
+<main>
+ <section class="stage" aria-label="LED-Vorschau">
+  <div class="monitor">
+   <div class="line heading"><h1 id="title">Aurum</h1>
+    <button id="pause" class="icon" aria-label="Vorschau pausieren"><svg viewBox="0 0 24 24" aria-hidden="true"><path id="playIcon" stroke-width="3.5" d="M8 5v14M16 5v14"/></svg></button>
+   </div>
+   <div class="glass"><canvas id="screen" width="1024" height="256" aria-label="Animation für das LED-Schild"></canvas></div>
+   <div class="line tools" id="tools">
+    <button id="pin" aria-pressed="false"><svg aria-hidden="true"><use href="#heartIcon"/></svg><span id="pinText">Startmotiv</span></button>
+    <button id="light"><svg aria-hidden="true"><use href="#sunIcon"/></svg><span id="level">85 %</span></button>
+    <button id="tempo"><svg aria-hidden="true"><use href="#metronome"/></svg><span id="rate">120 BPM</span></button>
+   </div>
+  </div>
+  <div id="actions">
+   <div id="progressWrap" hidden><progress id="progress" max="1" value="0" aria-label="Übertragung"></progress></div>
+   <div id="primaryRow" class="line">
+    <button class="primary" id="saveItem" hidden>Motiv speichern</button>
+    <button class="quiet" id="preview" hidden>Vorschau</button>
+    <button class="primary" id="send"><svg aria-hidden="true"><use href="#screenIcon"/></svg><span id="sendLabel">Aufs Schild</span></button>
+   </div>
+   <div id="liveRow" class="line" hidden><button class="quiet" id="next">Weiter</button><button class="primary" id="stop">Show stoppen</button></div>
+   <div id="status" role="status">Beim ersten Senden dein CoolLEDUX auswählen.</div>
+  </div>
+ </section>
+ <section id="choose" aria-label="Auswahl">
+  <nav aria-label="Bereiche">
+   <button id="tabList" aria-pressed="true" aria-controls="list"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>Motive</button>
+   <button id="tabShows" aria-pressed="false" aria-controls="shows"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11v2m4.5-6v10M12 3v18m4.5-13v8M21 10v4"/></svg>Abendshow</button>
+  </nav>
+  <div id="list">
+   <button class="add" id="newArt"><span aria-hidden="true">＋</span>Motiv hinzufügen</button>
+   <div id="myArtTools" hidden><button class="subtle" id="editArt">Bearbeiten</button><button class="subtle" id="copyArt">Kopieren</button><button id="deleteArt" class="subtle">Löschen</button></div>
+   <div id="artTiles"></div>
+  </div>
+  <div id="shows" hidden>
+   <button class="add" id="newShow"><span aria-hidden="true">＋</span>Show hinzufügen</button>
+   <div id="modes"></div>
+   <div class="line"><h2 id="selectedShow"></h2><button class="quiet" id="configure">Konfigurieren</button></div>
+   <p id="mood"></p>
+   <label class="check" id="clockRow"><input type="checkbox" id="clock"><span id="clockLabel">Uhrzeit einblenden</span></label>
+   <p class="hint">Die Show wechselt die Motive automatisch. Lass Lichtpult dafür geöffnet. Die Vorschau läuft ohne Schild im Zeitraffer.</p>
+  </div>
+  <div id="plan" hidden>
+   <div class="line"><h2 id="planTitle">Show hinzufügen</h2><button class="subtle" id="cancelShow">Abbrechen</button></div>
+   <label class="field">Name der Show<input id="showName" type="text" maxlength="36" placeholder="z. B. Tanzfläche"></label>
+   <div class="line pickHead"><span class="hint" id="planLength"></span><button class="quiet" id="editPicks">Motive wählen</button></div>
+   <ol id="order" aria-label="Reihenfolge der Motive"></ol>
+   <div class="planSettings">
+    <label>Pro Motiv ca.<select id="interval" aria-label="Zeit pro Motiv"></select></label>
+    <label>Uhrzeit<select id="clockEvery" aria-label="Uhrzeit einblenden"></select></label>
+   </div>
+   <p class="hint" id="planNote"></p>
+   <button class="subtle" id="deleteShow">Show löschen</button>
+  </div>
+  <div id="custom" hidden>
+   <div class="line"><h2 id="artTitle">Motiv hinzufügen</h2><button class="subtle" id="cancelArt">Abbrechen</button></div>
+   <details id="ideas"><summary>Mit KI gestalten</summary>
+    <p id="wishHint">Wähle ein Beispiel oder beschreibe deine Idee.</p>
+    <div class="examples"><button class="quiet" id="idea-wedding">Hochzeit</button><button class="quiet" id="idea-club">Club</button><button class="quiet" id="idea-space">Weltraum</button></div>
+    <textarea id="wish" rows="3" maxlength="400" aria-label="Deine Idee" placeholder="Z. B. Nordlichter über einem dunklen Meer, ohne Text"></textarea>
+    <div class="examples"><button id="prompt" class="quiet">Prompt kopieren</button><button class="quiet" id="copyLink">KI-Link kopieren</button></div>
+    <small id="promptResult" role="status"></small>
+    <p>Füge den Prompt in <a href="https://gemini.google.com/app" target="_blank" rel="noopener noreferrer">Gemini</a>, <a href="https://chatgpt.com/" target="_blank" rel="noopener noreferrer">ChatGPT</a> oder einem anderen Chat ein. Kopiere die Antwort hierher.</p>
+    <textarea id="recipe" aria-label="Antwort der KI" placeholder="Antwort hier einfügen" autocorrect="off" spellcheck="false" autocapitalize="off" maxlength="5000"></textarea>
+    <small id="recipeResult" role="alert"></small>
+    <button class="quiet wide" id="apply">Vorschau erstellen</button>
+    <details class="learn"><summary>Was kann der KI-Link?</summary>
+     <p>Schicke den Link zusammen mit deiner Idee an deine KI. Dort stehen das Motivformat, Beispiele und der Quellcode. Kann die KI keine Links lesen, nutze „Prompt kopieren“.</p>
+     <p><a href="https://malodic.finnjona.chatgpt.site/ki.html" rel="noopener noreferrer" target="_blank">Anleitung öffnen</a></p>
+    </details>
+    <details class="learn"><summary>Einmalig in Gemini einrichten</summary>
+     <p>Kopiere die Einrichtung einmal in einen Gemini-Chat und sende sie ab. Wenn Gemini den Skill gespeichert hat, genügt künftig „Lichtpult“ mit deinem Wunsch. Falls Skills fehlen, nutze oben „Prompt kopieren“.</p>
+     <button class="quiet" id="copyGuide">Einrichtung kopieren</button>
+     <p><a href="https://github.com/finnflow/LICHTPULT/blob/main/KI.md" target="_blank" rel="noopener noreferrer">Anleitung und Quellcode auf GitHub</a></p>
+    </details>
+    <textarea id="manualCopy" readonly hidden aria-label="Text zum manuellen Kopieren"></textarea>
+   </details>
+   <div id="textControls">
+    <div class="line"><h3>Schriftzug</h3><button class="subtle" id="insert" aria-label="Herz einfügen">♥ einfügen</button></div>
+    <input type="text" id="word" maxlength="40" autocomplete="off" placeholder="Namen oder Gruß" value="MALODIC" aria-label="Schriftzug">
+    <p class="hint">Längere Namen laufen von rechts nach links.</p>
+    <div id="tones"></div>
+    <label class="field">Effekt<select id="effect"></select></label>
+   </div>
+   <div class="line" id="attached" hidden><span id="sourceLabel"></span><button class="subtle" id="backText">Zum Schriftzug</button></div>
+   <button class="quiet wide" id="import">Bild oder GIF laden</button>
+   <input id="upload" type="file" accept="image/gif,image/jpeg,image/png,image/webp" hidden>
+   <p class="hint">Eigene Motive und Shows bleiben in diesem Browser.</p>
+  </div>
+ </section>
+ <section id="running" hidden>
+   <h2 id="showTitle"></h2>
+   <div class="line"><strong id="phase"></strong><span id="timer"></span></div>
+   <progress id="elapsed" aria-label="Zeit im Motiv" value="0" max="1"></progress>
+   <p id="wake"></p>
+ </section>
+</main>
+<dialog id="sheet" aria-labelledby="sheetTitle">
+ <div class="line"><h2 id="sheetTitle"></h2><button id="close" class="icon" aria-label="Schließen"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M6 6l12 12M6 18 18 6"/></svg></button></div>
+ <div id="removeItem" hidden>
+  <p id="removeText"></p>
+  <div class="line"><button class="quiet" id="keep">Abbrechen</button><button class="quiet" id="remove">Löschen</button></div>
+ </div>
+ <div id="picker" hidden>
+  <div class="line"><p class="hint" id="pickCount" role="status"></p><button class="subtle" id="clearPicks">Auswahl leeren</button></div>
+  <div id="pickTiles"></div>
+  <div class="pickFoot"><button class="primary wide" id="applyPicks">Übernehmen</button></div>
+ </div>
+ <div id="adjust" hidden>
+  <canvas id="sample" width="640" height="160" aria-label="LED-Vorschau mit deiner Einstellung"></canvas>
+  <div id="dialBox">
+   <div class="rotary">
+    <button class="nudge icon" id="minus" aria-label="Einen Schritt weniger">−</button>
+    <div class="wheel">
+     <div id="dial" role="slider" tabindex="0" aria-label="Drehregler">
+      <svg viewBox="-110 -110 220 220" aria-hidden="true">
+       <circle cx="0" cy="0" r="80" fill="#100f14" stroke="#18151e" stroke-width="4"/>
+       <g id="marks" stroke-linecap="round"></g>
+       <path id="track" d="M-59.4 59.4 A84 84 0 1 1 59.4 59.4" pathLength="100" stroke="#3b3647" stroke-width="3"/>
+       <path id="arc" d="M-59.4 59.4 A84 84 0 1 1 59.4 59.4" pathLength="100" stroke="currentColor" stroke-width="3"/>
+       <circle cx="0" cy="0" r="73" fill="none" stroke="#494451" stroke-width="1"/>
+       <g id="needle"><path d="M0 -63 V-71" stroke-width="4"/><circle cy="-84" r="5" fill="currentColor" stroke="#19161f" stroke-width="2"/></g>
+      </svg>
+     </div>
+     <label class="dialValue"><input type="text" inputmode="numeric" id="exact" maxlength="3" autocomplete="off" aria-label="Zahl eingeben"><span id="unit">BPM</span></label>
+     <div id="beats" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+    </div>
+    <button class="nudge icon" id="plus" aria-label="Einen Schritt mehr">+</button>
+   </div>
+   <div id="dialPads"><button id="tap">Im Takt tippen</button><div id="powerPads"><button data-power="35">35 %</button><button data-power="65">65 %</button><button data-power="100">100 %</button></div></div>
+  </div>
+  <div id="filmChoices" hidden><button id="shortCut">Kurz · 15 s</button><button id="longCut">Lang · 60 s</button></div>
+  <p id="tip" role="status"></p>
+  <button class="primary wide" id="done">Fertig</button>
+ </div>
+ <div id="bluetooth" hidden>
+  <p id="device"></p>
+  <button id="disconnect" class="quiet">Verbindung trennen</button>
+ </div>
+ <div id="instructions" hidden>
+  <div id="iphone">
+   <h3>Mit dem iPhone</h3>
+   <p>Installiere <a href="https://apps.apple.com/de/app/bluefy-web-ble-browser/id1492822055" target="_blank" rel="noopener noreferrer">Bluefy aus dem App Store</a>. Öffne Lichtpult darin und erlaube Bluetooth.</p>
+   <a class="quiet btn" id="openBluefy" href="bluefy://open?url=malodic.finnjona.chatgpt.site">In Bluefy öffnen</a>
+   <p>Falls der Link nicht öffnet, kopiere die Adresse und füge sie oben in Bluefy ein.</p>
+   <div class="copyLine"><span>malodic.finnjona.chatgpt.site</span><button class="subtle" id="copy">Kopieren</button></div>
+  </div>
+  <h3>Eigene Ideen</h3>
+  <p>Unter „Motive“ kannst du Schriftzüge, Bilder und KI-Entwürfe speichern. Unter „Abendshow“ stellst du daraus eine Show zusammen.</p>
+  <p><a href="https://github.com/finnflow/LICHTPULT" target="_blank" rel="noopener noreferrer">Quellcode und Bauanleitung auf GitHub</a></p>
+  <h3>Das erste Motiv</h3>
+  <ol><li>Schließe dein Schild per USB an. Schalte Bluetooth ein und öffne Lichtpult am iPhone in Bluefy oder am Computer in Chrome.</li>
+  <li>Wähle ein Motiv und tippe auf „Aufs Schild“. Das neue Motiv ersetzt die bisherige Anzeige.</li>
+  <li>Wähle dein CoolLEDUX. Warte auf die Bestätigung und schau aufs Schild. Für den nächsten Wechsel reicht „Aufs Schild“.</li></ol>
+  <details><summary>Schild fehlt oder reagiert nicht?</summary>
+  <p>Schalte nur dein eigenes Schild ein. Schließe CoolLED1248 und andere Lichtpult-Tabs. Trenne andere Geräte vom Schild. Erlaube Bluefy in den iPhone-Einstellungen Bluetooth.</p>
+  <p>Wenn nichts mehr läuft, trenne das Schild kurz vom Strom. Öffne Lichtpult erneut und sende „Aurum“. Prüfe bei langen Filmen zuerst die kurze Fassung.</p>
+  </details>
+  <details><summary>Vor dem Auftritt</summary><p>Markiere dein Lieblingsmotiv mit dem Herz. Es erscheint beim Öffnen als Erstes. Sende es und prüfe nach einem Neustart, ob dein Schild es wieder abspielt. Für eine Abendshow muss dieses Gerät verbunden und wach bleiben.</p>
+  <p>Die Uhr zeigt die lokale Zeit beim Senden an. Bei einer Unterbrechung kann die Uhrzeit stehen bleiben. Sende dann ein einzelnes Motiv.</p></details>
+ </div>
+</dialog>
+<noscript>Lichtpult braucht JavaScript. Öffne den Link in Bluefy auf dem iPhone oder in Chrome auf dem Computer.</noscript>
+<script src="gif.js"></script><script src="ux.js"></script><script src="native.js"></script><script src="codec21.js"></script>
+<script src="art.js"></script><script src="club24.js"></script><script src="kinetic24.js"></script><script src="time25.js"></script>
+<script src="event23.js"></script><script src="cathedral23.js"></script><script src="mercury23.js"></script>
+<script src="gemini.js"></script><script src="gemini-effects.js"></script><script src="toast.js"></script><script src="wedding.js"></script><script src="beats.js"></script><script src="set.js"></script><script src="custom.js"></script><script src="pixel.js"></script><script src="library.js"></script><script src="instance.js"></script><script src="panel.js"></script><script src="show26.js"></script><script src="app.js"></script>
+</body></html>

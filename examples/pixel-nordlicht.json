@@ -1,0 +1,18 @@
+{
+  "format":"lichtpult-1",
+  "name":"Nordlicht",
+  "beats":16,
+  "palette":["#000000","#181153","#4430B2","#005DCA","#00C5C6","#4DFFBD","#DCFFF0"],
+  "vars":{
+    "p":"tau*t",
+    "welle":"-0.11+0.27*sin(1.4*x+p)+0.09*sin(3.6*x-2*p)",
+    "d":"y-welle",
+    "falte":"0.5+0.5*cos(11*x-2*p+2.7*sin(2*x+p)-1.4*d)",
+    "schleier":"smoothstep(-0.15,0.07,d)*exp(-1.4*max(0,d))",
+    "kamm":"exp(-74*d^2)",
+    "licht":"0.5+0.5*cos(1.7*x-p+0.5*sin(2*p))",
+    "stern":"smoothstep(0.965,1,fract(437.8*sin(12.91*col+78.2*row)))",
+    "himmel":"stern*(0.2+0.6*(0.5+0.5*cos(2*p+x*4+row))^4)"
+  },
+  "light":"max(himmel,(0.58+0.42*licht)*(schleier*(0.14+0.70*falte)+0.56*kamm))"
+}

@@ -1,0 +1,21 @@
+{
+  "format":"lichtpult-1",
+  "name":"Orbit",
+  "beats":8,
+  "palette":["#000000","#220E4A","#7D1775","#F03069","#FF8545","#FFCE67","#FFFAE3"],
+  "vars":{
+    "p":"tau*t",
+    "u":"x-0.64*sin(p)",
+    "v":"y-0.11*cos(p)",
+    "d":"hypot(u,v)",
+    "z":"(v-0.163*u*sin(p))/(0.40+0.09*cos(p))",
+    "ring":"hypot(u/2.95,z)",
+    "theta":"atan2(z,u/2.95)",
+    "trail":"0.4+0.34*(0.5+0.5*cos(theta+2*p))^4+0.49*(0.5+0.5*cos(theta-3*p))^13",
+    "sun":"0.78*exp(-115*(d-0.53)^2)+0.23*exp(-8*(d-0.58)^2)",
+    "disk":"trail*exp(-36*(ring-1)^2)+0.19*exp(-8*(ring-1)^2)",
+    "visible":"max(smoothstep(0.47,0.6,d),smoothstep(-0.03,0.08,-z))",
+    "planet":"exp(-214*((u-2.95*cos(3*p))^2+(v-0.163*u*sin(p)-(0.40+0.09*cos(p))*sin(3*p))^2))"
+  },
+  "light":"sun+visible*(disk+planet)"
+}

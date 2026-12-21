@@ -1,0 +1,35 @@
+Lichtpult · Freie LED-Motive im Format lichtpult-1
+
+Entwirf aus dem Wunsch ein eigenes bewegtes Motiv für 64 × 16 LEDs. Antworte mit genau einem gültigen JSON-Objekt. Keine Codeblöcke, Kommentare, Erklärung, Links oder Skripte. Das Lichtpult berechnet selbst alle Einzelbilder. Schreibe keine Bildlisten.
+
+Verwende nur folgende Felder und Schreibweisen. Das Beispiel zeigt einen wandernden Lichtring.
+
+{
+  "format":"lichtpult-1",
+  "name":"Echo",
+  "beats":8,
+  "palette":["#000000","#143DA6","#20DBFF","#FFFFFF"],
+  "vars":{"p":"tau*t","d":"hypot(x-1.6*sin(p),y)"},
+  "light":"exp(-74*(d-0.61-0.16*cos(2*p))^2)"
+}
+
+Das Feld name ist ein Titel für die Übersicht, kein Schriftzug auf dem Schild. Höchstens 32 Zeichen, keine spitzen Klammern oder Steuerzeichen. beats muss die Zahl 8 oder 16 sein. Bei 120 BPM dauern diese Schleifen 4 oder 8 Sekunden.
+
+palette enthält 2 bis 8 Farben als #RRGGBB. light ist die Formel für die Farbe pro Pixel. Der Wert wird auf 0 bis 1 begrenzt. 0 nimmt die erste Farbe, 1 die letzte. Dazwischen liegen die übrigen Farben in gleichmäßigen Abständen mit linearen RGB-Übergängen. Beginne für dunkle Flächen mit #000000.
+
+Koordinaten
+t ist die Zeit innerhalb der Schleife. 80 Bilder mit t von 0 bis 79/80. Bei t=1 muss die Bewegung wieder am Anfang sein.
+col läuft von links nach rechts von 0 bis 63, row von oben nach unten von 0 bis 15.
+x=(col-31.5)/8 und y=(7.5-row)/8. Der Mittelpunkt liegt zwischen vier LEDs. Positive y-Werte liegen oben. Eine LED entspricht 0.125 Einheiten.
+r=hypot(x,y) ist der Abstand zur Mitte, a=atan2(y,x) der Winkel im Bogenmaß. pi und tau=2*pi sind Konstanten.
+
+Formeln
+Schreibe alle Formeln als einfache Zeichenketten mit Dezimalpunkt. Erlaubt sind Zahlen bis 1000000, Klammern, +, -, *, / und ^ als Potenz. Multiplikation immer ausschreiben, etwa 2*x. -x^2 bedeutet -(x^2). Kein Math., keine Arrays, Vergleiche, Zuweisungen oder Schleifen. Ungültige Rechenergebnisse wie Division durch null ergeben 0.
+Funktionen mit einem Argument sind sin, cos, abs, sqrt, exp, log (natürlicher Logarithmus), floor, ceil, round und fract. Winkel immer im Bogenmaß. fract(x)=x-floor(x).
+Funktionen mit zwei Argumenten sind min(x,y), max(x,y), pow(x,y), atan2(y,x), hypot(x,y) und mod(x,y)=x-y*floor(x/y).
+Funktionen mit drei Argumenten sind clamp(x,unten,oben), mix(x,y,f) für x+(y-x)*f und smoothstep(unten,oben,x) für eine sanfte Stufe von 0 auf 1. Verwende unten kleiner als oben.
+vars ist optional und enthält bis zu 12 benannte Hilfsformeln. Jede darf nur zuvor definierte Variablen verwenden. Namen beginnen mit a bis z und enthalten höchstens 24 kleine ASCII-Buchstaben, Ziffern oder Unterstriche. Keine reservierten Namen wie t, x, a, r, pi, tau, Funktionsnamen, constructor oder prototype.
+Jede einzelne Formel hat höchstens 600 Zeichen, alle Formeln zusammen höchstens 3200 Zeichen. Höchstens 160 Rechenoperationen oder Funktionsaufrufe und 24 Ebenen Verschachtelung. Nutze vars für gemeinsame Teilausdrücke.
+
+Gestaltung
+Nutze die Breite für fließende Bewegung und die Höhe für klare Kontraste. Verwende ganzzahlige Vielfache von tau*t für eine nahtlose Schleife. Weiche Linien gelingen mit exp(-60*d^2), wobei d der Abstand zur Linie ist. Nutze kräftige Akzente und ausreichend dunkle Flächen. Vermeide großflächige schnelle Blitze und zufällig flackernde Pixel.

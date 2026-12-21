@@ -1,0 +1,277 @@
+'use strict'
+// CoolLEDUX transport from Lichtpult v25. Keep the notification link alive
+// between programs, and let uxWrap compress, checksum and escape BEFORE slicing.
+function createPanel26(onChange=()=>{}){
+ const service='0000fff0-0000-1000-8000-00805f9b34fb'
+ const charID='0000fff1-0000-1000-8000-00805f9b34fb'
+ const android=/Android/i.test(navigator.userAgent||'')
+ const mac=/Macintosh|Mac OS X/.test(navigator.userAgent||'')&&!/iPad|iPhone|Mobile/.test(navigator.userAgent||'')
+ const sleep=ms=>new Promise(resolve=>setTimeout(resolve,ms))
+ const fault=(message,retryable=false)=>Object.assign(Error(message),{retryable})
+ const permission=err=>err.name==='SecurityError'||err.name==='NotAllowedError'
+ const dropped=()=>fault('Signal verloren. Bitte in der Nähe des Schilds erneut versuchen.',true)
+ const cancelled=()=>fault('Verbindung beendet.')
+ let device=null,link=null,active=null,watch=null,readyAfter=0
+ let narrow=false,simple=false,reserve=false
+ function connected(){return !!(link?.ready&&device?.gatt.connected)}
+ function emit(message,progress=null){
+  onChange({connected:connected(),selected:!!device,busy:!!active,progress,message,name:device?.name||''})
+ }
+ function check(op){if(op!==active)throw cancelled()}
+ async function deadline(p,ms=10000){
+  let timer
+  try{return await Promise.race([p,new Promise((_,no)=>timer=setTimeout(()=>no(dropped()),ms))])}
+  finally{clearTimeout(timer)}
+ }
+ function closeLink(){
+  const old=link
+  link=null
+  old?.close()
+ }
+ function resetChannel(){
+  if(watch)device?.removeEventListener('gattserverdisconnected',watch)
+  watch=null
+  closeLink()
+  try{if(device?.gatt.connected)device.gatt.disconnect()}catch{}
+ }
+ function disconnect(){
+  active=null
+  resetChannel()
+  device=null
+  emit('Verbindung getrennt.')
+ }
+ window.addEventListener('pagehide',disconnect)
+
+ // A width downgrade applies to this device only. Never reuse its permission
+ // or select a different sign from a timer.
+ function preference(key,value){
+  try{
+   if(!device?.id)return false
+   const path='pult-'+key+'-'+device.id
+   if(value!==undefined)localStorage.setItem(path,value?'1':'0')
+   return localStorage.getItem(path)==='1'
+  }catch{return false}
+ }
+ async function choose(op){
+  if(!navigator.bluetooth?.requestDevice||!window.isSecureContext)
+   throw fault('Öffne Lichtpult auf dem iPhone in Bluefy oder am Computer in Chrome.')
+  emit('Dein CoolLEDUX auswählen …')
+  const filters=['CoolLEDUX','CoolLedUX','CoolLEDux','COOLLEDUX'].map(namePrefix=>({namePrefix}))
+  filters.push({services:[service]})
+  let next
+  try{next=await navigator.bluetooth.requestDevice({filters,optionalServices:[service]})}
+  catch(e){
+   if(permission(e))throw e
+   throw fault('Kein Schild ausgewählt. Schalte dein CoolLEDUX ein und versuche es erneut.')
+  }
+  check(op)
+  if(!next?.gatt||next.name&&!/^coolledux/i.test(next.name))throw fault('Bitte wähle dein CoolLEDUX aus.')
+  device=next
+  narrow=preference('narrow')
+  simple=preference('small')
+  reserve=false
+ }
+
+ function envelope(bytes){
+  const out=[1]
+  for(const b of [bytes.length>>8,bytes.length&255,...bytes])if(b>=1&&b<=3)out.push(2,b^4);else out.push(b)
+  return Uint8Array.from([...out,3])
+ }
+ function packetBody(p){
+  const out=[]
+  for(let i=1;i<p.length-1;i++)out.push(p[i]===2?p[++i]^4:p[i])
+  return out
+ }
+ function receiver(c){
+  let buf=null,escaped=false,pending=null,closed=false
+  const write=c.properties.writeWithoutResponse&&c.writeValueWithoutResponse||
+   c.properties.write&&c.writeValueWithResponse||c.writeValue
+  if(!write||!c.addEventListener||!c.startNotifications)
+   throw fault('Dieses Schild unterstützt den benötigten Bluetooth-Kanal nicht.')
+  // Bluefy and Chrome deliver both fragmented notifications and echoes. A
+  // response must have the right length, operation, slot and block number.
+  function onData(e){
+   const v=e.target.value
+   for(const b of new Uint8Array(v.buffer,v.byteOffset,v.byteLength)){
+    if(b===1){buf=[];escaped=false;continue}
+    if(!buf)continue
+    if(b===3){
+     const body=buf;buf=null
+     if(!pending||escaped||body.length<3||body.length!==2+body[0]*256+body[1]||body[2]!==pending.cmd)continue
+     if(body.length===pending.echo.length&&body.every((x,i)=>x===pending.echo[i]))continue
+     if(body.length===3&&pending.cmd!==13)continue
+     const p=pending;pending=null;p.done(body.slice(2))
+    }else if(b===2)escaped=true
+    else{buf.push(escaped?b^4:b);escaped=false;if(buf.length>4096)buf=null}
+   }
+  }
+  c.addEventListener('characteristicvaluechanged',onData)
+  return {
+   ready:false,bundle:false,width:180,
+   close(){
+    closed=true;pending?.done(null);pending=null
+    c.removeEventListener('characteristicvaluechanged',onData)
+   },
+   async exchange(packet,cmd,width=packet.length){
+    if(closed||!device?.gatt.connected)throw dropped()
+    const echo=packetBody(packet)
+    const response=new Promise(done=>{pending={cmd,done,echo}})
+    try{
+     for(let off=0;off<packet.length;off+=width){
+      if(closed||!pending||!device?.gatt.connected)throw dropped()
+      await deadline(write.call(c,packet.subarray(off,off+width)),6000)
+     }
+     const reply=await deadline(response,cmd===31?1500:cmd===3?4500:8000)
+     if(!reply||closed||!device?.gatt.connected)throw dropped()
+     if(cmd===31||cmd===13)return reply
+     if(cmd===2&&[0,1,3].includes(reply[1]))return reply[1]
+     if(cmd===3&&reply.length===5&&reply[1]===0&&reply[2]===echo[8]&&reply[3]===echo[9]&&reply[4]===0)return 0
+     throw fault('Das Schild hat die Übertragung nicht bestätigt. Bitte Motiv erneut senden.')
+    }finally{pending=null}
+   }
+  }
+ }
+
+ async function establish(op){
+  check(op)
+  if(connected())return link
+  const target=device
+  emit('Verbindung wird aufgebaut …')
+  // Some browsers finish connecting even after a tab has closed. Release an
+  // orphaned connection, but never disconnect a new run on the same device.
+  const server=await deadline(Promise.resolve(target.gatt.connect()).then(server=>{
+   if(op!==active){
+    if(!device||!active&&!link||target.id&&target.id!==device.id){
+     try{if(target.gatt.connected)target.gatt.disconnect()}catch{}
+    }
+    throw cancelled()
+   }
+   return server
+  }))
+  check(op)
+  const svc=await deadline(server.getPrimaryService(service))
+  check(op)
+  const c=await deadline(svc.getCharacteristic(charID))
+  check(op)
+  if(!target.gatt.connected)throw dropped()
+  if(!c.properties.writeWithoutResponse&&!c.properties.write)throw fault('Dieses Schild kann keine Motive empfangen.')
+  watch=()=>{
+   if(device!==target||target.gatt.connected)return
+   closeLink()
+   emit(active?'Verbindung unterbrochen …':'Verbindung verloren. Beim nächsten Senden versuche ich es erneut.')
+  }
+  target.addEventListener('gattserverdisconnected',watch)
+  const rx=link=receiver(c)
+  await deadline(c.startNotifications(),5000)
+  await sleep(220)
+  check(op)
+  await rx.exchange(envelope([13,85,85,85,85,85,85,85,0]),13)
+  let info
+  try{info=await rx.exchange(envelope([31]),31)}
+  catch(e){if(permission(e))throw e} // Older firmware may ignore this optional query.
+  check(op)
+  if(rx!==link||!target.gatt.connected)throw dropped()
+  rx.bundle=info?.length>=10&&/^coolledux/i.test(target.name||'CoolLEDUX')&&!!c.properties.writeWithoutResponse
+  // The Mac's 244-byte profile belongs to the reported firmware, not the
+  // Bluetooth suffix. Keep the 180-byte bundled default on iOS and Android.
+  rx.width=mac&&rx.bundle&&info.length===21&&info[8]===9?244:180
+  rx.ready=true
+  return rx
+ }
+
+ function settings(rx){
+  const bundle=rx.bundle&&!simple&&!reserve
+  const width=bundle?(narrow?180:rx.width):(reserve||!android?180:244)
+  return {bundle,width,size:bundle?1024:reserve?128:width-16}
+ }
+ function downgrade({bundle,width}){
+  if(bundle&&width>180)narrow=true
+  else if(bundle)simple=true
+  else reserve=true
+ }
+ async function transmit(op,rx,clip){
+  const {bundle,width,size}=settings(rx)
+  const packets=uxWrap(clip.data.bytes,size,true,bundle?0:width,width)
+  const total=packets.length-1
+  const rest=readyAfter-performance.now()
+  if(rest>0){emit('Das Schild übernimmt das letzte Motiv …');await sleep(rest)}
+  check(op)
+  if(rx!==link||!connected())throw dropped()
+  if(clip.beforeStart?.()===false)
+   throw Object.assign(fault('Wechsel übersprungen.'),{skipped:true})
+  const start=performance.now()
+  emit('Motiv wird gesendet …',0)
+  const state=await rx.exchange(packets[0],2)
+  if(state===1)return {cached:true,blocks:0,durationMs:performance.now()-start}
+  // States 0 and 3 both start with block zero. Keep a single unacknowledged
+  // block in flight, and give firmware two seconds after a completed program.
+  if(reserve)await sleep(80)
+  for(let j=1;j<=total;j++){
+   check(op)
+   try{await rx.exchange(packets[j],3,bundle?width:packets[j].length)}
+   catch(e){
+    if(op===active&&e.retryable!==false&&!permission(e)&&connected())downgrade({bundle,width})
+    throw e
+   }
+   if(Math.floor(j*100/total)!==Math.floor((j-1)*100/total))emit('Motiv wird gesendet …',j/total)
+   if(reserve&&j<total)await sleep(30)
+  }
+  check(op)
+  readyAfter=performance.now()+2000
+  if(!connected())throw dropped()
+  if(narrow)preference('narrow',true)
+  if(simple)preference('small',true)
+  return {cached:false,blocks:total,durationMs:performance.now()-start}
+ }
+ async function run(clip){
+  if(active)throw fault('Bitte warte, bis die Übertragung abgeschlossen ist.')
+  if(clip&&(!clip.data?.bytes?.length||clip.data.bytes.length>80000))throw fault('Dieses Motiv passt nicht auf das Schild.')
+  const op=active={}
+  let message='Verbunden.',result
+  try{
+   // Keep requestDevice in the initiating click, ahead of any unrelated await.
+   if(!device)await choose(op)
+   check(op)
+   if(!connected())resetChannel()
+   for(let attempt=0;attempt<2;attempt++){
+    try{
+     const rx=await establish(op)
+     check(op)
+     if(!clip)return device.name||'CoolLEDUX'
+     result=await transmit(op,rx,clip)
+     check(op)
+     message=result.cached?'Dieses Motiv ist schon gespeichert.':'Motiv übertragen.'
+     return result
+    }catch(e){
+     check(op)
+     if(e.skipped)throw e
+     resetChannel()
+     if(!attempt&&e.retryable!==false&&!permission(e)){
+      emit('Verbindung wird erneuert …')
+      await sleep(750)
+      continue
+     }
+     throw e
+    }
+   }
+  }catch(e){
+   if(op!==active)throw cancelled()
+   const err=permission(e)?fault('Bitte erlaube dem Browser Bluetooth und versuche es erneut.'):
+    e.retryable!==undefined?e:fault('Schließe CoolLED1248 und versuche es nahe am Schild erneut.',true)
+   message=err.message
+   throw err
+  }finally{
+   if(op===active){
+    active=null
+    emit(message,result?1:null)
+   }
+  }
+ }
+ return {
+  connect:()=>run(null),disconnect,
+  send:clip=>clip?run(clip):Promise.reject(fault('Wähle ein Motiv aus.')),
+  get connected(){return connected()},
+  get selected(){return !!device},
+  get busy(){return !!active}
+ }
+}

@@ -1,0 +1,97 @@
+# Lichtpult entwickeln für 64 × 16 LEDs
+
+Lichtpult berechnet ein Motiv vollständig im Browser. Das Schild bekommt ein Programm mit einem wiederholbaren GIF. **Bei einer Abendshow plant der Browser die Wechsel** und lädt jeweils das nächste Programm hoch. Deshalb braucht die Show eine offene App und eine Bluetooth-Verbindung.
+
+## Ein Motiv entwerfen
+
+1. **Zeichne für 16 Zeilen.** Ein Bild hat 1.024 Pixel. Lege für jedes Bild ein neues `Uint8ClampedArray(3072)` an. Der Index der roten Komponente ist `3 * (64 * y + x)`, Grün und Blau folgen. Oben links ist `(0, 0)`. Halte den Hintergrund schwarz und lass um eine Silhouette oder Schrift einen dunklen Rand.
+2. **Plane den Übergang am Ende zuerst.** Nutze `t = i / n` für die Bilder `i = 0 … n − 1`. Ein umlaufendes Objekt mit Winkel `2 * Math.PI * t` steht bei `t = 1` wieder am Start. Lass dieses doppelte Bild weg. Auch die Geschwindigkeit sollte am Schnitt gleich bleiben.
+3. **Bewege feste Formen.** Zufallspunkte einmal beim Start erzeugen, dann entlang berechenbarer Bahnen bewegen. Neue Zufallswerte pro Bild erzeugen Flimmern und kosten Speicher. [Warp](dist/beats.js) führt mehrere Sterngruppen pro Schleife ganzzahlig oft durch das Sichtfeld. Je näher ein Stern kommt, desto länger wird seine Spur.
+4. **Zeichne Licht in Abstufungen.** Bei schrägen Linien bestimmt der Abstand eines Pixels zur Linie dessen Helligkeit. Im Überlappungsbereich hält ein Maximum die Spuren oft besser getrennt als eine Summe. [Lichtknoten](dist/beats.js) zeichnet auf 128 × 32 Punkten mit Tiefentest und fasst dann 2 × 2 Punkte zusammen. [Schrift mit Effekten](dist/gemini-effects.js) schützt die Buchstaben mit einer Maske.
+5. **Prüfe das dekodierte GIF.** [`previewFrames`](dist/set.js) liest genau die GIF-Daten, die in das Programm kommen. Die Vorschau zeigt Farbverluste durch die Kodierung. Helligkeit, Streuung und Wiedergabetempo am echten Schild können abweichen.
+
+### Timing und Speicher
+
+| Fall | Bilder | Dauer | Mittlere Bildzeit |
+| --- | ---: | ---: | ---: |
+| 8 Schläge bei 120 BPM | 80 | 4 s | 50 ms |
+| 8 Schläge bei 150 BPM | 80 | 3,2 s | 40 ms |
+| 16 Schläge bei 120 BPM | 80 | 8 s | 100 ms |
+| Film, kurz | 80 | 15 s | 187,5 ms |
+| Film, lang | 320 | 60 s | 187,5 ms |
+
+Die Schleifenzeit in Millisekunden ist `Schläge × 60000 / BPM`. [`sample26`](dist/set.js) rundet die Zeitpunkte auf volle GIF-Ticks von 10 ms und bildet die Differenz benachbarter Zeitpunkte. Bei 187,5 ms im Mittel wechseln so 180 und 190 ms. Das verhindert aufsummierte Rundungsfehler innerhalb einer Schleife. BPM ist ein Solltempo. Das Panel erhält weder ein Audiosignal noch eine gemeinsame Zeitbasis mit dem DJ-Pult.
+
+**Lichtpult begrenzt das gesamte Programm auf 80.000 Byte.** Die [Verpackung](dist/native.js) mit dem [GIF-Inhalt](dist/codec21.js) belegt 36 Byte zusätzlich zum GIF. Damit bleiben höchstens 79.964 Byte für die GIF-Datei. Dies ist ein Softwarebudget. Die tatsächliche Kapazität und mögliche zusätzliche Bildgrenzen hängen vom Gerät ab. Mit der Kurzfassung beginnen.
+
+- Der Renderer verarbeitet 8 Bit pro RGB-Kanal. [`movieGif`](dist/codec21.js) nutzt eine gemeinsame Palette mit bis zu 256 Einträgen inklusive Schwarz. Passen alle Farben und die Dateigröße ins Budget, bleibt jede Farbe im GIF exakt erhalten. Die physische Farbtiefe des Panels lässt sich daraus nicht ableiten.
+- Bei Platzmangel bildet der Encoder Farbgruppen und verkleinert die Palette schrittweise. Schwarz bleibt separat. Der übliche Pfad über `encode26` sendet vollständige Bilder mit `crop: false`. Bei zu großen Motiven zuerst Rauschen und feine Verläufe reduzieren, dann die Bildzahl prüfen.
+- [Importierte GIFs](dist/custom.js) werden auf die Matrix eingepasst. [`fitTimeline`](dist/native.js) fasst ähnliche Nachbarbilder auf höchstens 80 Bilder zusammen und überträgt deren Dauer auf das verbleibende Bild. Die 16 Stufen von [`uxLevel`](dist/ux.js) dienen hier dem Ähnlichkeitsvergleich. Sie beschränken die Palette des gesendeten GIFs nicht.
+
+## Reproduzierbarer Test ohne Bluetooth
+
+Im Projektordner mit Node.js und einer POSIX-Shell ausführen. Das Beispiel prüft den Warp-Effekt bei 85 % und 120 BPM bis hin zu den geplanten Bluetooth-Schreibvorgängen. Es öffnet keine Verbindung und schreibt keine Dateien.
+
+```sh
+cd dist
+cat gif.js ux.js native.js codec21.js beats.js - <<'JS' | node
+const assert = require('node:assert/strict')
+const frames = Array.from({length: 80}, (_, i) =>
+  warp26(i / 80).map(v => Math.round(v * 0.85)))
+assert.deepEqual(warp26(0), warp26(1))
+const out = movieGif(frames, frames.map(() => 50), 80000, {crop: false})
+const g = new GifReader(out.gif)
+assert.deepEqual([g.width, g.height, g.numFrames()], [64, 16, 80])
+assert.equal(out.duration, 4000)
+assert.equal(out.bytes.length, out.gif.length + 36)
+const rgba = new Uint8ClampedArray(4096)
+const poses = new Set()
+for (let i = 0; i < g.numFrames(); i++) {
+  g.decodeAndBlitFrameRGBA(i, rgba)
+  poses.add(Buffer.from(rgba).toString('base64'))
+}
+console.log({unique: poses.size, gif: out.gif.length, program: out.bytes.length,
+  colors: out.colors, lossy: out.lossy})
+for (const width of [180, 244]) {
+  const blocks = uxWrap(out.bytes, 1024, true, 0, width).slice(1)
+  const writes = blocks.reduce((n, b) => n + Math.ceil(b.length / width), 0)
+  console.log({width, blocks: blocks.length, writes})
+}
+JS
+```
+
+Diese Fassung von Warp ergibt 80 unterschiedliche Bilder, 94 Farben, 60.165 Byte GIF und 60.201 Byte Programm. Für beide Breiten entstehen 66 Datenblöcke. Der Test zählt 402 Schreibvorgänge bei 180 Byte und 328 bei 244 Byte, jeweils ohne Startpaket. Diese Zahlen sind ein Vergleichswert für die Kodierung. Änderungen am Motiv oder am Encoder können sie verändern.
+
+## Vom Programm zum Schild
+
+[Transport](dist/panel.js) und [Paketformat](dist/ux.js) sind getrennt. Für neue Motive genügt es, die Bildfolge zu ändern.
+
+1. **Verbindung.** Der Browser braucht einen sicheren Kontext sowie Web Bluetooth. Als Ausgangspunkt eignen sich Chrome auf Mac oder Android und Bluefy auf dem iPhone. Der erste Klick öffnet die Geräteauswahl. Lichtpult abonniert Benachrichtigungen auf `FFF1` im Dienst `FFF0`, meldet sich mit `0D` an und fragt optional mit `1F` Geräteinformationen ab. Bei einer offenen Sitzung bleibt die Anmeldung bestehen.
+2. **Zwei Größen unterscheiden.** `uxWrap` berechnet die Prüfsumme über die Programmdaten. `packUX` komprimiert sie zusätzlich mit LZSS und berücksichtigt den Aufwand für reservierte Bytes. Die Kompression kann bei einem schon dichten GIF auch mehr Daten erzeugen. Das Programmbudget wird vor dieser Stufe geprüft.
+3. **Bündelung.** Wenn die Geräteantwort und der Schreibmodus passen, verteilt Lichtpult die Daten auf Blöcke von höchstens 1.024 Byte. Es probiert kleinere Blockgrößen bei gleicher Blockzahl aus, um angefangene Schreibvorgänge zu sparen. Erst nach Prüfsumme und Maskierung der reservierten Bytes zerlegt der Transport die Pakete in einzelne Schreibvorgänge. Im gebündelten Betrieb sind es meist maximal 180 Byte pro Schreibvorgang. 244 Byte wählt der Mac nur bei passendem Geräteprofil.
+4. **Bestätigung.** Auch beim GATT-Schreiben ohne Antwort wartet Lichtpult auf die Bestätigung jedes vollständigen Blocks über Benachrichtigungen. Es ist immer höchstens ein Block offen. Nach einem vollständigen Upload sind zwei Sekunden Übernahmezeit vor dem nächsten Start vorgesehen.
+
+| Antwort in Hex | Bedeutung in dieser Implementierung |
+| --- | --- |
+| `02 00` oder `02 03` | Daten ab Block null senden. |
+| `02 01` | Als bereits gespeichert behandelt. Keine Datenblöcke senden. Sichtprüfung am Panel vornehmen. |
+| `03 00 00 20 00` | Erfolgreiche Antwort für Slot 0 und Block 32, also den 33. Block. Der Empfänger prüft die Nummer gegen das ausstehende Paket. |
+
+### Geschwindigkeit richtig messen
+
+Ein früherer A/B-Test am selben Schild mit 40 Bildern und 180 Byte Schreibbreite ergab diese Werte aus der Datenphase einer bestehenden Verbindung.
+
+| Übertragung | Bestätigte Blöcke | Schreibvorgänge | Datenzeit |
+| --- | ---: | ---: | ---: |
+| Einzelpakete | 73 | 73 | 3.343 ms |
+| Gebündelt | 12 | 67 | 1.771 ms |
+
+Die Datenzeit sank in diesem Versuch um rund 47 %. Besonders stark sank die Zahl der nötigen Bestätigungen. Das geplante Paketvolumen änderte sich ebenfalls von 12.599 auf 11.622 Byte. Der Versuch isoliert daher den Effekt der Bestätigungen nicht vollständig. Die Zeiten sind keine Zusage für andere Motive, Browser oder Geräte.
+
+Für einen eigenen Vergleich zwei visuell unterscheidbare Varianten abwechselnd senden. Pro Variante dieselben Programmdaten in beiden Verfahren verwenden. Verbindungsaufbau, Wartezeit, Datenphase und sichtbaren Start getrennt protokollieren. Cache-Treffer und Wiederholungsversuche separat ausweisen. Ein schneller `02 01`-Treffer liefert keinen Messwert für den Datendurchsatz.
+
+## Fehler eingrenzen
+
+- **Erster Upload klappt, zweiter scheitert.** Andere Apps und Tabs mit Zugriff auf das Schild schließen. Bei offener Verbindung keine erneute Anmeldung erzwingen. [`createPanel26`](dist/panel.js) kann bei geeigneten Fehlern die Verbindung erneuern und auf kleinere Pakete wechseln.
+- **Übertragung bestätigt, Bild unklar.** Testweise ein deutlich anderes kurzes Motiv senden. Die Bestätigung belegt den Protokollschritt. Das angezeigte Bild und das Verhalten nach Stromverlust separat am Schild prüfen.
+- **Show bleibt stehen.** Die [Showsteuerung](dist/show26.js) benötigt den Browser im Vordergrund und das Gerät wach. Die Uhrzeit ist ein kurz eingeblendetes Motiv mit einer Momentaufnahme. Beim regulären Stopp während der Uhr versucht die App das letzte Motiv wiederherzustellen. Ein erzwungenes Schließen kann die Uhrzeit stehen lassen.
