@@ -223,7 +223,7 @@ function createPanel26(onChange=()=>{},testWindow=1){
      // Brightness commands can be silent or echoed. Only a separate
      // device status read can establish the level actually applied.
      if(cmd===4)return
-     const reply=await deadline(response,cmd===31?750:cmd===3?4500:8000).catch(e=>{
+     const reply=await deadline(response,cmd===31?750:cmd===9?1800:cmd===3?4500:8000).catch(e=>{
       if(!closed&&pending?.stale)throw fault('Das Schild hat die Übertragung nicht bestätigt. Bitte Motiv erneut senden.')
       throw e
      })
@@ -231,6 +231,7 @@ function createPanel26(onChange=()=>{},testWindow=1){
      if(!reply||closed||!device?.gatt.connected)throw dropped()
      this.lastSeen=performance.now()
      if(cmd===31||cmd===13)return reply
+     if(cmd===9&&reply.length===2&&reply[1]===0)return reply
      if(cmd===2&&reply.length===2&&[0,1,3].includes(reply[1]))return reply[1]
      if(cmd===3&&reply.length===5&&(reply[1]===0||reply[1]===slot)&&reply[2]===echo[8]&&reply[3]===echo[9]&&reply[4]===0)return 0
      throw fault('Das Schild hat die Übertragung nicht bestätigt. Antwort '+hex36(reply.slice(0,8))+'. Bitte Motiv erneut senden.')
@@ -247,6 +248,22 @@ function createPanel26(onChange=()=>{},testWindow=1){
  function level37(info){
   return profile37(info)&&info[2]>=5?info[2]:null
  }
+ function updateProfile38(rx,info,initial=false){
+  rx.info=info?.length>=10&&info[0]===31
+  // This is the program count reported by the sign, not free memory.
+  rx.capacity=rx.info&&info.length===21&&info[8]>0?Math.min(info[8],9):1
+  // 1F is optional. A named CoolLEDUX on the expected write/notify
+  // channel can try 180-byte fragments even if that query times out.
+  // Non-matching or unnamed hardware still needs a valid profile.
+  const named=/^coolledux(?:-[a-z0-9]+)?$/i.test(device.name||'')
+  rx.bundle=rx.withoutResponse&&(rx.info||named)
+  // The Mac's 244-byte profile belongs to the reported firmware, not the
+  // Bluetooth suffix. Keep the 180-byte bundled default on iOS and Android.
+  rx.width=mac&&rx.bundle&&rx.info&&info.length===21&&info[8]===9?244:180
+  rx.direct38=profile37(info)
+  rx.large=(initial||rx.large)&&rx.direct38&&rx.width===244&&limit36===1
+  rx.brightness=level37(info)
+ }
  async function setBrightness(level){
   if(active)throw fault('Bitte warte, bis die Übertragung abgeschlossen ist.')
   if(!connected()||link.brightness==null)throw fault('Schild neu verbinden und die Gerätehelligkeit prüfen.')
@@ -262,8 +279,7 @@ function createPanel26(onChange=()=>{},testWindow=1){
    const status=await rx.exchange(envelope([31]),31)
    check(op)
    if(!connected()||link!==rx)throw dropped()
-   rx.large=rx.large&&profile37(status)
-   rx.brightness=level37(status)
+   updateProfile38(rx,status)
    if(rx.brightness===null)throw dropped()
    if(rx.brightness!==level)throw fault(message)
    message='Schildhelligkeit bestätigt · '+Math.round(level*100/255)+' %'
@@ -284,8 +300,7 @@ function createPanel26(onChange=()=>{},testWindow=1){
     op.phase='Verbindungsprüfung'
     emit('Verbindung wird geprüft …')
     const updated=await current.exchange(envelope([31]),31)
-    current.brightness=level37(updated)
-    current.large=current.large&&profile37(updated)
+    updateProfile38(current,updated)
     check(op)
     if(current!==link||!connected())throw dropped()
    }
@@ -328,19 +343,7 @@ function createPanel26(onChange=()=>{},testWindow=1){
   catch(e){if(permission(e))throw e} // Older firmware may ignore this optional query.
   check(op)
   if(rx!==link||!target.gatt.connected)throw dropped()
-  rx.info=info?.length>=10&&info[0]===31
-  // This is the program count reported by the sign, not free memory.
-  rx.capacity=rx.info&&info.length===21&&info[8]>0?Math.min(info[8],9):1
-  // 1F is optional. A named CoolLEDUX on the expected write/notify
-  // channel can try 180-byte fragments even if that query times out.
-  // Non-matching or unnamed hardware still needs a valid profile.
-  const named=/^coolledux(?:-[a-z0-9]+)?$/i.test(target.name||'')
-  rx.bundle=rx.withoutResponse&&(rx.info||named)
-  // The Mac's 244-byte profile belongs to the reported firmware, not the
-  // Bluetooth suffix. Keep the 180-byte bundled default on iOS and Android.
-  rx.width=mac&&rx.bundle&&rx.info&&info.length===21&&info[8]===9?244:180
-  rx.large=profile37(info)&&rx.width===244&&limit36===1
-  rx.brightness=level37(info)
+  updateProfile38(rx,info,true)
   rx.ready=true
   return rx
  }
@@ -377,6 +380,17 @@ function createPanel26(onChange=()=>{},testWindow=1){
   if(rx!==link||!connected())throw dropped()
   if(clip.beforeStart?.()===false)
    throw Object.assign(fault('Wechsel übersprungen.'),{skipped:true})
+  // The clock is an independent setting. Only the explicit sync action
+  // may send it. Capture local time after any required cooldown and check
+  // the exact device reply even if the display program is already cached.
+  if(op.syncClock){
+   op.phase='Uhr stellen'
+   emit('Uhr wird gestellt …')
+   try{await rx.exchange(envelope(clockTime38()),9);op.clockSet=true}
+   catch{throw fault('Zeitabgleich nicht bestätigt. Bitte die Uhr ohne Zeitabgleich senden oder neu verbinden.')}
+   check(op)
+   if(rx!==link||!connected())throw dropped()
+  }
   const start=performance.now()
   progress(0)
   op.phase='Programmstart · '+clip.data.bytes.length+' B'
@@ -495,12 +509,12 @@ function createPanel26(onChange=()=>{},testWindow=1){
    (r.bundle?'Gebündelt':'Einzelpakete')+' · bis '+r.width+' B · '+(r.withoutResponse?'direkt':'mit Schreibantwort')+' · Geräteinfo '+(r.info?'erhalten':'fehlt')
   ].join('\n')
  }
- async function run(clip){
+ async function run(clip,direct=false,syncClock=false){
   if(active)throw fault('Bitte warte, bis die Übertragung abgeschlossen ist.')
   const list=Array.isArray(clip)
   if(list&&(clip.length<2||clip.length>9))throw fault('Wähle zwei bis neun Motive.')
   if(clip&&Array.from(list?clip:[clip]).some(c=>!c?.data?.bytes?.length||c.data.bytes.length>80000))throw fault('Dieses Motiv passt nicht auf das Schild.')
-  const op=active={interruptions:[],prepared:[]}
+  const op=active={interruptions:[],prepared:[],syncClock}
   let message='Verbunden.',result
   try{
    // Keep requestDevice in the initiating click, ahead of any unrelated await.
@@ -517,13 +531,14 @@ function createPanel26(onChange=()=>{},testWindow=1){
      const rx=await establish(op)
      check(op)
      if(!clip)return device.name||'CoolLEDUX'
+     if(direct&&!rx.direct38)throw fault('Für Text und Uhr muss das Schild neun Plätze und 4.096 Byte pro Block melden. Nichts gesendet.')
      result=list?await sequence(op,rx,clip):await transmit(op,rx,clip)
      check(op)
      result.totalMs=performance.now()-started
      result.attempts=attempt+1
      result.waitMs=op.waitMs
      result.interruptions=op.interruptions
-     lastReport=report(result,clip)
+     lastReport=report(result,clip)+(syncClock?'\nZeitabgleich bestätigt · 09 00':'')
      confirmed=list||result.cached?'':clip.shot?.name||''
      message=list?'Folge bestätigt. Bitte am Schild prüfen.':result.cached?'Dieses Motiv ist schon gespeichert.':'Motiv übertragen.'
      return result
@@ -549,6 +564,7 @@ function createPanel26(onChange=()=>{},testWindow=1){
    if(op!==active)throw cancelled()
    const err=permission(e)?fault('Bitte erlaube dem Browser Bluetooth und versuche es erneut.'):
     e.retryable!==undefined?e:fault('Schließe CoolLED1248 und versuche es nahe am Schild erneut.',true)
+   if(op.clockSet)err.message='Gerätezeit bestätigt. Übertragung der Uhr fehlgeschlagen. '+err.message
    message=err.message
    if(clip&&!err.skipped){
     lastReport=['Lichtpult · BLE 28 · '+message,...op.interruptions].join('\n')
@@ -564,6 +580,8 @@ function createPanel26(onChange=()=>{},testWindow=1){
  }
  return {
   connect:()=>run(null),disconnect,setBrightness,
+  sendText:async(text,theme,pace)=>run(type38(text,theme,pace),true),
+  sendClock:(sync=false)=>run({shot:{name:'Uhr'},data:{bytes:nativeClock38()}},true,sync===true),
   get brightness(){return connected()?link.brightness:null},
   clearDisplay:async()=>{
    if(!connected())throw fault('Bitte zuerst das Schild verbinden.')

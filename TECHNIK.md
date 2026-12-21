@@ -1,6 +1,6 @@
 # Lichtpult entwickeln für 64 × 16 LEDs
 
-Der [Standard für neue Filme](FILME.md) verwendet eine durchgehende Zeitachse und bis zu neun Programmplätze. Ein gespeicherter Film kann allein am Strom laufen. Für spontane Wechsel, Uhrzeit und eine über Stunden veränderliche Abendshow bleibt die App verbunden.
+Der [Standard für neue Filme](FILME.md) verwendet eine durchgehende Zeitachse und bis zu neun Programmplätze. Ein gespeicherter Film kann allein am Strom laufen. Eine einzelne Uhr kann das Schild selbst anzeigen. Für die automatischen Wechsel der Abendshow bleibt die App verbunden.
 
 Eine kurze Animation nutzt im Normalfall ein einziges Programm. Die [Premiere](https://malodic.finnjona.chatgpt.site/#premiere) bleibt als einziger mitgelieferter Film bei der getesteten Fassung `master30(32, .85, 120)`. Ein [eigener Film](https://malodic.finnjona.chatgpt.site/#film) kann ebenfalls alle neun Plätze nutzen. [Einzelmotiv gestalten](https://malodic.finnjona.chatgpt.site/#ki) · [KI-Formate](KI-SHOWS.md)
 
@@ -93,6 +93,33 @@ Der 21 Byte lange Gerätestatus enthält bei diesem Profil in Byte 8 (ab null) d
 **Wiedererkennung im Schild.** Der Start enthält nach Befehl, Prüfsumme und Programmlänge den nullbasierten Platz, die Zahl der Programme und eine Wiederholung. Die Datenblöcke beginnen für jedes Programm wieder bei null. Nur wenn das Panel mit `02 01` antwortet, entfallen für dieses Programm die Bilddaten. Es gibt keine lokale Liste, die einen Treffer vorhersagt. Bei geänderten Bildern, Farben, Helligkeiten oder Zeitangaben kann das Panel neue Daten verlangen. Die App füllt die gewählten Plätze und sendet keinen Löschbefehl. Ein Abbruch kann eine unvollständige Folge hinterlassen. Zur Wiederherstellung die vollständige Folge erneut senden.
 
 [Der Filmschnitt](dist/cuts30.js) berechnet die Bewegungen und Übergänge für jede Szene vor dem Versand. Die letzte Szene geht in die erste über. Jedes Bild ist ein vollständiges RGB-Raster. Die Vorschau berechnet nur die aktuell sichtbaren Bilder. Die tatsächliche Bildrate und eine mögliche Umschaltpause hängen zusätzlich von der Firmware ab. Die Uhr und die zeitabhängigen Phasen der verbundenen Show brauchen fortlaufend neue Daten.
+
+### Schrift und Uhr direkt im Schild
+
+Unter **Motive → Text & Uhr** erzeugt [direct38.js](dist/direct38.js) ein eigenständiges Programm für das getestete 64 × 16-Panel. Die Firmware bewegt die Schrift und führt die Uhr. Der normale Film, der GIF-Editor und die automatische Show behalten ihre eigenen Zeitachsen. Die Direktanzeige ersetzt die laufende Anzeige. Beim Wechsel zurück kann das Schild einzelne Programme oder die ganze Premiere neu anfordern.
+
+- **Schrift** überträgt für jede Spalte eine 16-Bit-Maske mit dem obersten Pixel im höchstwertigen Bit. Eine kompakte Buchstabenbreite und das Datenformat `01` erlauben bis zu 180 Zeichen nach der Umwandlung von Umlauten. Bis zu 64 Spalten stehen still. Breitere Texte laufen nach links. Das MALODIC-Logo nutzt eine eigene Maske aus acht Abtastungen des Goldmotivs.
+- **Licht** ergänzt vor der Maske ein [Farbsegment vom Typ 05](https://github.com/liskl/coolledux-controller/blob/main/docs/specs/protocol-ble.md#text-auto-color-content-type-0x05) mit 40 RGB444-Farben. Bei Weiß entfällt dieses Segment. Für das getestete Logo passen auch die maskierten Farbdaten in einen einzigen 244-Byte-Schreibvorgang. Der Programmstart kommt jeweils hinzu.
+- **Tempo** verwendet die drei Textwerte 175, 215 und 235 sowie die zugehörigen Farbwerte 172, 209 und 230. Bei einer ersten Sichtprüfung mit Wert 5 waren die Bewegung der goldenen Farbe und die Laufrichtung erkennbar, aber der Text war zu langsam. Alle neuen Stufen wurden vom Gerät bestätigt. Wie viele Pixel pro Sekunde das Schild tatsächlich darstellt, ist offen. Die Vorschau schätzt das Tempo. Die feinen Helligkeitsverläufe der Premiere bleiben im GIF.
+- **Uhr** sendet einmal das [Format 07 mit Ziffern und Doppelpunkt](https://github.com/zackmcmurrin-dev/coolledux-linux-uploader#native-live-clock). Eine einzelne Uhr benötigte am Testgerät 68 ms und 211 Byte im Datenblock. Sichtbar waren die Ziffern und der blinkende Doppelpunkt. Die Gerätezeit kann falsch sein. Die Option **Schild auf meine Ortszeit stellen** erlaubt ausdrücklich einen separaten Zeitabgleich per `09`. Erst die Antwort `09 00` erlaubt den Programmstart, auch bei gespeicherter Uhr. Die Zeit wird nach einer eventuellen Schreibpause ermittelt. Dieser Abgleich wurde im Simulator geprüft. Eine visuelle Bestätigung der korrekten Ortszeit oder eine Gangprüfung nach Stromverlust steht aus.
+- **Geräteprüfung** verlangt für diese beiden Funktionen eine 21-Byte-Antwort auf `1F` mit neun Programmplätzen und 4.096 Byte pro Block. Auch nach einer längeren Pause wird der aktuelle Status vor einem weiteren Upload berücksichtigt. Die Bluetooth-Geräteinformationen lieferten an diesem Exemplar keine Modell- oder Firmwareversion. Die Profilprüfung allein identifiziert keine Platinenrevision.
+
+#### Messreihe am Mac mit Chrome
+
+Auf dem bereits verbundenen Schild wurden abwechselnd drei neue GIF-Schriftzüge mit 80 Bildern und drei neue direkte Schriftzüge geladen. Jeweils MALODIC in Gold mit unterschiedlichen Geschwindigkeiten. Die Darstellungen sind gestalterisch verwandt und pixelweise verschieden. Jeder Start antwortete mit `02 00`. Pro Programm gab es einen Versuch, keine Wiederverwendung und keine Restwartezeit. Angegeben ist die Zeit bis zur Bestätigung. Sie erfasst weder die Bluetooth-Auswahl noch die Zeit bis zum ersten sichtbaren Pixel. Bei unmittelbar aufeinanderfolgenden Uploads kann die Schutzpause nach dem letzten Datenblock bis zu zwei Sekunden hinzufügen.
+
+| Schrift und Tempowert | Datenblöcke in Byte | Schreibvorgänge für Daten | Ab Sendebeginn | Mit Berechnung |
+| --- | ---: | ---: | ---: | ---: |
+| GIF 95 | 25.560 | 109 | 878 ms | 890 ms |
+| Direkt 175 | 241 | 1 | 76 ms | 78 ms |
+| GIF 110 | 25.614 | 109 | 860 ms | 873 ms |
+| Direkt 215 | 241 | 1 | 77 ms | 79 ms |
+| GIF 125 | 25.504 | 108 | 879 ms | 889 ms |
+| Direkt 235 | 241 | 1 | 77 ms | 78 ms |
+
+Die Mediane ergeben den Faktor 11,4 für die Übertragungszeit und 106 für die Größe der Datenblöcke einschließlich Rahmen. Die Blockzählung schließt die Startnachricht und Antworten aus. Zwei weitere Laufschriften wurden in 78 und 64 ms bestätigt. Die Variante mit 180 Zeichen wurde lokal kodiert und geprüft, ihre vollständige Wiedergabe am Schild ist offen.
+
+Beim Zurückspielen des vollständigen Originals wurden zuletzt 719.611 Byte in 175 Blöcken und 3.069 Schreibvorgängen bestätigt. Das dauerte 22,045 s. Der erneute Aufruf aller neun Programme dauerte 0,629 s mit neun Antworten `02 01` und ohne neue Bilddaten. Eine weitere Vollübertragung dauerte 21,691 s. Das ergibt rund 33 kB/s. Bei diesem Durchsatz wären für fünf Sekunden nur etwa 165 kB verfügbar. Der Faktor für die Schrift lässt sich auf einen frei gezeichneten Film mit 1.440 Einzelbildern nicht übertragen.
 
 ### Messung am CoolLEDUX mit neun Programmplätzen
 

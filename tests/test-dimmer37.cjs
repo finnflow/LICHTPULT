@@ -2,8 +2,8 @@
 const test=require('node:test'),assert=require('node:assert/strict')
 const fs=require('node:fs'),path=require('node:path')
 const dist=path.resolve(process.env.LICHTPULT_DIST||path.join(__dirname,'../dist'))
-const source=['ux.js','panel.js'].map(name=>fs.readFileSync(path.join(dist,name),'utf8')).join('\n;')
-const init=Function('navigator','window','performance','setTimeout','clearTimeout','module',
+const source=['ux.js','native.js','direct38.js','panel.js'].map(name=>fs.readFileSync(path.join(dist,name),'utf8')).join('\n;')
+const init=Function('navigator','window','performance','setTimeout','clearTimeout','Date','module',
  source+';return createPanel26()')
 const profile=level=>[31,1,level,0,1,0,4,0,9,1,...Array(9).fill(0),16,0]
 const clip={shot:{name:'Gold'},data:{bytes:[0,1,2,3,7,9,12]}}
@@ -17,7 +17,7 @@ function frame(bytes){
 
 // Virtual clock. A completed write, a 04 notification and a subsequent
 // 1F status are independent events. None requires a real Bluetooth adapter.
-function rig({initial=profile(255),ack=null,readback=profile,fail=''}={}){
+function rig({initial=profile(255),ack=null,readback=profile,fail='',clockAck=[9,0],cached=false}={}){
  let now=0,chosen=0,setting=null,writing=false
  const queue=[],listeners=new Set(),watchers=new Set(),writes=[]
  function schedule(fn,ms){
@@ -58,7 +58,8 @@ function rig({initial=profile(255),ack=null,readback=profile,fail=''}={}){
   writes.push({p,at:now})
   const reply=payload=>schedule(()=>notify(payload),4)
   if(p[0]===13)return reply([13,0])
-  if(p[0]===2)return reply([2,0])
+  if(p[0]===9)return reply(clockAck==='echo'?p:clockAck)
+  if(p[0]===2)return reply([2,fail==='start'?4:cached?1:0])
   if(p[0]===3)return reply([3,0,p[6],p[7],0])
   if(p[0]===31){
    if(setting===null)return reply(initial)
@@ -95,7 +96,12 @@ function rig({initial=profile(255),ack=null,readback=profile,fail=''}={}){
  const device={name:'CoolLEDUX',gatt,
   addEventListener(k,f){watchers.add(f)},removeEventListener(k,f){watchers.delete(f)}}
  const nav={userAgent:'Macintosh',bluetooth:{requestDevice:async()=>{chosen++;return device}}}
- const panel=init(nav,{isSecureContext:true,addEventListener(){}},{now:()=>now},schedule,cancel)
+ // Start on a local Sunday. A two-second upload cooldown crosses midnight.
+ class WallClock extends Date{
+  static now(){return new Date(2026,11,20,23,59,58).getTime()+now}
+  constructor(...args){super(...(args.length?args:[WallClock.now()]))}
+ }
+ const panel=init(nav,{isSecureContext:true,addEventListener(){}},{now:()=>now},schedule,cancel,WallClock)
  return {panel,run,writes,get chosen(){return chosen},commands:()=>writes.map(w=>w.p)}
 }
 
@@ -205,4 +211,72 @@ test('Native brightness and programme uploads share the operation lock',async()=
  assert.equal(await t.run(change),204)
  assert.deepEqual(t.commands().map(p=>p[0]),[13,31,2,3,4,31])
  assert.equal(p.busy,false)
+})
+
+test('Ordinary images and the default clock leave the device time untouched',async()=>{
+ const t=rig(),p=t.panel
+ await t.run(p.send(clip))
+ const result=await t.run(p.sendClock())
+ assert.deepEqual(t.commands().map(p=>p[0]),[13,31,2,3,2,3])
+ const [header,data]=t.commands().slice(-2)
+ assert.deepEqual(header.slice(5),[0,0,0,242,0,1,1])
+ assert.ok(frame(data).length<=244,'the native clock must fit one Mac data write')
+ assert.equal(result.writes,1)
+ assert.equal(p.busy,false)
+})
+
+for(const cached of [false,true])test('Explicit clock sync precedes programme start, cached='+cached,async()=>{
+ const t=rig({cached}),p=t.panel
+ await t.run(p.connect())
+ const result=await t.run(p.sendClock(true))
+ assert.deepEqual(t.commands().map(p=>p[0]),cached?[13,31,9,2]:[13,31,9,2,3])
+ assert.deepEqual(t.commands()[2],[9,26,12,20,7,23,59,58])
+ assert.equal(result.cached,cached)
+ assert.equal(result.writes,cached?0:1)
+ assert.equal(p.busy,false)
+})
+
+for(const clockAck of [null,'echo',[9],[9,1],[9,0,1],[4,0]])
+ test('Reject an unconfirmed time adjustment before starting the clock programme — '+clockAck,async()=>{
+  const t=rig({clockAck}),p=t.panel
+  await t.run(p.connect())
+  await rejects(t.run(p.sendClock(true)))
+  assert.deepEqual(t.commands().map(p=>p[0]),[13,31,9],'no retry or programme after failed sync')
+  assert.equal(p.busy,false)
+ })
+
+test('An unsupported profile prevents both clock upload and time adjustment',async()=>{
+ const valid=profile(255)
+ for(const initial of [null,valid.slice(0,-1),[...valid,0],valid.with(8,8),valid.with(8,10),
+   valid.with(19,8),valid.with(20,1)])for(const sync of [false,true]){
+  const t=rig({initial}),p=t.panel
+  await t.run(p.connect())
+  await rejects(t.run(p.sendClock(sync)))
+  assert.deepEqual(t.commands().map(p=>p[0]),[13,31])
+  assert.equal(p.busy,false)
+ }
+})
+
+test('Time adjustment and clock upload hold the same lock as images and brightness',async()=>{
+ const t=rig(),p=t.panel
+ await t.run(p.connect())
+ const upload=p.send(clip)
+ await rejects(p.sendClock(true))
+ await t.run(upload)
+ const clock=p.sendClock(true)
+ assert.equal(p.busy,true)
+ await rejects(p.sendClock())
+ await rejects(p.send(clip))
+ await rejects(p.setBrightness(100))
+ await t.run(clock)
+ assert.deepEqual(t.commands().map(p=>p[0]),[13,31,2,3,9,2,3])
+ assert.deepEqual(t.commands()[4],[9,26,12,21,1,0,0,0],'sample local time after the upload cooldown')
+ assert.equal(p.busy,false)
+})
+
+test('Report a successful clock adjustment even if the display later refuses the programme',async()=>{
+ const t=rig({fail:'start'}),p=t.panel
+ await assert.rejects(t.run(p.sendClock(true)),/Gerätezeit bestätigt/)
+ assert.match(p.report,/Gerätezeit bestätigt/)
+ assert.deepEqual(t.commands().map(p=>p[0]),[13,31,9,2])
 })

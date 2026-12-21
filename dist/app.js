@@ -129,7 +129,8 @@ function paint(now){
  if(last!==i){draw($('screen'),visualFrame(i));last=i}
 }
 function playback(now){
- if($('sheet').open&&!$('splice37').hidden)animateInsert37(now)
+ if($('sheet').open&&!$('direct38').hidden)paintDirect38(now)
+ else if($('sheet').open&&!$('splice37').hidden)animateInsert37(now)
  else if($('sheet').open&&!$('tour').hidden)paintTour31(now)
  else if(adjusting)drawSample(now)
  else if(!paused)paint(now)
@@ -495,7 +496,7 @@ function connection(s){
  }
 }
 function openSheet(id,title){
- for(const key of ['instructions','tour','workshop','adjust','bluetooth','picker','removeItem','splice37'])$(key).hidden=key!==id
+ for(const key of ['instructions','tour','workshop','adjust','bluetooth','picker','removeItem','splice37','direct38'])$(key).hidden=key!==id
  say('sheetTitle',title)
  if(!$('sheet').open)$('sheet').showModal()
 }
@@ -714,6 +715,83 @@ $('send').onclick=async()=>{
  }catch(err){status(err.message,true)}
  finally{transfer=false;controls()}
 }
+// The direct programmes remain separate from the GIF editor and library.
+// Nothing is sent on a preview, a tab change or a typed character.
+let direct38=null
+function paintDirect38(now,force=false){
+ const v=direct38
+ if(!v||!force&&(v.still||now-v.last<(v.time?250:24)))return
+ v.last=now
+ const frame=v.time?clockPreview38(new Date()):v.art?.preview(Math.max(0,now-v.start))
+ draw($('preview38'),frame||new Uint8ClampedArray(3072))
+}
+function configure38(){
+ const v=direct38
+ if(!v)return
+ v.art=null
+ const time=v.time,mono=$('theme38').value==='mono',sync=time&&$('sync38').checked
+ $('letters38').hidden=time
+ $('time38').hidden=!time
+ $('word38').setAttribute('aria-pressed',String(!time))
+ $('clock38').setAttribute('aria-pressed',String(time))
+ v.start=performance.now()
+ v.held=0
+ let error=''
+ try{
+  if(!time)v.art=type38($('text38').value,$('theme38').value,Number($('pace38').value))
+ }catch(err){error=err.message}
+ const fixed=!time&&mono&&!v.art?.moving
+ $('pace38').disabled=fixed
+ $('pause38').hidden=fixed||!!error
+ say('pause38',v.still?'Abspielen':'Pause')
+ say('format38',time?'Vorschau · Ortszeit':error?'Vorschau':(v.art.moving?'Laufschrift':'Schriftzug')+' · '+v.art.text.length+' / 180')
+ $('text38').setAttribute('aria-invalid',String(!!error))
+ $('hint38').classList.toggle('error',!!error)
+ say('hint38',error||(time?sync?'Die Uhr übernimmt beim Senden die Ortszeit dieses Geräts.':'Die Uhr läuft mit der Zeit im Schild. Sie kann von der Vorschau abweichen.':
+  'Lange Texte laufen nach links. Das Tempo am Schild kann abweichen.'))
+ say('send38',iOS&&needsGuide()?guideLabel():sync?'Uhr stellen und senden':time?'Uhr aufs Schild':'Text aufs Schild')
+ $('send38').disabled=!!error
+ paintDirect38(v.start,true)
+}
+$('open38').onclick=()=>{
+ if(blocked31()||show.active)return
+ direct38={time:false,still:paused}
+ $('sync38').checked=false
+ openSheet('direct38','Text & Uhr')
+ $('sheet').scrollTop=0
+ configure38()
+}
+$('word38').onclick=()=>{direct38.time=false;$('sync38').checked=false;configure38()}
+$('clock38').onclick=()=>{direct38.time=true;configure38()}
+$('text38').oninput=configure38
+$('theme38').onchange=$('pace38').onchange=$('sync38').onchange=configure38
+$('pause38').onclick=()=>{
+ const v=direct38
+ if(!v)return
+ const now=performance.now()
+ if(v.still)v.start=now-v.held
+ else v.held=now-v.start
+ v.still=!v.still
+ say('pause38',v.still?'Abspielen':'Pause')
+}
+$('send38').onclick=async()=>{
+ if(!direct38||!$('sheet').open||$('direct38').hidden||blocked31()||show.active)return
+ if(needsGuide())return help()
+ configure38()
+ const {time,art}=direct38
+ if(!time&&!art)return
+ const sync=time&&$('sync38').checked,clickStart=performance.now()
+ transfer=true
+ $('sheet').close()
+ controls()
+ try{
+  const result=await(time?panel.sendClock(sync):panel.sendText(art.text,$('theme38').value,Number($('pace38').value)))
+  const name=time?(sync?'Uhr mit Zeitabgleich':'Uhr'):art.shot.name
+  status(name+' · '+confirmation36(result,clickStart)+(result.cached?'':' · Anzeige prüfen'))
+ }catch(err){status(err.message,true)}
+ finally{transfer=false;controls()}
+}
+
 // Device-level light is independent of the frame colours and the cache key.
 function dimmerControls37(){
  const value=panel.brightness
@@ -965,7 +1043,7 @@ $('done').onclick=()=>{
  if(adjusting==='film')long=!!dialValue
  adjusting='';$('sheet').close();render()
 }
-$('sheet').onclose=()=>{adjusting='';dragId=null;if(!$('sheet').open)splice37=null}
+$('sheet').onclose=()=>{adjusting='';dragId=null;if(!$('sheet').open){splice37=null;direct38=null}}
 $('light').onclick=()=>adjust('light')
 $('tempo').onclick=()=>adjust(tab==='List'&&film26(pick)?'film':'tempo')
 function useText(){

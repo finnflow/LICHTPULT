@@ -517,7 +517,80 @@ async function fastChanges37(){
  assert.equal(a.sent.length,4)
  console.log('Panel dimming, single insert, slot selection, unchanged original and slot count guard OK')
 }
+async function directDisplay38(){
+ const a=tab(new Map()),{$,panel}=a,preview=a.state.clip,calls=[]
+ a.simulate(9)
+ panel.sendClock=async sync=>{calls.push(['clock',sync]);return {totalMs:100,blocks:1}}
+ panel.sendText=async(...args)=>{calls.push(['text',...args]);return {totalMs:120,blocks:1}}
+ // The mock has no HTML parser. Supply the initial form values.
+ $('text38').value='MALODIC'
+ $('theme38').value='gold'
+ $('pace38').value='215'
+ const enter=value=>{$('text38').value=value;$('text38').oninput()}
+ const choose=(id,value)=>{$(id).value=value;$(id).onchange()}
+ const sync=()=>{$('sync38').checked=true;$('sync38').onchange()}
+ $('open38').click()
+ assert.equal($('sheet').open,true)
+ assert.equal($('direct38').hidden,false)
+ assert.equal($('word38')['aria-pressed'],'true')
+ assert.match($('format38').textContent,/Schriftzug.*7 \/ 180/)
+ for(const bad of ['   ','TANZ ✨','A'.repeat(181)]){
+  enter(bad)
+  assert.equal($('text38')['aria-invalid'],'true')
+  assert.match($('hint38').textContent,/Zeichen|Erlaubt/)
+  assert.equal($('send38').disabled,true)
+  await $('send38').onclick()
+  assert.equal($('sheet').open,true)
+ }
+ enter('Grüße')
+ assert.equal($('text38')['aria-invalid'],'false')
+ assert.equal($('send38').disabled,false)
+ choose('theme38','mono')
+ assert.equal($('pace38').disabled,true)
+ assert.equal($('pause38').hidden,true)
+ enter('Grüße für Papa')
+ assert.match($('format38').textContent,/Laufschrift/)
+ assert.equal($('pace38').disabled,false)
+ assert.equal($('pause38').hidden,false)
+ choose('theme38','ice');choose('pace38','235')
+ $('pause38').click();assert.equal($('pause38').textContent,'Abspielen')
+ $('pause38').click();assert.equal($('pause38').textContent,'Pause')
+ $('clock38').click()
+ assert.equal($('clock38')['aria-pressed'],'true')
+ assert.equal($('letters38').hidden,true)
+ assert.equal($('time38').hidden,false)
+ assert.equal($('sync38').checked,false)
+ assert.equal($('send38').textContent,'Uhr aufs Schild')
+ sync()
+ assert.equal($('send38').textContent,'Uhr stellen und senden')
+ $('word38').click()
+ assert.equal($('sync38').checked,false)
+ assert.equal($('time38').hidden,true)
+ assert.equal($('letters38').hidden,false)
+ assert.equal($('send38').textContent,'Text aufs Schild')
+ assert.deepEqual(calls,[])
+ await $('send38').click()
+ assert.deepEqual(calls,[['text','GRUESSE FUER PAPA','ice',235]])
+ assert.equal($('sheet').open,false)
+ $('open38').click();$('clock38').click();sync()
+ $('close').click()
+ $('open38').click()
+ assert.equal($('sync38').checked,false)
+ $('clock38').click()
+ assert.equal($('sync38').checked,false)
+ assert.equal($('send38').textContent,'Uhr aufs Schild')
+ assert.equal(calls.length,1)
+ await $('send38').click()
+ $('open38').click();$('clock38').click();sync()
+ await $('send38').click()
+ assert.deepEqual(calls.slice(1),[['clock',false],['clock',true]])
+ assert.equal(a.sent.length,0)
+ assert.equal(a.state.clip,preview)
+ assert.equal(a.savedArt.length,0)
+ console.log('Direct text validation, style and speed, clock consent reset and explicit sends OK')
+}
 async function main(){
+ await directDisplay38()
  await fastChanges37()
  await compactLinkTest()
  premiereSettingsTest()

@@ -115,7 +115,8 @@ function rig({agent=mac,capacity=9,tail=[16,0],fault='',faultSlot=0}={}){
   panel.disconnect()
   assert.equal(listeners.size+watchers.size,0)
  }
- return {run,panel,starts,progress,close,get connections(){return connections}}
+ return {run,panel,starts,progress,close,get connections(){return connections},
+  idleWithCapacity(slots){now+=50000;capacity=slots}}
 }
 
 function verify(s,clip,result,limit){
@@ -140,6 +141,15 @@ test('A 21-byte nine-slot Mac response ending in 10 00 enables 4096-byte blocks 
  assert.ok(again.cached)
  verify(t.starts[1],warp,again)
  assert.equal(t.connections,1)
+ t.close()
+})
+test('A status refresh after idle reduces the slot limit before the first programme starts',async()=>{
+ const t=rig()
+ await t.run(t.panel.connect())
+ assert.equal(t.panel.capacity,9)
+ t.idleWithCapacity(1)
+ await assert.rejects(t.run(t.panel.sendSequence([warp,other])),/zu wenige Programmplätze/)
+ assert.equal(t.starts.length,0)
  t.close()
 })
 test('Absent, short, long, unknown and mobile profiles retain the 1024-byte limit',async()=>{

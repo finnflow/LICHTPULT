@@ -16,6 +16,14 @@ Ein kleines DJ-Lichtpult für ein 64 × 16 Pixel großes CoolLEDUX-Panel. Es ber
 2. **Verbunden → Anzeige leeren → Schwarzes Bild senden** schaltet die Anzeige auf Schwarz. Das löscht weder die Bibliothek noch den gesamten Speicher des Schilds.
 3. Über **Premiere vorbereiten** in der Hilfe kommst du zurück zum Originaltempo und zur Helligkeit des Geschenkfilms. Die Einstellungen der anderen Motive bleiben erhalten. Zum Übertragen tippe auf **Film aufs Schild**.
 
+### Schrift und Uhr in wenigen Schritten
+
+Wähle **Motive → Text & Uhr**. Mit **Schrift** kannst du bis zu 180 Zeichen einschließlich ausgeschriebener Umlaute eingeben. Probiere Gold, Eisblau, Rosé oder Weiß. Längere Texte laufen automatisch nach links. Wähle das Tempo und tippe auf **Text aufs Schild**. Die Vorschau ist eine Annäherung. Das normale Gold der Premiere behält seine weicheren Lichtverläufe.
+
+Mit **Uhr** übernimmt das Schild die Anzeige selbst. Stimmt die Zeit nicht, aktiviere **Schild auf meine Ortszeit stellen** und tippe auf **Uhr stellen und senden**. Das ändert die Uhr des Panels und kann Zeitpläne verschieben. Ohne Häkchen bleibt die Gerätezeit unverändert. Nach dem Ausstecken die Uhrzeit prüfen.
+
+Beide Funktionen ersetzen die laufende Anzeige. Über **Premiere → Film aufs Schild** kannst du den Originalfilm erneut laden. Je nach Speicherzustand kann das länger dauern. Die [Messwerte und Geräteanforderungen](TECHNIK.md#schrift-und-uhr-direkt-im-schild) gelten für das getestete CoolLEDUX.
+
 ### Nur eine Szene ändern
 
 Wähle ein Einzelmotiv oder deinen eigenen Schriftzug. Über **In Premiere einsetzen** ersetzt du einen frei wählbaren Acht-Sekunden-Abschnitt. Prüfe die Übergänge in der Vorschau und tippe auf **Film aufs Schild**. Jede Variante geht vom Original bei 120 BPM und 85 % aus. Die acht anderen Teile bleiben original. Frühere Einfügungen entfallen. Für einen eigenen Film mit wechselnden Titeln gibt es eine [Vorlage](examples/titelwechsel37.json).

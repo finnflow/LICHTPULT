@@ -58,7 +58,7 @@
    <button id="tabShows" aria-pressed="false" aria-controls="shows"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11v2m4.5-6v10M12 3v18m4.5-13v8M21 10v4"/></svg>Abendshow</button>
   </nav>
   <div id="list">
-   <button class="add" id="newArt"><span aria-hidden="true">＋</span>Motiv hinzufügen</button>
+   <div class="newShowBar" id="create38"><button class="add" id="newArt"><span aria-hidden="true">＋</span>Motiv hinzufügen</button><button class="quiet" id="open38">Text &amp; Uhr</button></div>
    <div id="myArtTools" hidden><button class="subtle" id="editArt">Bearbeiten</button><button class="subtle" id="copyArt">Kopieren</button><button id="deleteArt" class="subtle">Löschen</button></div>
    <div id="artTiles"></div>
   </div>
@@ -259,6 +259,29 @@
   <p id="tip" role="status"></p>
   <button class="primary wide" id="done">Fertig</button>
  </div>
+ <div id="direct38" hidden>
+  <div id="kind38" role="group" aria-label="Direktanzeige">
+   <button id="word38" aria-pressed="true">Schrift</button>
+   <button id="clock38" aria-pressed="false">Uhr</button>
+  </div>
+  <canvas id="preview38" width="640" height="160" aria-label="Ungefähre Vorschau"></canvas>
+  <div class="line"><span id="format38"></span><button class="subtle" id="pause38">Pause</button></div>
+  <div id="letters38">
+   <label for="text38">Dein Text</label>
+   <input type="text" id="text38" value="MALODIC" autocomplete="off" autocapitalize="characters" aria-describedby="hint38">
+   <div class="planSettings">
+    <label>Licht<select id="theme38"><option value="gold">Gold</option><option value="ice">Eisblau</option><option value="rose">Rosé</option><option value="mono">Weiß</option></select></label>
+    <label>Tempo<select id="pace38"><option value="175">Ruhig</option><option value="215" selected>Mittel</option><option value="235">Schnell</option></select></label>
+   </div>
+  </div>
+  <div id="time38" hidden>
+   <label class="check"><input type="checkbox" id="sync38"><span>Schild auf meine Ortszeit stellen</span></label>
+   <p class="hint">Ändert die Gerätezeit und kann Zeitpläne verschieben. Nach Stromausfall die Uhr prüfen.</p>
+  </div>
+  <p class="hint" id="hint38" role="status"></p>
+  <button id="send38" class="primary wide">Text aufs Schild</button>
+  <p class="hint">Ersetzt die Anzeige. Zurück mit „Premiere“ → „Film aufs Schild“.</p>
+ </div>
  <div id="splice37" hidden>
   <div class="line"><h3 id="insertName37"></h3><button class="subtle" id="insertPause37">Pause</button></div>
   <canvas id="insertPreview37" width="640" height="160" aria-label="Vorschau des geänderten Abschnitts"></canvas>
@@ -378,5 +401,5 @@
 <script src="gif.js"></script><script src="ux.js"></script><script src="native.js"></script><script src="codec21.js"></script>
 <script src="art.js"></script><script src="club24.js"></script><script src="kinetic24.js"></script><script src="time25.js"></script>
 <script src="event23.js"></script><script src="cathedral23.js"></script><script src="mercury23.js"></script>
-<script src="gemini.js"></script><script src="gemini-effects.js"></script><script src="toast.js"></script><script src="wedding.js"></script><script src="beats.js"></script><script src="voyage27.js"></script><script src="party27.js"></script><script src="winter27.js"></script><script src="hearth27.js"></script><script src="dinner29.js"></script><script src="wedding29.js"></script><script src="premiere29.js"></script><script src="cinema30.js"></script><script src="finale30.js"></script><script src="opus30.js"></script><script src="foil30.js"></script><script src="silk30.js"></script><script src="set.js"></script><script src="cuts30.js"></script><script src="custom.js"></script><script src="pixel.js"></script><script src="score32.js"></script><script src="studio32.js"></script><script src="library.js"></script><script src="instance.js"></script><script src="panel.js"></script><script src="show26.js"></script><script src="guide31.js"></script><script src="compact34.js"></script><script src="preload34.js"></script><script src="wizard34.js"></script><script src="transparent36.js"></script><script src="insert37.js"></script><script src="app.js"></script><script src="post.js"></script>
+<script src="gemini.js"></script><script src="gemini-effects.js"></script><script src="toast.js"></script><script src="wedding.js"></script><script src="beats.js"></script><script src="voyage27.js"></script><script src="party27.js"></script><script src="winter27.js"></script><script src="hearth27.js"></script><script src="dinner29.js"></script><script src="wedding29.js"></script><script src="premiere29.js"></script><script src="cinema30.js"></script><script src="finale30.js"></script><script src="opus30.js"></script><script src="foil30.js"></script><script src="silk30.js"></script><script src="set.js"></script><script src="cuts30.js"></script><script src="custom.js"></script><script src="pixel.js"></script><script src="score32.js"></script><script src="studio32.js"></script><script src="library.js"></script><script src="instance.js"></script><script src="panel.js"></script><script src="show26.js"></script><script src="guide31.js"></script><script src="compact34.js"></script><script src="preload34.js"></script><script src="wizard34.js"></script><script src="transparent36.js"></script><script src="insert37.js"></script><script src="direct38.js"></script><script src="app.js"></script><script src="post.js"></script>
 </body></html>

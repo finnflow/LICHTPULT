@@ -389,3 +389,22 @@ body:has(.wizard34) header :is(#post,#link){display:none}
  #splice37 label{margin-top:12px}
  #insertPreview37{margin-top:4px}
 }
+
+#create38 .quiet{flex:none;color:var(--ink);font-weight:550}
+#kind38{display:grid;grid-template-columns:1fr 1fr;padding:4px;gap:4px;margin:12px 0;background:var(--bg);border-radius:14px}
+#kind38 button{color:var(--muted)}
+#kind38 [aria-pressed=true]{color:var(--gold);background:#40352d;box-shadow:inset 0 0 0 1px #856a46}
+#preview38{background:#09080c;border-radius:12px;border:1px solid var(--line)}
+#direct38 .line{min-height:44px;gap:4px}
+#direct38 .hint,#format38{font-size:.89rem;line-height:1.38;color:var(--muted)}
+#direct38 #hint38.error{color:#ffb6b2}
+#direct38 .planSettings{margin-bottom:12px}
+#direct38 select{background:#17151e}
+#direct38 .hint:last-child{margin-bottom:0}
+#text38{margin-top:5px}
+@media(max-width:365px){#create38 button{padding-inline:7px;gap:4px;font-size:.88rem}}
+@media(max-height:760px){#kind38{margin:6px 0}#direct38 .hint{margin-block:8px}#direct38 .planSettings{margin:7px 0}}
+@media(max-width:365px){
+ #sheet:has(#direct38:not([hidden])){padding:10px 14px 14px}
+ #direct38 .hint{margin-block:8px}
+}
